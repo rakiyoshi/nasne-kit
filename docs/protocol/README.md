@@ -1,38 +1,38 @@
-# nasne API 調査メモ
+# nasne API investigation notes
 
-このページは調査の起点です。**以下のエンドポイントは引き継ぎ資料にある候補で、実機での存在・動作は未検証です。** HTTP メソッド、query/body、レスポンス、エラーコードを推測だけで確定しません。
+This page is a starting point for investigation. **The following endpoints are candidates from the handoff document; their existence and behavior have not been verified on a device.** Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
 
-## 調査候補
+## Candidates
 
-| ポート候補 | パス候補 | 用途 | 順序 |
+| Candidate port | Candidate path | Purpose | Phase |
 | --- | --- | --- | --- |
-| 64210 | `/status/boxNameGet`、`/status/boxStatusListGet` | 本体名・状態 | Phase 1 |
-| 64210 | `/status/HDDListGet`、`/status/HDDInfoGet?id=0` | HDD 一覧・容量 | Phase 1 |
-| 64210 | `/status/channelListGet` | チャンネル | Phase 2 |
-| 64220 | `/recorded/titleListGet` | 録画一覧 | Phase 2 |
-| 64220 | `/schedule/reservedListGet` | 予約一覧 | Phase 2 |
-| 64220 | `/schedule/conflictListGet` | 競合（意味・取得可否も要確認） | Phase 2 |
-| 64220 | `/schedule/reservedInfoCreate`、`/schedule/reservedInfoDelete` | 予約作成・取消 | Phase 3、実機への書き込みは要許可 |
+| 64210 | `/status/boxNameGet`, `/status/boxStatusListGet` | Device name and status | Phase 1 |
+| 64210 | `/status/HDDListGet`, `/status/HDDInfoGet?id=0` | HDD list and capacity | Phase 1 |
+| 64210 | `/status/channelListGet` | Channels | Phase 2 |
+| 64220 | `/recorded/titleListGet` | Recordings | Phase 2 |
+| 64220 | `/schedule/reservedListGet` | Reservations | Phase 2 |
+| 64220 | `/schedule/conflictListGet` | Conflicts; meaning and availability need verification | Phase 2 |
+| 64220 | `/schedule/reservedInfoCreate`, `/schedule/reservedInfoDelete` | Reservation creation and cancellation | Phase 3; device writes require permission |
 
-番組表・検索・録画失敗情報の取得方法は未調査です。外部 RPC のサービス名と nasne 側のエンドポイントは同一とは限りません。
+Program guide, search, and recording-failure retrieval have not been investigated. External RPC service names do not necessarily correspond to nasne endpoints.
 
-## 検証結果に残すこと
+## What to record
 
-機能ごとのメモをこのディレクトリに追加し、次の情報を記録します。
+Add notes for each feature in this directory, including:
 
-- 出典 URL と確認日。公開実装の調査、合成 mock の確認、実機観測を区別する。
-- 観測した機種・ファームウェアと検証日。未観測なら未検証と明記する。
-- HTTP メソッド・ポート・パス、query/body、レスポンス構造、単位・時刻、ページネーション。
-- HTTP 成功時を含む機器エラーの意味、欠損・未知値・機種差、タイムアウト時の扱い。
-- 合成 fixture と対応するテストのパス、未確認事項。
+- Source URLs and access dates. Distinguish public implementation research, synthetic mock checks, and device observations.
+- Observed device model, firmware, and verification date. State explicitly when device behavior is unverified.
+- HTTP method, port, path, query/body, response structure, units, time formats, and pagination.
+- Device error meanings, including errors after HTTP success; missing/unknown values, model differences, and timeout handling.
+- Paths to synthetic fixtures and corresponding tests, plus remaining unknowns.
 
-接続情報のない状態でネットワーク探索しません。実機は所有者が許可した機器に限定し、書き込み試験には明示許可を得ます。公開するサンプルは合成データとし、生レスポンス・録画履歴・EPG 実データ・接続先情報をコミットしません。
+Do not scan the network without connection information. Investigate only devices authorized by their owners, and obtain explicit permission for write tests. Publish synthetic examples only; never commit raw responses, recording history, real EPG data, or connection details.
 
-## 参照先
+## References
 
-引き継ぎ資料に挙がっていた調査先です。このセットアップでは内容・動作・ライセンスの確認は行っていません。利用時に確認し、コードのコピーを前提にしません。
+These investigation sources came from the handoff document. Their content, behavior, and licenses were not checked during this setup. Verify them before use; do not assume source code can be copied.
 
 - [node-nasne](https://github.com/naokiy/node-nasne)
 - [nasne-wrapper](https://github.com/mtane0412/nasne-wrapper)
 - [nasne_exporter](https://github.com/hatotaka/nasne_exporter)
-- [nasne exporter の解説](https://qiita.com/hatotaka/items/87293490643e90f61852)
+- [nasne exporter article](https://qiita.com/hatotaka/items/87293490643e90f61852)

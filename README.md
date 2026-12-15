@@ -1,35 +1,36 @@
 # nasne-kit
 
-nasne の LAN 内 HTTP API を独自実装の SDK で扱い、AI・Web・外部プログラム・監視から利用するためのツール群です。メーカー非公認の独立したプロジェクトです。
+A collection of tools built on an independent SDK for nasne's LAN HTTP API, for use by AI clients, web browsers, external programs, and monitoring systems. This is an unofficial project with no manufacturer affiliation.
 
-目標は、本体・HDD・番組・録画・予約の情報を確認し、番組検索から録画予約・取消まで行えることです。個人の Homelab での運用を想定しつつ、特定のインフラを必須にしません。
+The goal is to inspect device status, storage, channels, programs, recordings, and reservations, then support program search and reservation creation and cancellation. The project targets personal homelab use without requiring any particular infrastructure.
 
-## 現在の状態
+## Current status
 
-**設計と実装順序を整理した段階です。各コンポーネントは未実装です。** ビルド・起動コマンド、開発ツールの導入、実機への接続はまだありません。非公開 API・RPC の疎通も未検証です。
+**Planning only. All components are unimplemented.** Build commands, startup commands, development tooling, and device connections are not available yet. Neither the private API nor RPC connectivity has been verified.
 
-最初の到達点は、合成データの mock から本体状態と HDD 容量を取得し、API・MCP・Web・Exporter で確認できる読み取り専用の構成です。
+The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
 
-## 実装を始めるには
+## Where to start
 
-1. [構成と設計判断](docs/architecture.md)で、各コンポーネントの責務と依存方向を確認する。
-2. [ロードマップ](docs/roadmap.md)の Phase 0 から着手する。各段階のチェック項目と完了条件で進捗を判断する。
-3. nasne 固有の通信を実装するときは、[API 調査メモ](docs/protocol/README.md)に根拠と検証結果を残す。
+1. Read the [architecture and decisions](docs/architecture.md) for component responsibilities and dependency direction.
+2. Start with Phase 0 in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
+3. Record evidence and verification results in the [protocol investigation notes](docs/protocol/README.md) when implementing nasne communication.
 
-最初の作業は、最小の Protobuf 契約で Rust サーバーと Rust／ブラウザクライアントの RPC 疎通を検証し、生成・ビルド手順を確立することです。具体的なタスクはロードマップにあります。
+The next task is to verify RPC connectivity between a Rust server and Rust/browser clients using a minimal Protobuf contract, then establish code generation and build steps. See the roadmap for specific tasks.
 
-## 開発の進め方
+## Development approach
 
-- 動くコンポーネントからディレクトリ、workspace、依存関係を追加する。空の crate やダミーの応答を公開しない。
-- 実装した範囲に合わせて README の状態・実行手順とロードマップを更新する。採用技術の変更理由は設計文書に記録する。
-- バージョンは採用時に公式資料とビルドで確認し、ツール・生成器を固定する。アプリケーションの lockfile をコミットする。
-- 通常のテストと CI は合成 fixture／mock で完結させる。実機で確認できたことと mock のみの検証を区別する。
-- 実機の生レスポンス、EPG 実データ、録画履歴、実 IP・ホスト名、認証情報はコミットしない。手元の調査データは Git 対象外の `.local/` に置く。
+- Use English for all repository-authored text, including documentation, code comments, user-facing messages, commit messages, and pull request titles and descriptions.
+- Add directories, workspaces, and dependencies as working components become available. Do not publish empty crates or dummy responses for unimplemented features.
+- Update the README status, usage instructions, and roadmap as features are implemented. Record reasons for technology changes in the design documents.
+- Verify versions against official documentation and actual builds when adopting tools. Pin tool and generator versions, and commit application lockfiles.
+- Keep regular tests and CI self-contained with synthetic fixtures and mocks. Distinguish device verification from mock-only checks.
+- Do not commit raw device responses, real EPG data, recording history, actual IP addresses or hostnames, or credentials. Keep private investigation data in the ignored `.local/` directory.
 
-## スコープ
+## Scope
 
-初期は本体状態・容量の参照を優先し、録画・予約一覧や番組検索、予約作成・取消を順に追加します。映像再生・ダウンロード、DTCP-IP／DRM の回避、録画削除は初期スコープ外です。自動録画ルールや複数 nasne 管理は将来の拡張とします。
+Start with device status and storage capacity, then add recording and reservation lists, program search, and reservation creation and cancellation. Video playback and downloads, DTCP-IP/DRM circumvention, and recording deletion are outside the initial scope. Automatic recording rules and multiple-device support are future extensions.
 
-## ライセンス
+## License
 
-[MIT](LICENSE)。第三者の実装を調査する際はライセンスを確認し、ソースコードの転用を前提にしません。nasne 固有の利用条件・メーカーの許諾範囲は未確認です。
+[MIT](LICENSE). Check licenses when investigating third-party implementations; do not assume their source code can be reused. nasne-specific terms of use and the scope of manufacturer permission have not been verified.
