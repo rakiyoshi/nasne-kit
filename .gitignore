@@ -1,0 +1,10 @@
+# Build outputs
+/target/
+node_modules/
+dist/
+
+# Local settings and private investigation data
+.env
+.env.*
+!.env.example
+/.local/
