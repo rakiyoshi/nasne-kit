@@ -1,0 +1,59 @@
+# Architecture and decisions
+
+This document describes the target architecture, not an operational system.
+
+## Connections
+
+```text
+AI ──MCP──> nasne-mcp ──RPC──┐
+Browser ───────Connect───────┼──> nasne-api ──> nasne-sdk ──HTTP/JSON──> nasne
+External client ──gRPC───────┘
+Prometheus ──scrape──> nasne-exporter ────────> nasne-sdk
+```
+
+The SDK is a shared library. The API and Exporter each embed it and connect directly to nasne. The Exporter operates independently of the API. MCP and Web use the API; browsers do not connect directly to nasne.
+
+## Components
+
+These paths are planned locations. Create them when the first functionality is ready.
+
+| Component | Planned path | Responsibility and first functionality |
+| --- | --- | --- |
+| SDK | `crates/nasne-sdk/` | Hide nasne-specific communication, data formats, model differences, and errors. Provide typed device status and HDD capacity results |
+| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Start with unary Device/Storage RPCs |
+| Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
+| API | `apps/api/` | Resolve device IDs to configured devices. Enforce authentication, authorization, and input validation; map SDK results and errors to RPC types |
+| MCP | `apps/mcp/` | Thin RPC adapter. Start with read-only device status and storage tools. Verify stdio and Streamable HTTP incrementally |
+| Web | `apps/web/` | React SPA showing device status, storage capacity, and errors. Support static hosting |
+| TypeScript client | `packages/api-client/` | Generated proto types and RPC client connection settings |
+| Exporter | `apps/exporter/` | Prometheus `/metrics` backed directly by the SDK. Expose device reachability and capacity |
+| Test data and server | `tests/fixtures/`, `tests/mock-nasne/` | Reproduce success, failure, and recovery using synthetic data only |
+| Startup examples | `deploy/compose/` | Independently runnable components, including a mock |
+
+Keep composite operations such as program search, duplicate prevention, and conflict detection in the API's application/service module initially. Extract `crates/nasne-core/` when sharing becomes necessary. The SDK must not depend on RPC/MCP/Web types or user recording policies.
+
+## Decisions and candidates
+
+| Status | Decision |
+| --- | --- |
+| Agreed direction | Public monorepo, primarily Rust. Retain the existing MIT license |
+| Agreed direction | Schema-driven external application API using Protobuf + Buf and ConnectRPC/gRPC. Do not add REST application endpoints. HTTP health/readiness/metrics endpoints are allowed |
+| Agreed direction | Read-only initially, no database. Add CLI, Core, and Controller only when needed |
+| Agreed direction | Cargo workspace. Add a Bun workspace if needed when introducing Web. Distribute binaries and OCI images independently; start with Compose |
+| Candidate | Rust: Tokio, reqwest, serde, thiserror, tracing. MCP: official Rust SDK `rmcp`. Metrics: `prometheus-client` or similar |
+| Requires proof of concept | Prefer `connectrpc` for Rust RPC. If unsuitable, record why and evaluate tonic + tonic-web |
+| Candidate | Web: TypeScript, React, Vite, Bun. RPC: Connect-ES/Protobuf-ES, with gRPC-Web transport for the fallback |
+| Open | Dependency/tool versions, generation workflow, RPC details, configuration names, and authentication. Verify and document these when adopting them |
+| Later | linux amd64/arm64, GHCR, and Helm if needed. k3s/Argo CD/Cloudflare Tunnel are optional deployment examples |
+
+When confirming or changing a significant decision, record the context, alternatives, rationale, and verification results in `docs/adr/`. The RPC proof of concept is the first planned record.
+
+## Implementation boundaries
+
+- Reuse an HTTP client in the SDK. Bound timeouts, response sizes, page counts, and concurrency. Check device-specific errors even after HTTP success. Handle unknown fields and enum values, and do not replace meaningful missing values with zero. Never blindly retry a write whose outcome is unknown.
+- Separate wire DTOs, public SDK models, and external Protobuf contracts as needed; convert at the API boundary. Never reuse proto field numbers; reserve deleted fields and use UNSPECIFIED for enum value 0. Verify timestamps, capacities, and pagination in both Rust and TypeScript.
+- The API accepts configured device IDs, not arbitrary URLs. Restrict redirects to prevent unintended access to internal services. Do not expose internal IP addresses or raw responses in external errors.
+- Default to local listening addresses. Require TLS and server-side authentication and authorization for external access. MCP tool annotations and UI controls do not enforce permissions. Do not expose Streamable HTTP remotely until authentication, Origin checks, and sessions are verified. Send stdio logs to stderr and treat program text as data, never instructions.
+- Prefer serving Web from the same origin. Verify Connect, MCP, and native gRPC connectivity through a tunnel separately.
+- Exporter `nasne_up` describes device reachability and differs from Prometheus's own `up`. Do not present stale values as current after collection failures. Never use program names or IDs as labels. Use bytes for capacities and seconds for times.
+- Investigate only devices authorized by their owners. Regular CI must not connect to real devices. Device write tests, including reservation creation, cancellation, and deletion, require explicit permission.

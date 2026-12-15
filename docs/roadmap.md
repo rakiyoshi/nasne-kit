@@ -1,0 +1,57 @@
+# Roadmap
+
+All tasks are pending. Check them off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
+
+## Phase 0 — RPC connectivity and development foundation
+
+Start here. This phase does not require a nasne device.
+
+- [ ] Define a minimal unary RPC proto and generate Rust/TypeScript code with Buf. Decide how generated code is managed and pin tool versions.
+- [ ] Call a minimal `connectrpc` server from a Rust gRPC client and a browser Connect-ES client. Do not create stubs that pretend to implement device features.
+- [ ] Record the proof-of-concept results in an ADR. If unsuitable, evaluate tonic + tonic-web and gRPC-Web transport. Do not substitute REST or a mandatory external gateway.
+- [ ] Add the Cargo/TypeScript workspaces, tool configuration, and lockfiles actually needed. Document setup, generation, and startup in the README.
+- [ ] Add Rust fmt/clippy/test, Buf lint and generated-code drift checks, and TypeScript typecheck/build to CI. Add `buf breaking` once a comparison baseline exists.
+
+**Acceptance criteria:** Clients generated in both languages from the same proto can call the server. Generation and validation are reproducible from a clean checkout. The chosen RPC implementation and its limitations are documented.
+
+## Phase 1 — Device status and storage through every component
+
+- [ ] Implement device name, status, and HDD retrieval in the SDK. Record evidence and unknowns in the [protocol investigation notes](protocol/README.md), and add synthetic fixtures and a mock.
+- [ ] Verify SDK behavior for success, missing fields, unknown values, device errors, HTTP errors, timeouts, and invalid JSON. Test bounds for any implemented pagination.
+- [ ] Implement Device/Storage RPCs. Candidates are `ListDevices`, `GetDeviceStatus`, and `GetStorageInfo`. Verify configured-device resolution, input limits, authentication, authorization, and error mapping.
+- [ ] Implement MCP `get_device_status`/`get_storage_info` over RPC. Verify tool discovery, read-only behavior, RPC failures, and separation of stdio output from logs.
+- [ ] Show device status, capacity, and errors in Web. Verify types, builds, and RPC connectivity.
+- [ ] Add Exporter `nasne_up`, capacity (total/used/free bytes), collection duration, and last-success timestamp. Verify device failure/recovery, units, labels, and independence from the API.
+- [ ] Run the mock and components with Compose and add verification instructions to the README.
+
+**Acceptance criteria:** Mock values reach the API, MCP, Web, and Exporter. When the mock stops, the API returns appropriate RPC errors and the Exporter emits `nasne_up=0`. The Exporter continues working when the API stops. Each component builds independently, CI passes, and unverified device behavior is identified.
+
+## Phase 2 — Additional read operations
+
+- [ ] Add channels, recordings, and reservations from SDK to API to consumers as their retrieval methods are verified.
+- [ ] Investigate program guides and search, then implement `SearchPrograms`. Verify timestamps, time zones, search filters, and pagination.
+- [ ] Investigate the availability and meaning of conflicts and recording failures. Expose only verified functionality.
+
+**Acceptance criteria:** Each added feature has supporting evidence and success/failure checks. Unverified features are not described as implemented. Extract Core if composite logic needs sharing.
+
+## Phase 3 — Reservation creation and cancellation
+
+- [ ] Implement `CreateReservation`/`CancelReservation`, duplicate/conflict checks, and result confirmation by reading back after writes. Account for races with external clients.
+- [ ] Default to read-only. Require explicit write enablement and server-side permission checks, and add operation logs. Distinguish MCP read/write/destructive tools.
+- [ ] Test failures, unknown outcomes, and conflicts with mocks. Run device write tests only with permission and explicit opt-in.
+
+**Acceptance criteria:** Unauthorized writes are rejected. Operations with unknown outcomes are not blindly repeated. Design recording deletion separately.
+
+## Phase 4 — Distribution and operations
+
+- [ ] Prepare binaries, Web static files, and independent OCI images for distribution. Verify linux amd64/arm64 and Compose.
+- [ ] Document GHCR/Releases publishing, dependency and license checks, security reporting, and versioning.
+- [ ] Add Helm and Kubernetes/Cloudflare Tunnel examples if needed, verifying each communication path actually used.
+
+**Acceptance criteria:** Installation and upgrades work using the documented steps without requiring a particular homelab setup. Registry publication and production deployment remain separate, explicit actions.
+
+## Future and open questions
+
+Design an automatic recording Controller (including missed-recording prevention for schedule changes and specials), persistent recording rules, multiple-device support, a shared EPG cache, standalone MCP, and a CLI when needed. Do not introduce a database or event infrastructure in advance.
+
+Authentication, remote MCP compatibility, tunneled protocols, private API model differences, and terms of use remain unverified. Investigate them when implementing the relevant functionality and update the decisions and investigation notes.
