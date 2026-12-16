@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>nasne-kit RPC connectivity</title>
+  </head>
+  <body>
+    <h1>RPC connectivity proof of concept</h1>
+    <p>Echo text through the API. This does not access a nasne device.</p>
+    <form>
+      <label for="text">Text (up to 1024 UTF-8 bytes)</label>
+      <input id="text" name="text" value="Hello from the browser" />
+      <button type="submit">Send</button>
+    </form>
+    <p role="status" aria-live="polite"></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

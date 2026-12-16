@@ -1,0 +1,22 @@
+{
+  "name": "nasne-kit",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": ["apps/web", "packages/api-client"],
+  "scripts": {
+    "generate": "buf generate",
+    "check:generated": "python3 scripts/check-generated.py",
+    "lint:proto": "buf lint",
+    "typecheck": "tsc --noEmit -p packages/api-client && tsc --noEmit -p apps/web && tsc --noEmit -p tests/rpc",
+    "build": "bun run --cwd apps/web build",
+    "dev": "bun run --cwd apps/web dev",
+    "test:rpc": "playwright test -c tests/rpc/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.76.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@playwright/test": "1.66.0",
+    "typescript": "7.0.2"
+  }
+}
