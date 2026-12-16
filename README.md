@@ -20,17 +20,21 @@ The SDK can be developed independently of the application API. The next integrat
 
 ## SDK development
 
-Install [rustup](https://rustup.rs/). The repository pins Rust 1.93.0 with rustfmt and clippy; `Cargo.lock` pins dependency resolution. Python 3.10+ is needed only for the manual capture script and its mock tests.
+Install [mise](https://mise.jdx.dev/getting-started.html), then run the following commands from the repository root. [mise.toml](mise.toml) pins Rust with rustfmt and clippy, plus Python for the manual capture script and its mock tests. mise installs rustup automatically if needed; a separate Rust or Python installation is not required. `Cargo.lock` pins dependency resolution. CI installs the same tools from this configuration.
 
 ```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --all-targets --locked
-cargo test --workspace --doc --locked
-python3 -m unittest discover -s tests -p 'test_*.py'
+mise trust
+mise install
+mise exec -- cargo fmt --all --check
+mise exec -- cargo clippy --workspace --all-targets --locked -- -D warnings
+mise exec -- cargo test --workspace --all-targets --locked
+mise exec -- cargo test --workspace --doc --locked
+mise exec -- python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 Tests use ephemeral loopback HTTP mocks and synthetic [fixtures](tests/fixtures/status/). They never read device configuration or contact actual devices. There are no hardware tests, including ignored tests, in the suite. CI builds the inspection example but does not run it.
+
+`mise exec --` selects the pinned tools without requiring shell activation. With [mise activated in your shell](https://mise.jdx.dev/cli/activate.html), you can run `cargo` and `python3` directly inside this repository.
 
 The `nasne-sdk` crate exposes `NasneClient::new("http://HOST:64210")`, then async `get_device_name()`, `get_device_status()`, `list_hdds()`, and `get_storage_info(id)`. Call these inside a Tokio runtime. The configured HTTP origin must not include credentials, a path, query, or fragment. Include the hardware status port explicitly; standard HTTP port semantics apply if omitted.
 
@@ -43,10 +47,10 @@ These commands are **for a human reviewer only** and send read-only requests to 
 ```sh
 # Replace HOST and the disk ID with the authorized review target.
 # Capture raw responses privately under the ignored .local/ directory.
-python3 scripts/confirm-status-contract.py --confirm-read-only http://HOST:64210 0
+mise exec -- python3 scripts/confirm-status-contract.py --confirm-read-only http://HOST:64210 0
 
 # Inspect the same device using SDK parsing; output may contain private names.
-cargo run --locked -p nasne-sdk --example inspect -- --confirm-read-only http://HOST:64210
+mise exec -- cargo run --locked -p nasne-sdk --example inspect -- --confirm-read-only http://HOST:64210
 ```
 
 The capture script requests all four endpoints, including one explicitly selected disk. The SDK example requests capacity for each listed disk. Do not publish raw captures or inspection output. Neither command writes device settings or retries failed requests.

@@ -43,8 +43,8 @@ Each response is limited to 1 MiB, including chunked bodies. Clones share one in
 Run only on a device you are authorized to inspect. The agent and CI must not run these commands against hardware. Replace `HOST` yourself; it is deliberately not a discoverable default.
 
 ```sh
-python3 scripts/confirm-status-contract.py --confirm-read-only http://HOST:64210 0
-cargo run --locked -p nasne-sdk --example inspect -- --confirm-read-only http://HOST:64210
+mise exec -- python3 scripts/confirm-status-contract.py --confirm-read-only http://HOST:64210 0
+mise exec -- cargo run --locked -p nasne-sdk --example inspect -- --confirm-read-only http://HOST:64210
 ```
 
 The Python script uses only the standard library (Python 3.10+). It captures exact response bodies for all four endpoints under a fresh private directory in ignored `.local/`, disables proxies/redirects, uses a five-second socket timeout and a 1 MiB response limit, and never retries. The supplied ID selects a single disk for `HDDInfoGet`. Nonzero device error responses are retained for review. On HTTP, JSON, or transport failure it stops, leaving any partial capture private. The SDK example displays typed results and queries every listed disk. Its output may include private names; keep it local as well.
