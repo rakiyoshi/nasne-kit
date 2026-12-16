@@ -24,6 +24,7 @@ jobs:
       - run: bun run check:generated
       - name: Check schema compatibility when a baseline exists
         env:
+          GIT_DEFAULT_HASH: sha256
           BUF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if git cat-file -e "$BUF_BASE:buf.yaml" 2>/dev/null; then
