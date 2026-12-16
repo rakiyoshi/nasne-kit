@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+  ],
+  "automerge": false,
+  // Let new releases age before they reach CI or a reviewer.
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    // Known vulnerability fixes should not wait for the normal cooldown.
+    "minimumReleaseAge": null,
+  },
+}
