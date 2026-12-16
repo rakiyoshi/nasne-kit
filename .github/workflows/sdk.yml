@@ -18,12 +18,13 @@ jobs:
       - name: Install pinned development tools
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.10.23
+          version: 2026.12.6
       - run: bun install --frozen-lockfile
       - run: bun run lint:proto
       - run: bun run check:generated
       - name: Check schema compatibility when a baseline exists
         env:
+          GIT_DEFAULT_HASH: sha256
           BUF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if git cat-file -e "$BUF_BASE:buf.yaml" 2>/dev/null; then
