@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**Planning only. All components are unimplemented.** Build commands, startup commands, development tooling, and device connections are not available yet. Neither the private API nor RPC connectivity has been verified.
+**The read-only SDK is implemented and tested against synthetic loopback mocks.** It retrieves device name, tuning status, HDD lists, and per-disk capacity. Real-device compatibility remains unverified. API, MCP, Web, Exporter, and RPC connectivity are not implemented.
 
 The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
 
@@ -16,7 +16,40 @@ The first milestone is a read-only system that retrieves device status and HDD c
 2. Start with Phase 0 in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
 3. Record evidence and verification results in the [protocol investigation notes](docs/protocol/README.md) when implementing nasne communication.
 
-The next task is to verify RPC connectivity between a Rust server and Rust/browser clients using a minimal Protobuf contract, then establish code generation and build steps. See the roadmap for specific tasks.
+The SDK can be developed independently of the application API. The next integration task remains the Phase 0 RPC proof of concept; this SDK does not depend on RPC types or frameworks.
+
+## SDK development
+
+Install [rustup](https://rustup.rs/). The repository pins Rust 1.93.0 with rustfmt and clippy; `Cargo.lock` pins dependency resolution. Python 3.10+ is needed only for the manual capture script and its mock tests.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --all-targets --locked
+cargo test --workspace --doc --locked
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Tests use ephemeral loopback HTTP mocks and synthetic [fixtures](tests/fixtures/status/). They never read device configuration or contact actual devices. There are no hardware tests, including ignored tests, in the suite. CI builds the inspection example but does not run it.
+
+The `nasne-sdk` crate exposes `NasneClient::new("http://HOST:64210")`, then async `get_device_name()`, `get_device_status()`, `list_hdds()`, and `get_storage_info(id)`. Call these inside a Tokio runtime. The configured HTTP origin must not include credentials, a path, query, or fragment. Include the hardware status port explicitly; standard HTTP port semantics apply if omitted.
+
+The client reuses connections, disables proxies and redirects, serializes requests across clones, limits each body to 1 MiB, and applies a five-second deadline including queue time. `with_timeout` accepts a positive deadline of at most 60 seconds. Errors distinguish timeout, transport, HTTP status, device error code, oversized response, and invalid payload, without including private response data or addresses. Unknown state codes are preserved; missing capacities remain `None`.
+
+## Manual contract confirmation
+
+These commands are **for a human reviewer only** and send read-only requests to the explicitly supplied device. They are never invoked by tests or CI. See the [provisional contract and review checklist](docs/protocol/status-storage.md) first.
+
+```sh
+# Replace HOST and the disk ID with the authorized review target.
+# Capture raw responses privately under the ignored .local/ directory.
+python3 scripts/confirm-status-contract.py --confirm-read-only http://HOST:64210 0
+
+# Inspect the same device using SDK parsing; output may contain private names.
+cargo run --locked -p nasne-sdk --example inspect -- --confirm-read-only http://HOST:64210
+```
+
+The capture script requests all four endpoints, including one explicitly selected disk. The SDK example requests capacity for each listed disk. Do not publish raw captures or inspection output. Neither command writes device settings or retries failed requests.
 
 ## Development approach
 

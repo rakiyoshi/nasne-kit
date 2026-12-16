@@ -1,6 +1,6 @@
 # nasne API investigation notes
 
-This page is a starting point for investigation. **The following endpoints are candidates from the handoff document; their existence and behavior have not been verified on a device.** Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
+This page tracks investigation. **No endpoints have been verified on a device.** The [status/storage contract](status-storage.md) records public implementation evidence, synthetic mock checks, and manual reviewer commands for the four SDK endpoints. Other endpoints below remain candidates from the handoff document. Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
 
 ## Candidates
 
@@ -30,7 +30,7 @@ Do not scan the network without connection information. Investigate only devices
 
 ## References
 
-These investigation sources came from the handoff document. Their content, behavior, and licenses were not checked during this setup. Verify them before use; do not assume source code can be copied.
+These investigation sources came from the handoff document. Specific files reviewed for the SDK are pinned in the [status/storage notes](status-storage.md). No third-party implementation code was copied. The remaining references have not been verified; do not assume source code can be copied.
 
 - [node-nasne](https://github.com/naokiy/node-nasne)
 - [nasne-wrapper](https://github.com/mtane0412/nasne-wrapper)

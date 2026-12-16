@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-This document describes the target architecture, not an operational system.
+This document describes the target architecture. Only the read-only SDK is implemented, with mock verification; the other components remain planned.
 
 ## Connections
 
@@ -15,7 +15,7 @@ The SDK is a shared library. The API and Exporter each embed it and connect dire
 
 ## Components
 
-These paths are planned locations. Create them when the first functionality is ready.
+Only `crates/nasne-sdk/` and synthetic fixtures currently exist. The remaining paths are planned locations; create them when the first functionality is ready.
 
 | Component | Planned path | Responsibility and first functionality |
 | --- | --- | --- |

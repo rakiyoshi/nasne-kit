@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/nasne-sdk"]
+resolver = "3"

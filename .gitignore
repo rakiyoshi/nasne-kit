@@ -2,6 +2,7 @@
 /target/
 node_modules/
 dist/
+__pycache__/
 
 # Local settings and private investigation data
 .env

@@ -1,10 +1,10 @@
 # Roadmap
 
-All tasks are pending. Check them off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
+The SDK portion of Phase 1 is implemented independently of the Phase 0 RPC proof of concept. Only synthetic mock behavior has been verified; no device requests have been made. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
 
 ## Phase 0 — RPC connectivity and development foundation
 
-Start here. This phase does not require a nasne device.
+Start integration work here. This phase does not require a nasne device. The SDK Cargo workspace, pinned Rust toolchain, lockfile, and fmt/clippy/test CI already exist; add RPC and TypeScript tooling when needed.
 
 - [ ] Define a minimal unary RPC proto and generate Rust/TypeScript code with Buf. Decide how generated code is managed and pin tool versions.
 - [ ] Call a minimal `connectrpc` server from a Rust gRPC client and a browser Connect-ES client. Do not create stubs that pretend to implement device features.
@@ -16,8 +16,9 @@ Start here. This phase does not require a nasne device.
 
 ## Phase 1 — Device status and storage through every component
 
-- [ ] Implement device name, status, and HDD retrieval in the SDK. Record evidence and unknowns in the [protocol investigation notes](protocol/README.md), and add synthetic fixtures and a mock.
-- [ ] Verify SDK behavior for success, missing fields, unknown values, device errors, HTTP errors, timeouts, and invalid JSON. Test bounds for any implemented pagination.
+- [x] Implement device name, status, and HDD retrieval in the SDK. Record the provisional contract and public research in the [protocol investigation notes](protocol/status-storage.md), and add synthetic fixtures and loopback mocks. **Mock-verified only; device behavior remains unverified.**
+- [x] Verify SDK behavior with mocks for success, missing fields, unknown values, device errors, HTTP errors, timeouts, invalid JSON, capacity bounds, response size limits, and redirect rejection. These endpoints implement no pagination.
+- [ ] Have a human reviewer confirm methods, response types, status meanings, and capacity units against an authorized device using the manual scripts. Record model, firmware, and sanitized conclusions; keep captures private.
 - [ ] Implement Device/Storage RPCs. Candidates are `ListDevices`, `GetDeviceStatus`, and `GetStorageInfo`. Verify configured-device resolution, input limits, authentication, authorization, and error mapping.
 - [ ] Implement MCP `get_device_status`/`get_storage_info` over RPC. Verify tool discovery, read-only behavior, RPC failures, and separation of stdio output from logs.
 - [ ] Show device status, capacity, and errors in Web. Verify types, builds, and RPC connectivity.
