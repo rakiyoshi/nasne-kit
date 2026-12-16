@@ -1,0 +1,19 @@
+version: v2
+clean: true
+plugins:
+  - remote: buf.build/anthropics/buffa:v0.9.2
+    revision: 1
+    out: crates/nasne-proto/src/gen/buffa
+    opt:
+      - file_per_package=true
+      - json=true
+  - remote: buf.build/connectrpc/rust:v0.10.0
+    revision: 1
+    out: crates/nasne-proto/src/gen/connect
+    opt:
+      - file_per_package
+      - buffa_module=crate
+  - local: protoc-gen-es
+    out: packages/api-client/src/gen
+    opt:
+      - target=ts

@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package nasne.v1;
+
+// ConnectivityService exercises RPC transports without accessing a device.
+service ConnectivityService {
+  // Echo returns text unchanged, including empty text. The limit is 1024 UTF-8 bytes.
+  rpc Echo(EchoRequest) returns (EchoResponse);
+}
+
+message EchoRequest {
+  string text = 1;
+}
+
+message EchoResponse {
+  string text = 1;
+}

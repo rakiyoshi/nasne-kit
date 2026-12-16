@@ -1,4 +1,4 @@
-name: SDK
+name: Checks
 
 on:
   push:
@@ -13,13 +13,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
       - name: Install pinned development tools
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.10.23
+      - run: bun install --frozen-lockfile
+      - run: bun run lint:proto
+      - run: bun run check:generated
+      - name: Check schema compatibility when a baseline exists
+        env:
+          BUF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BUF_BASE:buf.yaml" 2>/dev/null; then
+            bun x buf breaking --against ".git#ref=$BUF_BASE"
+          else
+            echo "No Buf baseline exists yet; compatibility checks start with the next schema change."
+          fi
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --all-targets --locked
       - run: cargo test --workspace --doc --locked
-      - name: Test manual capture script against loopback mocks
+      - name: Test development scripts with synthetic inputs and loopback mocks
         run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: bun run typecheck
+      - run: bun run build
+      - run: bun x playwright install --with-deps chromium
+      - name: Test browser Connect RPC against the loopback API
+        run: bun run test:rpc

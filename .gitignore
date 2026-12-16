@@ -3,6 +3,8 @@
 node_modules/
 dist/
 __pycache__/
+test-results/
+playwright-report/
 
 # Local settings and private investigation data
 .env

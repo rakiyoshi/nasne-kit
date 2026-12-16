@@ -1,0 +1,15 @@
+[package]
+name = "nasne-api"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "MIT"
+publish = false
+
+[dependencies]
+connectrpc = { version = "=0.10.0", default-features = false, features = ["server", "json"] }
+nasne-proto = { path = "../../crates/nasne-proto" }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+connectrpc = { version = "=0.10.0", default-features = false, features = ["client"] }
