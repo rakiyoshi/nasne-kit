@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**Phase 0 RPC connectivity and the read-only SDK are implemented.** A minimal `connectrpc` server accepts the generated Rust gRPC client and the browser Connect-ES client using the same proto. The SDK retrieves device name, tuning status, HDD lists, and per-disk capacity from synthetic loopback mocks. Real-device compatibility remains unverified. Device/Storage RPCs, MCP, the device Web UI, and Exporter remain planned.
+**The read-only SDK and Device/Storage API are implemented with synthetic mock verification.** `nasne-api` exposes configured device IDs, live name/status, HDD lists, and per-disk capacity over native gRPC and browser Connect, with shared-token read access. Rust and Chromium clients use the same generated proto contract. Real-device compatibility remains unverified. MCP, the device Web UI, and Exporter remain planned.
 
 The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
 
@@ -16,7 +16,7 @@ The first milestone is a read-only system that retrieves device status and HDD c
 2. Start with Phase 0 in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
 3. Record evidence and verification results in the [protocol investigation notes](docs/protocol/README.md) when implementing nasne communication.
 
-The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. The next integration work is Phase 1 Device/Storage RPCs and consumers.
+The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. The next integration work is Phase 1 MCP, device Web UI, and Exporter consumers. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
 
 ## RPC development
 
@@ -38,7 +38,13 @@ mise exec -- bun run build
 Start the API in one terminal and the browser development server in another:
 
 ```sh
+# Set these only in the API terminal; use an authorized device or local mock origin.
+export NASNE_DEVICE_ID=primary
+export NASNE_ORIGIN=http://HOST:64210
+export NASNE_API_TOKEN="$(openssl rand -hex 32)"
 mise exec -- cargo run --locked -p nasne-api
+
+# In another terminal:
 mise exec -- bun run dev
 ```
 
@@ -48,9 +54,9 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173), enter text, and press **Sen
 mise exec -- cargo run --locked -p nasne-api --example grpc
 ```
 
-Expected output: `Hello from Rust gRPC`. Both servers bind only to loopback. This proof of concept echoes up to 1024 UTF-8 bytes, accepts empty text, and accesses no device. It has no authentication, TLS, or production static-file hosting. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for the decision, verified paths, and limitations.
+Expected output: `Hello from Rust gRPC`. Both servers bind only to loopback. The public Echo probe accepts up to 1024 UTF-8 bytes, including empty text, and accesses no device. Device/Storage RPCs require the configured bearer token. There is no TLS or production static-file hosting; do not forward this listener for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
 
-Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Stop manually started development servers first; tests start and stop their own servers on ports 8080 and 5173:
+Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Stop manually started development servers first; tests start and stop their own servers on ports 8080, 5173, and the synthetic device port 64211:
 
 ```sh
 mise exec -- bun x playwright install chromium
@@ -58,6 +64,34 @@ mise exec -- bun run test:rpc
 ```
 
 CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, and Chromium RPC tests. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
+
+## Device/Storage API
+
+The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set `NASNE_ORIGIN=http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints values. The binary binds only to `127.0.0.1:8080` and handles Ctrl-C with graceful shutdown. Restart to rotate the token.
+
+Authenticated RPCs use `Authorization: Bearer <token>`. The token grants read access to `DeviceService/ListDevices`, `DeviceService/GetDeviceStatus`, `StorageService/ListStorage`, and `StorageService/GetStorageInfo`. `ListDevices` returns configured IDs even if the device is offline. Obtain HDD IDs from `ListStorage`, then explicitly supply `storage_id` (including zero) to `GetStorageInfo`. Status reads name and tuning status sequentially; any failure fails the whole RPC. Missing fields remain unknown, raw state codes are preserved, and capacities are provisionally bytes.
+
+Browser consumers can use the exported helper; the existing page remains the Echo demo:
+
+```ts
+import { createNasneClient } from "@nasne-kit/api-client";
+
+// Supply a token at runtime. Never place it in a bundle, URL, or VITE_* variable.
+const client = createNasneClient(window.location.origin, token);
+const { devices } = await client.device.listDevices({});
+const deviceId = devices[0].id;
+const status = await client.device.getDeviceStatus({ deviceId });
+const { storage } = await client.storage.listStorage({ deviceId });
+if (storage.length > 0) {
+  const info = await client.storage.getStorageInfo({ deviceId, storageId: storage[0].id });
+  // uint64 values are bigint; undefined differs from 0n.
+  console.log(info.storage?.freeBytes?.toString() ?? "Unknown");
+}
+```
+
+Use the generated `DeviceServiceClient` and `StorageServiceClient` for Rust, following the transport setup in [the gRPC example](apps/api/examples/grpc.rs) and adding `ClientConfig::with_default_header("authorization", format!("Bearer {token}"))` with a ten-second default timeout. The Vite development proxy forwards all `/nasne.v1.*` service paths unchanged.
+
+The server caps inbound bodies/messages at 16 KiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. Deadlines default to and cannot exceed ten seconds; SDK operations retain five-second deadlines including queue wait. There are no automatic retries or cached successes. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
 
 ## SDK development
 
@@ -73,7 +107,7 @@ mise exec -- cargo test --workspace --doc --locked
 mise exec -- python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-SDK tests use ephemeral loopback HTTP mocks and synthetic [fixtures](tests/fixtures/status/); API tests use an ephemeral loopback gRPC server. They never read device configuration or contact actual devices. There are no hardware tests in the suite. The generated RPC documentation includes ignored illustrative snippets; executable RPC tests cover the actual service. CI builds the device inspection example but does not run it.
+SDK tests use ephemeral loopback HTTP mocks and synthetic [fixtures](tests/fixtures/status/); API tests use ephemeral loopback gRPC/Connect servers and synthetic device mocks. Browser tests start their own mock and explicitly set synthetic configuration. They never read device configuration or contact actual devices. There are no hardware tests in the suite. The generated RPC documentation includes ignored illustrative snippets; executable RPC tests cover the actual service. CI builds the device inspection example but does not run it.
 
 `mise exec --` selects the pinned tools without requiring shell activation. With [mise activated in your shell](https://mise.jdx.dev/cli/activate.html), you can run `cargo` and `python3` directly inside this repository.
 

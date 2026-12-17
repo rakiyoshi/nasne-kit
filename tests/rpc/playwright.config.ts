@@ -7,7 +7,18 @@ export default defineConfig({
   use: { baseURL: "http://127.0.0.1:5173", browserName: "chromium" },
   webServer: [
     {
+      command: "node tests/rpc/mock-nasne.mjs",
+      cwd: "../..",
+      port: 64211,
+      timeout: 30_000,
+    },
+    {
       command: "cargo run --locked -p nasne-api",
+      env: {
+        NASNE_DEVICE_ID: "synthetic",
+        NASNE_ORIGIN: "http://127.0.0.1:64211",
+        NASNE_API_TOKEN: "synthetic-test-token-00000000000000",
+      },
       cwd: "../..",
       port: 8080,
       timeout: 120_000,

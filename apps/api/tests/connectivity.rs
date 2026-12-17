@@ -10,7 +10,16 @@ use nasne_proto::nasne::v1::{ConnectivityServiceClient, EchoRequest};
 async fn grpc_round_trip_and_input_limits() {
     let server = Server::bind("127.0.0.1:0").await.unwrap();
     let address = server.local_addr().unwrap();
-    let task = tokio::spawn(server.serve_with_service(nasne_api::service()));
+    let task = tokio::spawn(
+        server.serve_with_service(nasne_api::service(
+            nasne_api::Config::new(
+                "synthetic",
+                "http://127.0.0.1:9",
+                "synthetic-test-token-00000000000000",
+            )
+            .unwrap(),
+        )),
+    );
     let client = ConnectivityServiceClient::new(
         HttpClient::plaintext_http2_only(),
         ClientConfig::new(format!("http://{address}").parse().unwrap())

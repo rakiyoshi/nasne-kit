@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device RPCs and the other components remain planned.
+This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. MCP, the device Web UI, and Exporter remain planned; see [ADR 0002](adr/0002-read-only-api.md).
 
 ## Connections
 
@@ -15,17 +15,17 @@ The SDK is a shared library. The API and Exporter each embed it and connect dire
 
 ## Components
 
-The SDK, synthetic fixtures, and Phase 0 proto/generated code/API/browser proof of concept currently exist. Other paths below are planned locations; create them when the first functionality is ready.
+The SDK, synthetic fixtures, generated contracts, authenticated read-only API, and browser transport proof of concept currently exist. Other paths below are planned locations; create them when the first functionality is ready.
 
 | Component | Planned path | Responsibility and first functionality |
 | --- | --- | --- |
 | SDK | `crates/nasne-sdk/` | Hide nasne-specific communication, data formats, model differences, and errors. Provide typed device status and HDD capacity results |
-| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Unary connectivity Echo exists; Device/Storage RPCs are next |
+| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Unary connectivity, Device and Storage services exist |
 | Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
-| API | `apps/api/` | Connectivity server exists. Next: resolve device IDs, enforce authentication/authorization and validation, and map SDK results/errors to RPC types |
+| API | `apps/api/` | Resolve a configured device ID, require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
 | MCP | `apps/mcp/` | Thin RPC adapter. Start with read-only device status and storage tools. Verify stdio and Streamable HTTP incrementally |
 | Web | `apps/web/` | Minimal TypeScript connectivity page exists. Next: React SPA showing device status, storage capacity, and errors, with static hosting |
-| TypeScript client | `packages/api-client/` | Generated proto types and RPC client connection settings |
+| TypeScript client | `packages/api-client/` | Generated proto types, RPC connection settings, and caller-supplied bearer authentication |
 | Exporter | `apps/exporter/` | Prometheus `/metrics` backed directly by the SDK. Expose device reachability and capacity |
 | Test data and server | `tests/fixtures/`, `tests/mock-nasne/` | Reproduce success, failure, and recovery using synthetic data only |
 | Startup examples | `deploy/compose/` | Independently runnable components, including a mock |
@@ -43,7 +43,7 @@ Keep composite operations such as program search, duplicate prevention, and conf
 | Candidate | Rust: Tokio, reqwest, serde, thiserror, tracing. MCP: official Rust SDK `rmcp`. Metrics: `prometheus-client` or similar |
 | Accepted for unary RPC | `connectrpc` with direct Rust gRPC and browser Connect-ES clients; see [ADR 0001](adr/0001-rpc-connectivity.md). tonic + tonic-web remains a fallback |
 | Candidate | Web: TypeScript, React, Vite, Bun. RPC: Connect-ES/Protobuf-ES, with gRPC-Web transport for the fallback |
-| Open | Dependency/tool versions, generation workflow, RPC details, configuration names, and authentication. Verify and document these when adopting them |
+| Open | Dependency/tool versions, generation workflow, RPC details, configuration names beyond the first read-only API, and external authentication. Verify and document these when adopting them |
 | Later | linux amd64/arm64, GHCR, and Helm if needed. k3s/Argo CD/Cloudflare Tunnel are optional deployment examples |
 
 When confirming or changing a significant decision, record the context, alternatives, rationale, and verification results in `docs/adr/`. The RPC proof of concept is the first planned record.
