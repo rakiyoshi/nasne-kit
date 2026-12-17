@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase 0 RPC connectivity and the SDK portion of Phase 1 are implemented. Only loopback RPC and synthetic mock behavior have been verified; no device requests have been made. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
+Phase 0 RPC connectivity and the SDK/API portions of Phase 1 are implemented. Only loopback RPC and synthetic mock behavior have been verified; no device requests have been made. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
 
 ## Phase 0 — RPC connectivity and development foundation
 
@@ -19,7 +19,7 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 - [x] Implement device name, status, and HDD retrieval in the SDK. Record the provisional contract and public research in the [protocol investigation notes](protocol/status-storage.md), and add synthetic fixtures and loopback mocks. **Mock-verified only; device behavior remains unverified.**
 - [x] Verify SDK behavior with mocks for success, missing fields, unknown values, device errors, HTTP errors, timeouts, invalid JSON, capacity bounds, response size limits, and redirect rejection. These endpoints implement no pagination.
 - [ ] Have a human reviewer confirm methods, response types, status meanings, and capacity units against an authorized device using the manual scripts. Record model, firmware, and sanitized conclusions; keep captures private.
-- [ ] Implement Device/Storage RPCs. Candidates are `ListDevices`, `GetDeviceStatus`, and `GetStorageInfo`. Verify configured-device resolution, input limits, authentication, authorization, and error mapping.
+- [x] Implement `ListDevices`, `GetDeviceStatus`, `ListStorage`, and `GetStorageInfo`. Verify configured-device resolution, input/output limits, shared-token read authorization, deadlines, admission limits, error mapping and recovery with Rust gRPC, Connect JSON and Chromium binary Connect tests. See [ADR 0002](adr/0002-read-only-api.md). External authentication and TLS remain outside this local-only draft.
 - [ ] Implement MCP `get_device_status`/`get_storage_info` over RPC. Verify tool discovery, read-only behavior, RPC failures, and separation of stdio output from logs.
 - [ ] Show device status, capacity, and errors in Web. Verify types, builds, and RPC connectivity.
 - [ ] Add Exporter `nasne_up`, capacity (total/used/free bytes), collection duration, and last-success timestamp. Verify device failure/recovery, units, labels, and independence from the API.
@@ -55,4 +55,4 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 
 Design an automatic recording Controller (including missed-recording prevention for schedule changes and specials), persistent recording rules, multiple-device support, a shared EPG cache, standalone MCP, and a CLI when needed. Do not introduce a database or event infrastructure in advance.
 
-Authentication, remote MCP compatibility, tunneled protocols, private API model differences, and terms of use remain unverified. Investigate them when implementing the relevant functionality and update the decisions and investigation notes.
+External authentication and user-specific authorization, remote MCP compatibility, tunneled protocols, private API model differences, and terms of use remain unverified. Investigate them when implementing the relevant functionality and update the decisions and investigation notes.

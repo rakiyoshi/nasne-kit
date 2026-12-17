@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package nasne.v1;
+
+// StorageService reads HDD information without assuming disk IDs or state meanings.
+service StorageService {
+  // ListStorage lists current HDD IDs and flags without fetching capacities.
+  rpc ListStorage(ListStorageRequest) returns (ListStorageResponse);
+  // GetStorageInfo reads one explicitly selected HDD. No automatic retries.
+  rpc GetStorageInfo(GetStorageInfoRequest) returns (GetStorageInfoResponse);
+}
+
+message ListStorageRequest {
+  string device_id = 1;
+}
+
+message ListStorageResponse {
+  string device_id = 1;
+  repeated Storage storage = 2;
+}
+
+message Storage {
+  uint32 id = 1;
+  // Raw device codes, including unknown values. Absent means unknown.
+  optional int64 internal_flag = 2;
+  optional int64 mount_status = 3;
+  optional int64 register_flag = 4;
+}
+
+message GetStorageInfoRequest {
+  string device_id = 1;
+  // Required presence; zero is a valid HDD ID. Obtain IDs from ListStorage.
+  optional uint32 storage_id = 2;
+}
+
+message GetStorageInfoResponse {
+  string device_id = 1;
+  StorageInfo storage = 2;
+}
+
+message StorageInfo {
+  uint32 id = 1;
+  optional string name = 2;
+  // Byte units are provisional until confirmed on hardware. Missing is not zero.
+  // Values are uint64 (bigint in TypeScript, decimal strings in Protobuf JSON).
+  optional uint64 total_bytes = 3;
+  optional uint64 used_bytes = 4;
+  optional uint64 free_bytes = 5;
+}

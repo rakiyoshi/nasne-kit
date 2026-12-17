@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package nasne.v1;
+
+// DeviceService exposes only server-configured devices to authenticated readers.
+service DeviceService {
+  // ListDevices reads configuration without contacting hardware.
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  // GetDeviceStatus reads the current device name and tuning status.
+  rpc GetDeviceStatus(GetDeviceStatusRequest) returns (GetDeviceStatusResponse);
+}
+
+message ListDevicesRequest {}
+
+message ListDevicesResponse {
+  repeated Device devices = 1;
+}
+
+message Device {
+  // Stable configured ID, never a device address.
+  string id = 1;
+}
+
+message GetDeviceStatusRequest {
+  // Required configured ID: 1-64 ASCII letters, digits, underscores or hyphens.
+  string device_id = 1;
+}
+
+message GetDeviceStatusResponse {
+  string device_id = 1;
+  string name = 2;
+  // Absent means unknown, not idle. Name and status are sequential reads.
+  TuningStatus tuning_status = 3;
+}
+
+message TuningStatus {
+  // Raw device code; meanings have not been verified on hardware.
+  int64 status = 1;
+  optional uint32 network_id = 2;
+  optional uint32 transport_stream_id = 3;
+  optional uint32 service_id = 4;
+}
