@@ -15,6 +15,7 @@ export default defineConfig({
     {
       command: "cargo run --locked -p nasne-api",
       env: {
+        NASNE_API_BIND: "127.0.0.1:8080",
         NASNE_DEVICE_ID: "synthetic",
         NASNE_ORIGIN: "http://127.0.0.1:64211",
         NASNE_API_TOKEN: "synthetic-test-token-00000000000000",
@@ -24,9 +25,23 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: "bun run dev",
+      command: "bun run --no-env-file dev",
+      env: {
+        NASNE_API_ORIGIN: "http://127.0.0.1:8080",
+        NASNE_API_TOKEN: "synthetic-test-token-00000000000000",
+      },
       cwd: "../..",
       url: "http://127.0.0.1:5173",
+      timeout: 30_000,
+    },
+    {
+      command: "bun run --no-env-file build && bun run --no-env-file preview --port 5174",
+      env: {
+        NASNE_API_ORIGIN: "http://127.0.0.1:8080",
+        NASNE_API_TOKEN: "synthetic-test-token-00000000000000",
+      },
+      cwd: "../..",
+      url: "http://127.0.0.1:5174",
       timeout: 30_000,
     },
   ],

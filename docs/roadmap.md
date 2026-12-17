@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase 0 RPC connectivity and the SDK/API portions of Phase 1 are implemented. Only loopback RPC and synthetic mock behavior have been verified; no device requests have been made. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
+Phase 0 RPC connectivity and the SDK/API/Web portions of Phase 1 are implemented. Only loopback RPC and synthetic mock behavior have been verified; no device requests have been made. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
 
 ## Phase 0 — RPC connectivity and development foundation
 
@@ -21,7 +21,7 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 - [ ] Have a human reviewer confirm methods, response types, status meanings, and capacity units against an authorized device using the manual scripts. Record model, firmware, and sanitized conclusions; keep captures private.
 - [x] Implement `ListDevices`, `GetDeviceStatus`, `ListStorage`, and `GetStorageInfo`. Verify configured-device resolution, input/output limits, shared-token read authorization, deadlines, admission limits, error mapping and recovery with Rust gRPC, Connect JSON and Chromium binary Connect tests. See [ADR 0002](adr/0002-read-only-api.md). External authentication and TLS remain outside this local-only draft.
 - [ ] Implement MCP `get_device_status`/`get_storage_info` over RPC. Verify tool discovery, read-only behavior, RPC failures, and separation of stdio output from logs.
-- [ ] Show device status, capacity, and errors in Web. Verify types, builds, and RPC connectivity.
+- [x] Show device status, exact capacity, and errors in Web with manual refresh. Verify environment-only server configuration, server-held credentials, types/builds, development and built-preview RPC connectivity, partial failures, and recovery with synthetic Chromium tests. See [ADR 0003](adr/0003-local-web.md). Hardware verification and production hosting remain open.
 - [ ] Add Exporter `nasne_up`, capacity (total/used/free bytes), collection duration, and last-success timestamp. Verify device failure/recovery, units, labels, and independence from the API.
 - [ ] Run the mock and components with Compose and add verification instructions to the README.
 

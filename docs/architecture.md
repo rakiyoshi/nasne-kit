@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. MCP, the device Web UI, and Exporter remain planned; see [ADR 0002](adr/0002-read-only-api.md).
+This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. The local Web dashboard consumes these reads; MCP and Exporter remain planned; see [ADR 0002](adr/0002-read-only-api.md).
 
 ## Connections
 
@@ -11,11 +11,11 @@ External client ──gRPC───────┘
 Prometheus ──scrape──> nasne-exporter ────────> nasne-sdk
 ```
 
-The SDK is a shared library. The API and Exporter each embed it and connect directly to nasne. The Exporter operates independently of the API. MCP and Web use the API; browsers do not connect directly to nasne.
+The SDK is a shared library. The API and Exporter each embed it and connect directly to nasne. The Exporter operates independently of the API. MCP and Web use the API; browsers do not connect directly to nasne. For local Web verification, same-origin browser RPCs pass through the loopback Vite proxy, which adds an environment-supplied API token on the server. The development workflow runs the API with Docker Compose and Vite on the host; `dev:local` starts both using configuration exported in one shell.
 
 ## Components
 
-The SDK, synthetic fixtures, generated contracts, authenticated read-only API, and browser transport proof of concept currently exist. Other paths below are planned locations; create them when the first functionality is ready.
+The SDK, synthetic fixtures, generated contracts, authenticated read-only API, and local Web dashboard currently exist. Other paths below are planned locations; create them when the first functionality is ready.
 
 | Component | Planned path | Responsibility and first functionality |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ The SDK, synthetic fixtures, generated contracts, authenticated read-only API, a
 | Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
 | API | `apps/api/` | Resolve a configured device ID, require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
 | MCP | `apps/mcp/` | Thin RPC adapter. Start with read-only device status and storage tools. Verify stdio and Streamable HTTP incrementally |
-| Web | `apps/web/` | Minimal TypeScript connectivity page exists. Next: React SPA showing device status, storage capacity, and errors, with static hosting |
+| Web | `apps/web/` | TypeScript dashboard showing device status, storage capacity, and errors. Local Vite development/preview proxy holds environment-supplied credentials; production hosting remains planned |
 | TypeScript client | `packages/api-client/` | Generated proto types, RPC connection settings, and caller-supplied bearer authentication |
 | Exporter | `apps/exporter/` | Prometheus `/metrics` backed directly by the SDK. Expose device reachability and capacity |
 | Test data and server | `tests/fixtures/`, `tests/mock-nasne/` | Reproduce success, failure, and recovery using synthetic data only |
@@ -42,7 +42,7 @@ Keep composite operations such as program search, duplicate prevention, and conf
 | Implemented foundation | Cargo and Bun workspaces with pinned tools and lockfiles. Independent binaries/OCI images and Compose remain planned |
 | Candidate | Rust: Tokio, reqwest, serde, thiserror, tracing. MCP: official Rust SDK `rmcp`. Metrics: `prometheus-client` or similar |
 | Accepted for unary RPC | `connectrpc` with direct Rust gRPC and browser Connect-ES clients; see [ADR 0001](adr/0001-rpc-connectivity.md). tonic + tonic-web remains a fallback |
-| Candidate | Web: TypeScript, React, Vite, Bun. RPC: Connect-ES/Protobuf-ES, with gRPC-Web transport for the fallback |
+| Implemented for local verification | Web: TypeScript, native DOM, Vite, Bun, and Connect-ES/Protobuf-ES. Reuse the existing stack without a new UI framework; see [ADR 0003](adr/0003-local-web.md) |
 | Open | Dependency/tool versions, generation workflow, RPC details, configuration names beyond the first read-only API, and external authentication. Verify and document these when adopting them |
 | Later | linux amd64/arm64, GHCR, and Helm if needed. k3s/Argo CD/Cloudflare Tunnel are optional deployment examples |
 
