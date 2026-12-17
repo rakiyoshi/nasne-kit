@@ -1,0 +1,47 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d2c3c;
+  background: #f3f6fa;
+  font-synthesis: none;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1120px; margin: auto; padding: 48px 28px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -.04em; margin: 12px 0 4px; }
+h2 { font-size: 1.2rem; margin: 0 0 18px; }
+h3 { margin: 0 0 12px; font-size: 1rem; }
+p { margin: 8px 0; }
+.brand { color: #285e50; font-weight: 700; }
+.badge { margin-left: 10px; padding: 4px 10px; border-radius: 20px; background: #dcefe7; font-size: .75rem; }
+.muted, .note, dt, footer { color: #526477; }
+.note, footer { font-size: .85rem; }
+button { border: 0; border-radius: 10px; padding: 12px 22px; background: #285e50; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover { background: #1b493d; }
+button:focus-visible { outline: 3px solid #267ba9; outline-offset: 4px; }
+button:disabled { opacity: .65; cursor: wait; }
+.read-status { margin: 28px 0 18px; min-height: 68px; }
+#updated { font-size: .85rem; }
+#results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 22px; align-items: start; }
+section { background: white; padding: 26px; border: 1px solid #dde4ec; border-radius: 16px; box-shadow: 0 4px 18px #1d2c3c04; }
+dl { margin: 0; }
+dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #edf0f4; }
+dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; max-width: 100%; }
+.disk { border-top: 1px solid #dde4ec; padding-top: 20px; margin-top: 22px; }
+.error { color: #9e2828; border-left: 3px solid currentColor; padding-left: 12px; }
+footer { margin-top: 28px; }
+@media (max-width: 720px) {
+  main { padding: 28px 18px; }
+  #results { grid-template-columns: minmax(0, 1fr); }
+  section { padding: 20px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root { color: #e3eaf2; background: #111a24; }
+  section { background: #182431; border-color: #304052; }
+  .brand { color: #99d8bd; }
+  .badge { color: #c2f0db; background: #214e41; }
+  .muted, .note, dt, footer { color: #a6b8cb; }
+  dl div, .disk { border-color: #304052; }
+  .error { color: #ffa8a8; }
+}

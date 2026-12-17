@@ -14,15 +14,16 @@ export function createConnectivityClient(baseUrl: string) {
 
 export * from "./gen/nasne/v1/device_pb";
 export * from "./gen/nasne/v1/storage_pb";
+export { Code, ConnectError } from "@connectrpc/connect";
 
-// Keep credentials in memory; callers own token input and lifetime.
-export function createNasneClient(baseUrl: string, token: string) {
+// Omit the token for the local Web proxy; explicit credentials stay in memory.
+export function createNasneClient(baseUrl: string, token?: string) {
   const transport = createConnectTransport({
     baseUrl,
     defaultTimeoutMs: 10_000,
     useBinaryFormat: true,
     interceptors: [(next) => async (request) => {
-      request.header.set("Authorization", `Bearer ${token}`);
+      if (token !== undefined) request.header.set("Authorization", `Bearer ${token}`);
       return next(request);
     }],
   });
