@@ -1,0 +1,13 @@
+.git
+.agents
+.aws
+.codex
+.local
+**/.env
+**/.env.*
+**/target
+**/node_modules
+**/dist
+**/__pycache__
+**/test-results
+**/playwright-report

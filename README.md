@@ -65,9 +65,47 @@ mise exec -- bun run test:rpc
 
 CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, and Chromium RPC tests. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
 
+## Run the API with Docker
+
+Install Docker with the Compose plugin, then prepare local configuration:
+
+```sh
+cp .env.example .env
+openssl rand -hex 32
+```
+
+Edit `.env`: replace `HOST` with the authorized device's LAN address and paste the generated token into `NASNE_API_TOKEN`. The device must be reachable from the container; `127.0.0.1` refers to the container itself. `.env` is ignored by Git and excluded from the Docker build context.
+
+```sh
+docker compose up --build -d
+docker compose logs -f nasne-api
+# Stop and remove the container:
+docker compose down
+```
+
+The API is available at `http://127.0.0.1:8080` over Connect and gRPC. Check the public Echo probe without contacting hardware:
+
+```sh
+curl --fail-with-body http://127.0.0.1:8080/nasne.v1.ConnectivityService/Echo \
+  -H 'Content-Type: application/json' \
+  -H 'Connect-Protocol-Version: 1' \
+  -d '{"text":"Hello from Docker"}'
+```
+
+Expected response: `{"text":"Hello from Docker"}`. Device/Storage calls still require the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
+
+To use Docker directly with the same `.env`:
+
+```sh
+docker build -t nasne-api .
+docker run --rm --env-file .env -p 127.0.0.1:8080:8080 nasne-api
+```
+
+The image uses a [multi-stage Rust build](https://hub.docker.com/_/rust), the Rust version pinned in `mise.toml`, and `Cargo.lock`; it needs no host Rust installation or code generation. It runs the binary as a non-root user and uses SIGINT for graceful shutdown on `docker stop`. Inside the container, `NASNE_API_BIND=0.0.0.0:8080` allows Docker's port forwarding; Compose publishes only on the host's loopback interface. Keep this local-only setup private; remote access requires TLS and a separate access-control design.
+
 ## Device/Storage API
 
-The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set `NASNE_ORIGIN=http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints values. The binary binds only to `127.0.0.1:8080` and handles Ctrl-C with graceful shutdown. Restart to rotate the token.
+The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set `NASNE_ORIGIN=http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints device origins or tokens. The binary defaults to `127.0.0.1:8080`; `NASNE_API_BIND` accepts an IP address and port to override it, as the Docker image does. It handles Ctrl-C with graceful shutdown. Restart to rotate the token.
 
 Authenticated RPCs use `Authorization: Bearer <token>`. The token grants read access to `DeviceService/ListDevices`, `DeviceService/GetDeviceStatus`, `StorageService/ListStorage`, and `StorageService/GetStorageInfo`. `ListDevices` returns configured IDs even if the device is offline. Obtain HDD IDs from `ListStorage`, then explicitly supply `storage_id` (including zero) to `GetStorageInfo`. Status reads name and tuning status sequentially; any failure fails the whole RPC. Missing fields remain unknown, raw state codes are preserved, and capacities are provisionally bytes.
 

@@ -101,7 +101,7 @@ impl Interceptor for ReadAccess {
 }
 
 /// Device/Storage RPCs plus the public, device-independent Echo probe.
-/// The caller must bind this service to loopback; remote deployment needs TLS.
+/// The caller must limit access to the local host; remote deployment needs TLS.
 pub fn service(config: Config) -> ConnectRpcService {
     let device = Arc::new(device::DeviceApi {
         id: config.device_id,
