@@ -42,6 +42,13 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn with_media_origin(mut self, origin: &str) -> Result<Self, &'static str> {
+        self.client = self
+            .client
+            .with_media_origin(origin)
+            .map_err(|_| "invalid server media origin")?;
+        Ok(self)
+    }
     /// Construction validates configuration without contacting hardware.
     pub fn new(device_id: &str, origin: &str, token: &str) -> Result<Self, &'static str> {
         if !device::valid_device_id(device_id) {
@@ -86,13 +93,17 @@ impl Interceptor for ReadAccess {
         {
             return Err(ConnectError::unauthenticated("valid bearer token required"));
         }
-        // This credential grants only the four explicitly implemented read methods.
+        // This credential grants only the explicitly implemented read methods.
         if !matches!(
             head.path(),
             "/nasne.v1.DeviceService/ListDevices"
                 | "/nasne.v1.DeviceService/GetDeviceStatus"
                 | "/nasne.v1.StorageService/ListStorage"
                 | "/nasne.v1.StorageService/GetStorageInfo"
+                | "/nasne.v1.ProgramService/ListChannels"
+                | "/nasne.v1.ProgramService/ListRecordings"
+                | "/nasne.v1.ProgramService/ListReservations"
+                | "/nasne.v1.ProgramService/GetProgramGuide"
         ) {
             return Err(ConnectError::permission_denied("method not allowed"));
         }
@@ -100,7 +111,7 @@ impl Interceptor for ReadAccess {
     }
 }
 
-/// Device/Storage RPCs plus the public, device-independent Echo probe.
+/// Device/Storage/Program RPCs plus the public, device-independent Echo probe.
 /// The caller must limit access to the local host; remote deployment needs TLS.
 pub fn service(config: Config) -> ConnectRpcService {
     let device = Arc::new(device::DeviceApi {
@@ -112,12 +123,13 @@ pub fn service(config: Config) -> ConnectRpcService {
         Router::new()
             .add_service(Arc::new(Connectivity))
             .add_service::<_, nasne_proto::nasne::v1::DeviceServiceRegisterMarker>(device.clone())
-            .add_service::<_, nasne_proto::nasne::v1::StorageServiceRegisterMarker>(device),
+            .add_service::<_, nasne_proto::nasne::v1::StorageServiceRegisterMarker>(device.clone())
+            .add_service::<_, nasne_proto::nasne::v1::ProgramServiceRegisterMarker>(device),
     )
     .with_limits(
         Limits::default()
             .with_max_request_body_size(16 * 1024)
-            .with_max_message_size(16 * 1024),
+            .with_max_message_size(4 * 1024 * 1024),
     )
     .with_deadline_policy(
         DeadlinePolicy::new()

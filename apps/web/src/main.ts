@@ -1,131 +1,274 @@
-import { Code, ConnectError, createNasneClient, type Storage } from "@nasne-kit/api-client";
+import { createNasneClient, type Program, type Channel } from "@nasne-kit/api-client";
+import { readDevice } from "./device";
+import { element, empty, fields, showError } from "./dom";
+import { time, shortTime, today, guideWindow, guidePosition, capacityPercent, programText } from "./format";
 import "./style.css";
 
-const client = createNasneClient(window.location.origin);
-const refresh = document.querySelector<HTMLButtonElement>("#refresh")!;
-const status = document.querySelector<HTMLElement>("#status")!;
-const device = document.querySelector<HTMLElement>("#device")!;
-const storage = document.querySelector<HTMLElement>("#storage")!;
-const updated = document.querySelector<HTMLElement>("#updated")!;
-const results = document.querySelector<HTMLElement>("#results")!;
+const client = createNasneClient(location.origin);
+const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const views = { overview: "Overview", library: "Recordings", guide: "Program guide", reservations: "Reservations", devices: "Devices" };
+type View = keyof typeof views;
+const refresh = byId<HTMLButtonElement>("refresh");
+const status = byId("status");
+const dialog = byId<HTMLDialogElement>("detail");
+let view: View = "overview";
+let reading: AbortController | undefined;
+let recordings: Program[] = [];
+let guidePrograms: Program[] = [];
+let guideChannels: Channel[] = [];
+let recordingOffsets = [0], reservationOffsets = [0];
+let nextRecording: number | undefined, nextReservation: number | undefined;
+let guideStart = 0n, guideEnd = 0n;
 const number = new Intl.NumberFormat("en-US");
+const title = (program: Program) => programText(program.title ?? "").trim() || "Untitled program";
+const duration = (value: number | undefined) => value === undefined ? "Unknown duration" : `${value} seconds`;
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function fields(entries: [string, string][]) {
-  const list = element("dl");
-  for (const [label, value] of entries) {
-    const row = element("div");
-    row.append(element("dt", label), element("dd", value));
-    list.append(row);
-  }
-  return list;
-}
-
-function value(input: bigint | number | undefined) {
-  return input === undefined ? "Unknown" : input.toString();
-}
-
-function bytes(input: bigint | undefined) {
-  return input === undefined ? "Unknown" : `${number.format(input)} bytes`;
-}
-
-function showError(container: HTMLElement, error: unknown) {
-  const message = error instanceof ConnectError
-    ? error.code === Code.Unauthenticated
-      ? "Authentication failed. Check NASNE_API_TOKEN on the API and Web servers."
-      : `Read failed (${Code[error.code]}). Check the API and device, then refresh.`
-    : "Unable to read data. Check the local servers, then refresh.";
-  const text = element("p", message);
-  text.className = "error";
-  text.setAttribute("role", "alert");
-  container.append(text);
-}
-
-async function loadDisk(deviceId: string, disk: Storage) {
-  const card = element("article");
-  card.className = "disk";
-  card.setAttribute("aria-label", `HDD ${disk.id}`);
-  card.append(element("h3", `HDD ${disk.id}`), fields([
-    ["Internal flag (raw)", value(disk.internalFlag)],
-    ["Mount status (raw)", value(disk.mountStatus)],
-    ["Register flag (raw)", value(disk.registerFlag)],
+function showDetails(program: Program, label: string) {
+  byId("detail-label").textContent = label;
+  byId("detail-title").textContent = title(program);
+  byId("detail-meta").textContent = `${programText(program.channelName ?? "Unknown channel")} · ${time(program.startTime)}`;
+  byId("detail-description").textContent = programText(program.description ?? "No description reported.");
+  byId("detail-fields").replaceChildren(fields([
+    ["ID", program.id], ["Duration", duration(program.durationSeconds)],
+    ["Storage ID", program.storageId?.toString() ?? "Unknown"],
+    ["Broadcasting type", program.broadcastingType?.toString() ?? "Unknown"],
+    ["Service / event ID", `${program.serviceId ?? "Unknown"} / ${program.eventId ?? "Unknown"}`],
+    ["Genre codes", program.genres.length ? program.genres.join(", ") : "Unknown"],
+    ["Conflict code (raw)", program.conflictId?.toString() ?? "Unknown"],
   ]));
-  storage.append(card);
-  try {
-    const { storage: info } = await client.storage.getStorageInfo({ deviceId, storageId: disk.id });
-    if (!info) throw new Error("Missing storage information");
-    card.append(fields([
-      ["Name", info.name ?? "Unknown"],
-      ["Total", bytes(info.totalBytes)],
-      ["Used", bytes(info.usedBytes)],
-      ["Free", bytes(info.freeBytes)],
-    ]));
-  } catch (error) {
-    showError(card, error);
-    return false;
+  dialog.showModal();
+}
+
+function programRow(program: Program, label: string) {
+  const article = element("article");
+  article.className = "recording-card";
+  const button = element("button");
+  button.type = "button";
+  button.className = "recording-button";
+  button.setAttribute("aria-label", `${label}: ${title(program)}`);
+  const channel = element("span", programText(program.channelName ?? "Unknown channel"));
+  channel.className = "recording-channel";
+  const text = element("div");
+  text.append(element("h3", title(program)), element("p", `${time(program.startTime)} · ${duration(program.durationSeconds)}`));
+  const meta = element("div");
+  meta.className = "recording-meta";
+  const badge = element("span", label);
+  badge.className = "badge neutral";
+  meta.append(badge);
+  button.append(channel, text, meta);
+  button.addEventListener("click", () => showDetails(program, label));
+  article.append(button);
+  return article;
+}
+
+function renderPrograms(container: HTMLElement, programs: Program[], label: string, message: string) {
+  container.replaceChildren();
+  if (!programs.length) empty(container, message);
+  else container.append(...programs.map(program => programRow(program, label)));
+}
+
+function renderRecordings() {
+  const query = byId<HTMLInputElement>("search").value.trim().toLocaleLowerCase();
+  const genre = byId<HTMLSelectElement>("genre").value;
+  const visible = recordings.filter(program => (!genre || program.genres.includes(Number(genre))) &&
+    programText(`${program.title ?? ""} ${program.channelName ?? ""} ${program.description ?? ""}`).toLocaleLowerCase().includes(query));
+  renderPrograms(byId("recordings"), visible, "Recording", recordings.length ? "No recordings match this page's filters." : "No recordings reported.");
+}
+
+function pager(kind: "recording" | "reservation", count: number, total: number, offset: number) {
+  byId(`${kind}-page`).textContent = count ? `${number.format(offset + 1)}–${number.format(offset + count)} of ${number.format(total)}` : `0 on this page · ${number.format(total)} total`;
+  byId<HTMLButtonElement>(`${kind}-prev`).disabled = (kind === "recording" ? recordingOffsets : reservationOffsets).length < 2;
+  byId<HTMLButtonElement>(`${kind}-next`).disabled = (kind === "recording" ? nextRecording : nextReservation) === undefined;
+}
+
+function renderGuide() {
+  const grid = byId("guide-grid");
+  grid.replaceChildren();
+  byId("guide-unknown").replaceChildren();
+  const query = byId<HTMLInputElement>("guide-search").value.trim().toLocaleLowerCase();
+  const heading = element("div");
+  heading.className = "timeline-heading";
+  heading.append(element("span", "Channel"), ...[0, 1, 2, 3].map(hour => element("span", shortTime(guideStart + BigInt(hour * 3600)))));
+  grid.append(heading);
+  const unknown: Program[] = [];
+  for (const channel of guideChannels) {
+    const items = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId &&
+      programText(`${program.title ?? ""} ${channel.name ?? ""}`).toLocaleLowerCase().includes(query));
+    if (query && !items.length) continue;
+    const row = element("div");
+    row.className = "timeline-row";
+    const name = element("div", programText(channel.name ?? "Unknown channel"));
+    name.className = "timeline-channel";
+    name.append(element("small", channel.channelNumber === undefined ? `Service ${channel.serviceId}` : String(channel.channelNumber)));
+    const track = element("div");
+    track.className = "timeline-track";
+    const lanes: bigint[] = [];
+    for (const program of items) {
+      const position = guidePosition(program.startTime, program.durationSeconds, guideStart, guideEnd);
+      if (!position) { unknown.push(program); continue; }
+      let lane = lanes.findIndex(end => end <= position.start);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = position.end;
+      const button = element("button");
+      button.type = "button";
+      button.className = "timeline-program";
+      button.setAttribute("aria-label", `Program: ${title(program)}`);
+      button.style.left = `${position.left}%`;
+      button.style.width = `${position.width}%`;
+      button.style.top = `${lane * 88}px`;
+      button.append(element("small", `${shortTime(program.startTime)}–${shortTime(program.startTime! + BigInt(program.durationSeconds!))}`), element("strong", title(program)));
+      button.addEventListener("click", () => showDetails(program, "Program"));
+      track.append(button);
+    }
+    track.style.height = `${Math.max(1, lanes.length) * 88 + 7}px`;
+    if (!items.length) { const note = element("p", "No programs reported for this window."); note.className = "empty-channel"; track.append(note); }
+    row.append(name, track);
+    grid.append(row);
   }
-  return true;
+  if (!guideChannels.length) empty(grid, "No channels reported for this broadcast type.");
+  if (unknown.length) renderPrograms(byId("guide-unknown"), unknown, "Time or duration unknown", "");
+}
+
+async function readSection<T>(container: HTMLElement, signal: AbortSignal, work: () => Promise<T>): Promise<T | undefined> {
+  try { const result = await work(); signal.throwIfAborted(); return result; }
+  catch (error) { signal.throwIfAborted(); showError(container, error); return undefined; }
+}
+
+function clearView(active: View) {
+  byId(active).querySelectorAll(":scope > .error, :scope > .empty").forEach(node => node.remove());
+  for (const id of active === "overview" ? ["recent-recordings", "upcoming-reservations", "storage-summary"]
+    : active === "library" ? ["recordings"] : active === "reservations" ? ["reservation-list"]
+    : active === "guide" ? ["guide-grid", "guide-notice", "guide-unknown"] : ["device", "storage"]) byId(id).replaceChildren();
+  if (active === "overview") for (const id of ["recording-total", "reservation-total", "storage-free"]) byId(id).textContent = "Unknown";
+  if (active === "library") { recordings = []; byId("recording-page").textContent = ""; }
+  if (active === "reservations") byId("reservation-page").textContent = "";
+  if (active === "guide") { guidePrograms = []; guideChannels = []; }
+  for (const id of ["recording-prev", "recording-next", "reservation-prev", "reservation-next"]) byId<HTMLButtonElement>(id).disabled = true;
 }
 
 async function load() {
+  reading?.abort();
+  const controller = new AbortController();
+  reading = controller;
+  const options = { signal: controller.signal };
+  const active = view;
+  clearView(active);
   refresh.disabled = true;
-  results.setAttribute("aria-busy", "true");
-  status.textContent = "Reading device and storage…";
-  updated.textContent = "";
-  device.replaceChildren();
-  storage.replaceChildren();
+  byId("results").setAttribute("aria-busy", "true");
+  byId("updated").textContent = "";
+  byId("connected-device").textContent = "Configured device";
+  status.textContent = active === "devices" ? "Reading device and storage…" : `Reading ${views[active].toLowerCase()}…`;
   let complete = true;
   try {
-    const { devices } = await client.device.listDevices({});
-    if (devices.length === 0) {
-      device.append(element("p", "No devices configured."));
-      storage.append(element("p", "No storage to display."));
+    const devices = await readSection(byId(active === "devices" ? "device" : active), options.signal, () => client.device.listDevices({}, options));
+    if (!devices) {
+      if (active === "devices") byId("storage").append(element("p", "Storage is unavailable until devices can be listed."));
+      status.textContent = "Unable to list devices. Refresh to try again.";
+      return;
+    }
+    if (!devices.devices.length) {
+      empty(byId(active === "devices" ? "device" : active), "No devices configured.");
+      if (active === "devices") byId("storage").append(element("p", "No storage to display."));
       status.textContent = "No devices configured.";
       return;
     }
-    // The API currently configures one device. Discover its ID instead of assuming it.
-    const deviceId = devices[0].id;
-    device.append(fields([["Device ID", deviceId]]));
-    try {
-      const result = await client.device.getDeviceStatus({ deviceId });
-      device.append(fields([
-        ["Name", result.name],
-        ["Tuning status (raw)", value(result.tuningStatus?.status)],
-        ["Network ID", value(result.tuningStatus?.networkId)],
-        ["Transport stream ID", value(result.tuningStatus?.transportStreamId)],
-        ["Service ID", value(result.tuningStatus?.serviceId)],
-      ]));
-    } catch (error) {
-      showError(device, error);
-      complete = false;
-    }
-    try {
-      const { storage: disks } = await client.storage.listStorage({ deviceId });
-      if (disks.length === 0) storage.append(element("p", "No HDDs reported by the device."));
-      // Read sequentially to respect the API admission limit and device request queue.
-      for (const disk of disks) {
-        if (!await loadDisk(deviceId, disk)) complete = false;
+    const deviceId = devices.devices[0].id;
+    if (active === "devices" || active === "overview") {
+      const result = await readDevice(client, deviceId, options);
+      complete = result.complete;
+      if (result.name !== undefined) byId("connected-device").textContent = result.name;
+      if (active === "overview") {
+        const summary = byId("storage-summary");
+        if (!complete) empty(summary, "Storage summary unavailable. Check device details.");
+        else if (!result.infos.length) empty(summary, "No HDDs reported by the device.");
+        else {
+          const sum = (field: "freeBytes" | "usedBytes" | "totalBytes") => result.infos.every(info => info[field] !== undefined) ? result.infos.reduce((total, info) => total + info[field]!, 0n) : undefined;
+          const free = sum("freeBytes"), used = sum("usedBytes"), total = sum("totalBytes");
+          if (free !== undefined) byId("storage-free").textContent = `${number.format(free / 1_000_000_000n)} GB`;
+          summary.append(fields([["Used", used === undefined ? "Unknown" : `${number.format(used)} bytes`], ["Total", total === undefined ? "Unknown" : `${number.format(total)} bytes`]]));
+          const percent = capacityPercent(used, total);
+          if (percent !== undefined) {
+            const meter = element("div"); meter.className = "capacity-bar"; meter.setAttribute("role", "meter");
+            for (const [key, value] of Object.entries({ "aria-label": "Total storage used", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(percent) })) meter.setAttribute(key, value);
+            const fill = element("span"); fill.className = "used"; fill.style.width = `${percent}%`; meter.append(fill); summary.append(meter);
+          }
+        }
       }
-    } catch (error) {
-      showError(storage, error);
-      complete = false;
+    }
+    if (active === "overview" || active === "library") {
+      const offset = active === "library" ? recordingOffsets.at(-1)! : 0;
+      const container = byId(active === "library" ? "recordings" : "recent-recordings");
+      const result = await readSection(container, options.signal, () => client.program.listRecordings({ deviceId, offset, pageSize: active === "overview" ? 4 : 32 }, options));
+      if (!result) complete = false;
+      else if (active === "overview") { byId("recording-total").textContent = number.format(result.totalCount); renderPrograms(container, result.recordings, "Recording", "No recordings reported."); }
+      else {
+        recordings = result.recordings;
+        nextRecording = result.nextOffset;
+        const select = byId<HTMLSelectElement>("genre");
+        const selected = select.value;
+        select.replaceChildren(new Option("All genre codes", ""), ...[...new Set(recordings.flatMap(p => p.genres))].sort((a, b) => a - b).map(code => new Option(`Genre ${code}`, String(code))));
+        select.value = [...select.options].some(o => o.value === selected) ? selected : "";
+        renderRecordings(); pager("recording", recordings.length, result.totalCount, offset);
+      }
+    }
+    if (active === "overview" || active === "reservations") {
+      const offset = active === "reservations" ? reservationOffsets.at(-1)! : 0;
+      const container = byId(active === "reservations" ? "reservation-list" : "upcoming-reservations");
+      const result = await readSection(container, options.signal, () => client.program.listReservations({ deviceId, offset, pageSize: active === "overview" ? 4 : 32 }, options));
+      if (!result) complete = false;
+      else {
+        renderPrograms(container, result.reservations, "Reservation", "No reservations reported.");
+        if (active === "overview") byId("reservation-total").textContent = number.format(result.totalCount);
+        else { nextReservation = result.nextOffset; pager("reservation", result.reservations.length, result.totalCount, offset); }
+      }
+    }
+    if (active === "guide") {
+      const window = guideWindow(byId<HTMLInputElement>("guide-date").value, Number(byId<HTMLSelectElement>("guide-hour").value));
+      guideStart = window.start; guideEnd = window.end;
+      const result = await readSection(byId("guide-notice"), options.signal, () => client.program.getProgramGuide({ deviceId, broadcastingType: Number(byId<HTMLSelectElement>("guide-band").value), startTime: guideStart, endTime: guideEnd }, options));
+      if (!result) complete = false;
+      else {
+        guidePrograms = result.programs; guideChannels = result.channels;
+        if (result.truncated) { const note = element("p", "Showing the first 256 programs. Some programs in this window are omitted."); note.className = "error"; byId("guide-notice").append(note); }
+        renderGuide();
+      }
     }
     status.textContent = complete ? "All reads completed." : "Some reads failed. Refresh to try again.";
-    if (complete) updated.textContent = `Last successful read: ${new Date().toLocaleTimeString()}`;
+    if (complete) byId("updated").textContent = `Last successful read: ${time(BigInt(Math.floor(Date.now() / 1000)))}`;
   } catch (error) {
-    showError(device, error);
-    storage.append(element("p", "Storage is unavailable until devices can be listed."));
-    status.textContent = "Unable to list devices. Refresh to try again.";
+    if (!options.signal.aborted) { showError(byId(active), error); status.textContent = "Read failed. Refresh to try again."; }
   } finally {
-    results.setAttribute("aria-busy", "false");
-    refresh.disabled = false;
+    if (!options.signal.aborted) { refresh.disabled = false; byId("results").setAttribute("aria-busy", "false"); }
   }
 }
 
+function route(focus = false) {
+  const hash = location.hash.slice(1);
+  const next: View = Object.hasOwn(views, hash) ? hash as View : "overview";
+  if (next !== view) { recordingOffsets = [0]; reservationOffsets = [0]; }
+  view = next;
+  for (const key of Object.keys(views) as View[]) {
+    byId(key).hidden = key !== view;
+    const link = document.querySelector<HTMLAnchorElement>(`nav a[href="#${key}"]`)!;
+    if (key === view) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  }
+  byId("breadcrumb").textContent = views[view]; document.title = `nasne-kit · ${views[view]}`;
+  if (focus) { byId(`${view}-title`).focus({ preventScroll: true }); scrollTo(0, 0); }
+  void load();
+}
+
+byId<HTMLInputElement>("guide-date").value = today();
+const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+byId<HTMLSelectElement>("guide-hour").replaceChildren(...[0, 4, 8, 12, 16, 20].map(value => new Option(`${String(value).padStart(2, "0")}:00–${String(value + 4).padStart(2, "0")}:00`, String(value))));
+byId<HTMLSelectElement>("guide-hour").value = String(Math.floor(hour / 4) * 4);
+for (const id of ["guide-date", "guide-band", "guide-hour"]) byId(id).addEventListener("change", () => { void load(); });
+byId("guide-search").addEventListener("input", renderGuide);
+byId("search").addEventListener("input", renderRecordings); byId("genre").addEventListener("change", renderRecordings);
+for (const kind of ["recording", "reservation"] as const) {
+  byId(`${kind}-next`).addEventListener("click", () => { const next = kind === "recording" ? nextRecording : nextReservation; if (next !== undefined) { (kind === "recording" ? recordingOffsets : reservationOffsets).push(next); void load(); } });
+  byId(`${kind}-prev`).addEventListener("click", () => { const offsets = kind === "recording" ? recordingOffsets : reservationOffsets; if (offsets.length > 1) { offsets.pop(); void load(); } });
+}
 refresh.addEventListener("click", () => { void load(); });
-void load();
+byId("close-detail").addEventListener("click", () => dialog.close());
+addEventListener("hashchange", () => route(true));
+route();

@@ -3,6 +3,8 @@ use nasne_proto::nasne::v1::*;
 use nasne_sdk::NasneClient;
 use tokio::sync::{Semaphore, SemaphorePermit};
 
+mod programs;
+
 /// One configured device. Cloned SDK clients share their request queue.
 pub(crate) struct DeviceApi {
     pub id: String,

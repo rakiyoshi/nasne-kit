@@ -6,7 +6,9 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The read-only SDK, Device/Storage API, and local Web dashboard are implemented with synthetic mock verification.** `nasne-api` exposes configured device IDs, live name/status, HDD lists, and per-disk capacity over native gRPC and browser Connect, with shared-token read access. The dashboard shows device status, exact capacities, and read errors, with manual refresh. A thin Bun server serves the built frontend and proxies Connect RPCs; Web/API have separate container definitions. Separate container builds and basic RPC forwarding are verified with synthetic configuration. Rust and Chromium clients use the same generated proto contract. Real-device compatibility remains unverified. MCP and Exporter remain planned.
+**The read-only SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Reservation creation/cancellation, playback, MCP, and Exporter remain unimplemented.
+
+A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
 The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
 
@@ -49,7 +51,7 @@ mise exec -- bun run --no-env-file dev:local
 
 Replace `HOST` with the authorized device's LAN address. The device must be reachable from the API container; `127.0.0.1` inside that container refers to the container itself. The command builds/starts only `nasne-api` with Compose, then runs the Web server in the foreground. Both receive the same exported token, so no secret needs to be copied between terminals or read from a settings file. Export all four variables as shown; shell values override any API `.env` values. The Web server does not load `.env` files.
 
-The helper also forwards the three API variables through `WSLENV` when using the Windows Docker CLI from WSL, preserving existing entries. Docker Desktop's engine must be running; if Compose fails, the helper exits before starting Web.
+The helper also forwards the API variables, including the optional `NASNE_MEDIA_ORIGIN`, through `WSLENV` when using the Windows Docker CLI from WSL, preserving existing entries. Docker Desktop's engine must be running; if Compose fails, the helper exits before starting Web.
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The Web proxy calls the API through its published host port; `NASNE_API_ORIGIN` must use the host address, not `http://nasne-api:8080`. Opening the page or pressing Refresh sends read-only device requests. Change Web/client sources to see Vite's live updates. If API sources change, stop Vite and rerun `dev:local` to rebuild the API image.
 
@@ -75,6 +77,7 @@ Generate a secret with `openssl rand -hex 32` and set the same value in both ser
 ```sh
 export NASNE_DEVICE_ID=local
 export NASNE_ORIGIN=http://127.0.0.1:64211
+export NASNE_MEDIA_ORIGIN=http://127.0.0.1:64211
 export NASNE_API_TOKEN='<generated secret>'
 mise exec -- cargo run --locked -p nasne-api
 ```
@@ -87,9 +90,11 @@ export NASNE_API_TOKEN='<same generated secret>'
 mise exec -- bun run --no-env-file dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The page immediately reads the configured device, status, HDD list, and capacity for each HDD. **Refresh** repeats those reads; there is no automatic polling or retry. While loading, refresh is disabled and previous values are cleared. Failed sections show errors while successful sections remain visible. Missing fields show **Unknown**, zero remains zero, and uint64 capacities retain their exact integer values. Raw status/flag codes and provisional byte units are identified on the page.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Overview reads status/storage and the first recording/reservation pages. Navigation loads the selected view; **Refresh** repeats its reads. There is no polling, retry, or background guide collection. Failed sections clear old values and show errors while successful sections remain visible. Missing values show **Unknown**, zero remains zero, and IDs and uint64 capacities retain their exact values. Status, genre, and conflict codes are not assigned unverified meanings.
 
-To verify an authorized real device, stop the API, change only `NASNE_ORIGIN` in its environment to `http://HOST:64210`, and restart it. The browser never receives this address. Opening the dashboard or pressing Refresh sends read-only device requests. Hardware compatibility is still unverified.
+Recordings and reservations use pages of 32 items. Recording search and genre filters apply only to the loaded page. Program guide searches the selected four-hour window and displays actual start times/durations, with horizontal scrolling on small screens. Times are shown in JST. Program details are read-only dialogs. See [browsing behavior and limits](docs/adr/0005-program-browsing.md).
+
+To verify an authorized real device, stop the API, change `NASNE_ORIGIN` to `http://HOST:64210`, unset `NASNE_MEDIA_ORIGIN` (or leave it empty), and restart. The media origin defaults to the same host on port 64220; set it explicitly only when using a proxy with different ports. Browsers never receive these addresses. Opening a view or pressing Refresh sends read-only device requests, including the EPG query POST. Hardware compatibility is still unverified.
 
 The Web workflow uses these process environment variables for connection and authentication settings:
 
@@ -97,12 +102,13 @@ The Web workflow uses these process environment variables for connection and aut
 | --- | --- | --- |
 | `NASNE_DEVICE_ID` | API | Stable public device ID |
 | `NASNE_ORIGIN` | API | Device HTTP origin, including its status port |
+| `NASNE_MEDIA_ORIGIN` | API | Optional HTTP origin for recording/reservation reads; empty or unset selects the status host on port 64220 |
 | `NASNE_API_ORIGIN` | Web | Required HTTP(S) API origin, e.g. `http://127.0.0.1:8080`; no credentials, non-root path, query, or fragment |
 | `NASNE_API_TOKEN` | API and Web | The same random secret, 32-128 bearer-token characters |
 
 The Web server reads no connection settings file and provides no browser settings form. Vite `.env` loading is disabled; use Bun's `--no-env-file` flag as shown to disable its own automatic `.env` loading too. Do not put credentials in `VITE_*` variables. Invalid or missing Web configuration fails at startup without printing values. Restart servers after changing their environment.
 
-The browser calls same-origin Connect RPCs without a token. The local Web proxy adds the server-held token only for the four allowed Device/Storage read methods; explicit client credentials are preserved. It rejects cross-origin requests, unexpected host headers, non-POST requests, and unknown RPC paths. It follows no upstream redirects. Credentials are never stored in browser storage, URLs, HTML, or built assets. Builds need no device configuration or secrets. See the [local Web design](docs/adr/0003-local-web.md).
+The browser calls same-origin Connect RPCs without a token. The local Web proxy adds the server-held token only for the eight allowed Device/Storage/Program read methods; explicit client credentials are preserved. It rejects cross-origin requests, unexpected host headers, non-POST requests, and unknown RPC paths. It follows no upstream redirects. Credentials are never stored in browser storage, URLs, HTML, or built assets. Builds need no device configuration or secrets. See the [local Web design](docs/adr/0003-local-web.md).
 
 To verify built assets, stop the Web development server and run the following with the same Web environment:
 
@@ -138,9 +144,9 @@ A generated Rust client calls the API directly over gRPC/HTTP/2:
 mise exec -- cargo run --locked -p nasne-api --example grpc
 ```
 
-Expected output: `Hello from Rust gRPC`. The public Echo RPC remains available as a transport probe. It accepts up to 1024 UTF-8 bytes, including empty text, and accesses no device. Device/Storage RPCs require the configured bearer token. There is no TLS or remote-user authentication; do not forward these listeners for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
+Expected output: `Hello from Rust gRPC`. The public Echo RPC remains available as a transport probe. It accepts up to 1024 UTF-8 bytes, including empty text, and accesses no device. Device/Storage/Program RPCs require the configured bearer token. There is no TLS or remote-user authentication; do not forward these listeners for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
 
-Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Stop manually started development servers first; tests start and stop their own servers on ports 8080, 5173, 5174 (built preview), 5175 (Bun Web), and the synthetic device port 64211:
+Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Tests start and stop their own servers on ports 28080 (API), 25173 (development), 25174 (built preview), 25175 (Bun Web), and 64211 (synthetic device), separately from the normal Compose listeners:
 
 ```sh
 mise exec -- bun x playwright install chromium
@@ -170,7 +176,7 @@ docker compose down
 
 Open Web at [http://127.0.0.1:5173](http://127.0.0.1:5173). The `nasne-web` container runs Bun and reaches `http://nasne-api:8080` on the Compose network. It serves frontend assets and forwards allowed Connect calls. The API runs in its own container and serves only RPCs. MCP will be a third independent container in a later increment. Stop host Vite/Bun first to free port 5173.
 
-`docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container currently serves the read-only device/storage dashboard. The five-screen [design prototype](docs/design-mock/README.md) is a separate HTML artifact and is not the deployed application.
+`docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container serves the five-screen read-only application. The original [design prototype](docs/design-mock/README.md) remains a separate artifact; the live application uses API data.
 
 The API is available at `http://127.0.0.1:8080` over Connect and gRPC. Check the public Echo probe without contacting hardware:
 
@@ -181,7 +187,7 @@ curl --fail-with-body http://127.0.0.1:8080/nasne.v1.ConnectivityService/Echo \
   -d '{"text":"Hello from Docker"}'
 ```
 
-Expected response: `{"text":"Hello from Docker"}`. Device/Storage calls still require the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
+Expected response: `{"text":"Hello from Docker"}`. Device/Storage/Program calls still require the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
 
 To start only the API, use `docker compose up --build -d nasne-api`. The development helper does this before starting host Vite.
 
@@ -196,13 +202,13 @@ The image uses a [multi-stage Rust build](https://hub.docker.com/_/rust), the Ru
 
 The separate Web image uses `apps/web/Dockerfile` and pinned Bun, builds assets using the frozen workspace lockfile without credentials, and runs as the non-root `bun` user. Its runtime contains only Bun, server files, and built assets. Compose injects its API origin/token at startup and publishes Web only on loopback. It does not receive the device origin or device ID.
 
-**Verification:** native Bun/Chromium tests and separate Web/API container builds/startup pass with synthetic configuration. Container checks cover built assets, non-root execution, Connect forwarding, authentication, and rejected requests. The device origin points to a closed port inside the API container; these checks do not establish hardware compatibility or end-to-end device reads in Compose. CI builds both images. No real device requests were made.
+**Verification:** native Bun/Chromium tests pass with synthetic data, including program browsing. Separate Web/API images build and start with both `up --build -d` and `up -d`. In an isolated Compose project with a synthetic device container, four Chromium cases pass for overview/reservation details, recording search/filtering/pagination, binary guide browsing, and error recovery. Container smoke checks also pass for static assets, non-root Web execution, RPC forwarding, authentication, and rejected requests. Test containers are removed afterward. CI builds both application images. Real-device compatibility remains unverified; container tests contact synthetic devices only.
 
 ## Device/Storage API
 
-The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set `NASNE_ORIGIN=http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints device origins or tokens. The binary defaults to `127.0.0.1:8080`; `NASNE_API_BIND` accepts an IP address and port to override it, as the Docker image does. It handles Ctrl-C with graceful shutdown. Restart to rotate the token.
+The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set both `NASNE_ORIGIN` and `NASNE_MEDIA_ORIGIN` to `http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints device origins or tokens. The binary defaults to `127.0.0.1:8080`; `NASNE_API_BIND` accepts an IP address and port to override it, as the Docker image does. It handles Ctrl-C with graceful shutdown. Restart to rotate the token.
 
-Authenticated RPCs use `Authorization: Bearer <token>`. The token grants read access to `DeviceService/ListDevices`, `DeviceService/GetDeviceStatus`, `StorageService/ListStorage`, and `StorageService/GetStorageInfo`. `ListDevices` returns configured IDs even if the device is offline. Obtain HDD IDs from `ListStorage`, then explicitly supply `storage_id` (including zero) to `GetStorageInfo`. Status reads name and tuning status sequentially; any failure fails the whole RPC. Missing fields remain unknown, raw state codes are preserved, and capacities are provisionally bytes.
+Authenticated RPCs use `Authorization: Bearer <token>`. The token grants read access to `DeviceService/ListDevices`, `DeviceService/GetDeviceStatus`, `StorageService/ListStorage`, and `StorageService/GetStorageInfo`. `ListDevices` returns configured IDs even if the device is offline. Obtain HDD IDs from `ListStorage`, then explicitly supply `storage_id` (including zero) to `GetStorageInfo`. The same credential also grants `ProgramService/ListChannels`, `ListRecordings`, `ListReservations`, and `GetProgramGuide`; see [program limits and protocol evidence](docs/protocol/programs.md). Status reads name and tuning status sequentially; any failure fails the whole RPC. Missing fields remain unknown, raw state codes are preserved, and capacities are provisionally bytes.
 
 Browser consumers can use the exported helper. The local dashboard omits the token argument and uses the server proxy; other clients can supply an in-memory token:
 
@@ -224,7 +230,7 @@ if (storage.length > 0) {
 
 Use the generated `DeviceServiceClient` and `StorageServiceClient` for Rust, following the transport setup in [the gRPC example](apps/api/examples/grpc.rs) and adding `ClientConfig::with_default_header("authorization", format!("Bearer {token}"))` with a ten-second default timeout. The Web proxies forward only the explicitly allowed RPC paths unchanged.
 
-The server caps inbound bodies/messages at 16 KiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. Deadlines default to and cannot exceed ten seconds; SDK operations retain five-second deadlines including queue wait. There are no automatic retries or cached successes. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
+The server caps inbound bodies at 16 KiB and RPC messages at 4 MiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. Deadlines default to and cannot exceed ten seconds; SDK operations retain five-second deadlines including queue wait. There are no automatic retries or cached successes. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
 
 ## SDK development
 
@@ -244,9 +250,9 @@ SDK tests use ephemeral loopback HTTP mocks and synthetic [fixtures](tests/fixtu
 
 `mise exec --` selects the pinned tools without requiring shell activation. With [mise activated in your shell](https://mise.jdx.dev/cli/activate.html), you can run `cargo` and `python3` directly inside this repository.
 
-The `nasne-sdk` crate exposes `NasneClient::new("http://HOST:64210")`, then async `get_device_name()`, `get_device_status()`, `list_hdds()`, and `get_storage_info(id)`. Call these inside a Tokio runtime. The configured HTTP origin must not include credentials, a path, query, or fragment. Include the hardware status port explicitly; standard HTTP port semantics apply if omitted.
+The `nasne-sdk` crate exposes `NasneClient::new("http://HOST:64210")`, then async `get_device_name()`, `get_device_status()`, `list_hdds()`, and `get_storage_info(id)`. Program reads add `list_channels(broadcasting_type)`, `list_recordings(offset, count)`, `list_reservations(offset, count)`, and `get_program_guide(&channels)`. Call these inside a Tokio runtime. The configured HTTP origin must not include credentials, a path, query, or fragment. Include the hardware status port explicitly; standard HTTP port semantics apply if omitted.
 
-The client reuses connections, disables proxies and redirects, serializes requests across clones, limits each body to 1 MiB, and applies a five-second deadline including queue time. `with_timeout` accepts a positive deadline of at most 60 seconds. Errors distinguish timeout, transport, HTTP status, device error code, oversized response, and invalid payload, without including private response data or addresses. Unknown state codes are preserved; missing capacities remain `None`.
+The client reuses connections, disables proxies and redirects, serializes requests across clones, limits JSON bodies to 1 MiB (binary EPG has [separate bounds](docs/protocol/programs.md)), and applies a five-second deadline including queue time. `with_timeout` accepts a positive deadline of at most 60 seconds. Errors distinguish timeout, transport, HTTP status, device error code, oversized response, and invalid payload, without including private response data or addresses. Unknown state codes are preserved; missing capacities remain `None`.
 
 ## Manual contract confirmation
 

@@ -4,7 +4,7 @@ const moduleUrl = `/@fs${new URL("../../packages/api-client/src/index.ts", impor
 const token = "synthetic-test-token-00000000000000";
 
 test("browser client reads Device/Storage over authenticated binary Connect", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#devices");
   await expect(page.getByRole("status")).toHaveText("All reads completed.");
   const rpcResponse = page.waitForResponse((response) => response.url().endsWith("/nasne.v1.DeviceService/ListDevices"));
   const result = await page.evaluate(async ({ moduleUrl, token }) => {
@@ -37,7 +37,7 @@ test("browser client reads Device/Storage over authenticated binary Connect", as
 });
 
 test("browser client exposes authentication and validation errors", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#devices");
   await expect(page.getByRole("status")).toHaveText("All reads completed.");
   const errors = await page.evaluate(async ({ moduleUrl, token }) => {
     const { createNasneClient } = await import(moduleUrl);

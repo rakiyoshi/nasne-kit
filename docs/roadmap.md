@@ -29,8 +29,10 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 
 ## Phase 2 — Additional read operations
 
-- [ ] Add channels, recordings, and reservations from SDK to API to consumers as their retrieval methods are verified.
-- [ ] Investigate program guides and search, then implement `SearchPrograms`. Verify timestamps, time zones, search filters, and pagination.
+- [x] Add channels, paged recordings/reservations, and program details from SDK through ProgramService to Web. Public implementation evidence and synthetic verification are recorded in [program protocol notes](protocol/programs.md). **Real-device compatibility remains unverified.**
+- [x] Implement a bounded binary EPG reader and a terrestrial/BS/CS Web guide with JST date/window selection. Verify token generation, EIT checksums, decompression limits, malformed data, and browser behavior with synthetic fixtures. See [ADR 0005](adr/0005-program-browsing.md).
+- [ ] Confirm program endpoints, EPG variants, Japanese text, dates, and pagination against an authorized real device.
+- [ ] Implement device-wide program search with `SearchPrograms`; current Web search only filters loaded data. Verify timestamps, time zones, search filters, and pagination.
 - [ ] Investigate the availability and meaning of conflicts and recording failures. Expose only verified functionality.
 
 **Acceptance criteria:** Each added feature has supporting evidence and success/failure checks. Unverified features are not described as implemented. Extract Core if composite logic needs sharing.

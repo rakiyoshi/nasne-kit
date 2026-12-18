@@ -4,6 +4,7 @@ import { ConnectivityService } from "./gen/nasne/v1/connectivity_pb";
 
 import { DeviceService } from "./gen/nasne/v1/device_pb";
 import { StorageService } from "./gen/nasne/v1/storage_pb";
+import { ProgramService } from "./gen/nasne/v1/program_pb";
 
 export function createConnectivityClient(baseUrl: string) {
   return createClient(
@@ -14,6 +15,7 @@ export function createConnectivityClient(baseUrl: string) {
 
 export * from "./gen/nasne/v1/device_pb";
 export * from "./gen/nasne/v1/storage_pb";
+export * from "./gen/nasne/v1/program_pb";
 export { Code, ConnectError } from "@connectrpc/connect";
 
 // Omit the token for the local Web proxy; explicit credentials stay in memory.
@@ -30,5 +32,6 @@ export function createNasneClient(baseUrl: string, token?: string) {
   return {
     device: createClient(DeviceService, transport),
     storage: createClient(StorageService, transport),
+    program: createClient(ProgramService, transport),
   };
 }

@@ -11,7 +11,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let device_id = required_env("NASNE_DEVICE_ID")?;
     let origin = required_env("NASNE_ORIGIN")?;
     let token = required_env("NASNE_API_TOKEN")?;
-    let config = Config::new(&device_id, &origin, &token)?;
+    let mut config = Config::new(&device_id, &origin, &token)?;
+    if let Some(media) = std::env::var_os("NASNE_MEDIA_ORIGIN")
+        && !media.is_empty()
+    {
+        config = config.with_media_origin(
+            media
+                .to_str()
+                .ok_or("NASNE_MEDIA_ORIGIN must be valid Unicode")?,
+        )?;
+    }
     let address = bind_address(std::env::var("NASNE_API_BIND"))?;
     let server = Server::bind(address).await?;
     eprintln!(

@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { devPort, previewPort, bunPort } from "./ports";
 
-for (const port of [5173, 5174, 5175]) {
-  test.describe(port === 5173 ? "Web development server" : port === 5174 ? "Built Web preview" : "Bun Web server", () => {
+for (const port of [devPort, previewPort, bunPort]) {
+  test.describe(port === devPort ? "Web development server" : port === previewPort ? "Built Web preview" : "Bun Web server", () => {
     test.use({ baseURL: `http://127.0.0.1:${port}` });
 
-    if (port === 5175) {
+    if (port === bunPort) {
       test("redirects localhost to the allowed origin before reading devices", async ({ page }) => {
-        await page.goto(`http://localhost:${port}/?preview=1`);
-        await expect(page).toHaveURL(`http://127.0.0.1:${port}/?preview=1`);
+        await page.goto(`http://localhost:${port}/?preview=1#devices`);
+        await expect(page).toHaveURL(`http://127.0.0.1:${port}/?preview=1#devices`);
         await expect(page.getByRole("status")).toHaveText("All reads completed.");
       });
     }
@@ -20,7 +21,7 @@ for (const port of [5173, 5174, 5175]) {
           requests.push(request.url());
         }
       });
-      await page.goto("/");
+      await page.goto("/#devices");
       await expect(page.getByRole("status")).toHaveText("All reads completed.");
       const device = page.getByRole("region", { name: "Device", exact: true });
       await expect(device).toContainText("synthetic");
@@ -46,7 +47,7 @@ for (const port of [5173, 5174, 5175]) {
     });
 
     test("clears previous data on failure and recovers on manual refresh", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/#devices");
       await expect(page.getByRole("status")).toHaveText("All reads completed.");
       await page.route("**/nasne.v1.*/**", (route) => route.abort());
       await page.getByRole("button", { name: "Refresh" }).click();
@@ -67,7 +68,7 @@ for (const port of [5173, 5174, 5175]) {
         status: 401, contentType: "application/json",
         body: JSON.stringify({ code: "unauthenticated", message: "private-upstream-detail" }),
       }));
-      await page.goto("/");
+      await page.goto("/#devices");
       await expect(page.getByRole("alert")).toContainText("Authentication failed");
       await expect(page.locator("body")).not.toContainText("private-upstream-detail");
       await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
@@ -84,7 +85,7 @@ for (const port of [5173, 5174, 5175]) {
         });
         return route.continue();
       });
-      await page.goto("/");
+      await page.goto("/#devices");
       await expect(page.getByRole("status")).toContainText("Some reads failed");
       await expect(page.getByRole("alert")).toHaveCount(2);
       await expect(page.getByRole("article", { name: "HDD 0", exact: true })).toContainText("DeadlineExceeded");
@@ -96,7 +97,7 @@ for (const port of [5173, 5174, 5175]) {
       await page.route("**/nasne.v1.DeviceService/ListDevices", (route) => route.fulfill({
         contentType: "application/proto", body: Buffer.alloc(0),
       }));
-      await page.goto("/");
+      await page.goto("/#devices");
       await expect(page.getByRole("status")).toHaveText("No devices configured.");
       await page.unrouteAll();
       await page.route("**/nasne.v1.StorageService/ListStorage", (route) => route.fulfill({
@@ -118,7 +119,7 @@ for (const port of [5173, 5174, 5175]) {
           Buffer.from([0x12, Buffer.byteLength(name)]), Buffer.from(name),
         ]) });
       });
-      await page.goto("/");
+      await page.goto("/#devices");
       await expect(page.getByRole("button", { name: "Refresh" })).toBeDisabled();
       await expect(page.locator("#results")).toHaveAttribute("aria-busy", "true");
       release();

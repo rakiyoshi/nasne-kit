@@ -2,6 +2,6 @@
 set -eu
 
 # The Windows Docker CLI needs explicit environment forwarding from WSL.
-export WSLENV="${WSLENV:+$WSLENV:}NASNE_DEVICE_ID:NASNE_ORIGIN:NASNE_API_TOKEN"
+export WSLENV="${WSLENV:+$WSLENV:}NASNE_DEVICE_ID:NASNE_ORIGIN:NASNE_MEDIA_ORIGIN:NASNE_API_TOKEN"
 docker compose up --build -d nasne-api
 exec bun run --no-env-file dev

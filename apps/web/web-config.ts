@@ -3,6 +3,10 @@ export const readMethods = new Set([
   "/nasne.v1.DeviceService/GetDeviceStatus",
   "/nasne.v1.StorageService/ListStorage",
   "/nasne.v1.StorageService/GetStorageInfo",
+  "/nasne.v1.ProgramService/ListChannels",
+  "/nasne.v1.ProgramService/ListRecordings",
+  "/nasne.v1.ProgramService/ListReservations",
+  "/nasne.v1.ProgramService/GetProgramGuide",
 ]);
 
 export function httpOrigin(value: string | undefined, name: string) {

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const moduleUrl = `/@fs${new URL("../../packages/api-client/src/index.ts", import.meta.url).pathname}`;
 
 test("browser Connect round trip and RPC validation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#devices");
   for (const text of ["Hello, 世界 🦀", "", "a".repeat(1024)]) {
     const response = page.waitForResponse((response) =>
       response.url().endsWith("/nasne.v1.ConnectivityService/Echo"),
@@ -27,7 +27,7 @@ test("browser Connect round trip and RPC validation", async ({ page }) => {
 });
 
 test("browser reports a transport failure", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#devices");
   await page.route("**/nasne.v1.ConnectivityService/Echo", (route) => route.abort());
   const error = await page.evaluate(async (moduleUrl) => {
     const { createConnectivityClient } = await import(moduleUrl);
