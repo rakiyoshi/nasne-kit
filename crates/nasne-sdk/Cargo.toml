@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 arib = { version = "0.3.0", default-features = false, features = ["text"] }
-base64 = "0.22.1"
+base64 = "0.23.0"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 flate2 = "1.1"
 sha1 = "0.10"
