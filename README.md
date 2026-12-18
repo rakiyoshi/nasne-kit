@@ -202,7 +202,7 @@ The image uses a [multi-stage Rust build](https://hub.docker.com/_/rust), the Ru
 
 The separate Web image uses `apps/web/Dockerfile` and pinned Bun, builds assets using the frozen workspace lockfile without credentials, and runs as the non-root `bun` user. Its runtime contains only Bun, server files, and built assets. Compose injects its API origin/token at startup and publishes Web only on loopback. It does not receive the device origin or device ID.
 
-**Verification:** native Bun/Chromium tests pass with synthetic data, including program browsing. Separate container builds/startup and basic RPC forwarding were verified for the earlier Web-server increment (ADR 0004). The current program-browsing rebuild/start check was blocked because Docker and Docker Desktop engines were unavailable; current container and hardware compatibility remain unverified. CI builds both images. No real device requests were made.
+**Verification:** native Bun/Chromium tests pass with synthetic data, including program browsing. Separate Web/API images build and start with both `up --build -d` and `up -d`. In an isolated Compose project with a synthetic device container, four Chromium cases pass for overview/reservation details, recording search/filtering/pagination, binary guide browsing, and error recovery. Container smoke checks also pass for static assets, non-root Web execution, RPC forwarding, authentication, and rejected requests. Test containers are removed afterward. CI builds both application images. Real-device compatibility remains unverified; no real device requests were made.
 
 ## Device/Storage API
 
