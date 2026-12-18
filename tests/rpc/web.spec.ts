@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-for (const port of [5173, 5174]) {
-  test.describe(port === 5173 ? "Web development server" : "Built Web preview", () => {
+for (const port of [5173, 5174, 5175]) {
+  test.describe(port === 5173 ? "Web development server" : port === 5174 ? "Built Web preview" : "Bun Web server", () => {
     test.use({ baseURL: `http://127.0.0.1:${port}` });
 
     test("shows live status and exact capacities without browser credentials", async ({ page }) => {
