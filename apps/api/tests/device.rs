@@ -99,7 +99,10 @@ impl Api {
     async fn start(origin: &str) -> Self {
         let server = Server::bind("127.0.0.1:0").await.unwrap();
         let address = server.local_addr().unwrap();
-        let config = Config::new("synthetic", origin, TOKEN).unwrap();
+        let config = Config::new("synthetic", origin, TOKEN)
+            .unwrap()
+            .with_media_origin(origin)
+            .unwrap();
         let task = tokio::spawn(server.serve_with_service(service(config)));
         Self {
             origin: format!("http://{address}"),
@@ -767,4 +770,126 @@ async fn status_fails_as_a_whole_and_recovers_after_either_read_fails() {
         "/status/boxStatusListGet",
     ])
     .await;
+}
+
+#[tokio::test]
+async fn program_service_preserves_pages_ids_and_optional_values_over_grpc_and_connect() {
+    let recording = r#"{"errorcode":0,"totalMatches":3,"numberReturned":1,"item":[{"id":"18446744073709551615","title":"Synthetic recording","startDateTime":"20261219003000","duration":0,"storageId":0}]}"#;
+    let reservation = r#"{"errorcode":0,"totalMatches":1,"numberReturned":1,"item":[{"id":"9007199254740993","title":"Synthetic reservation","conflictId":987}]}"#;
+    let channels = r#"{"errorcode":0,"channel":[{"networkId":0,"transportStreamId":1,"serviceId":2,"serviceName":"Synthetic channel"}]}"#;
+    let mut mock = Mock::start(vec![reply(recording), reply(reservation), reply(channels)]).await;
+    let api = Api::start(&mock.origin).await;
+    let client = ProgramServiceClient::new(HttpClient::plaintext_http2_only(), api.client_config());
+    let response = client
+        .list_recordings(ListRecordingsRequest {
+            device_id: "synthetic".into(),
+            offset: 1,
+            page_size: 1,
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let page = response.view();
+    assert_eq!(page.total_count, 3);
+    assert_eq!(page.next_offset, Some(2));
+    let item = page.recordings.first().unwrap();
+    assert_eq!(item.id, "18446744073709551615");
+    assert_eq!(item.duration_seconds, Some(0));
+    assert_eq!(item.storage_id, Some(0));
+    assert!(item.channel_name.is_none());
+    assert!(item.start_time.is_some());
+    let (_, page) = api
+        .read(
+            "nasne.v1.ProgramService/ListReservations",
+            json!({"deviceId":"synthetic"}),
+        )
+        .await;
+    assert_eq!(page["reservations"][0]["id"], "9007199254740993");
+    assert_eq!(page["reservations"][0]["conflictId"], "987");
+    assert!(page["reservations"][0].get("startTime").is_none());
+    let (_, page) = api
+        .read(
+            "nasne.v1.ProgramService/ListChannels",
+            json!({"deviceId":"synthetic","broadcastingType":2}),
+        )
+        .await;
+    assert_eq!(page["channels"][0]["name"], "Synthetic channel");
+    mock.finish(&[
+        "/recorded/titleListGet?searchCriteria=0&filter=0&sortCriteria=0&startingIndex=1&requestedCount=1&withDescriptionLong=1&withUserData=0",
+        "/schedule/reservedListGet?searchCriteria=0&filter=0&sortCriteria=0&startingIndex=0&requestedCount=32&withDescriptionLong=1&withUserData=0",
+        "/status/channelListGet?broadcastingType=2"
+    ]).await;
+}
+
+#[tokio::test]
+async fn program_service_rejects_invalid_pages_windows_types_and_writes_before_device_access() {
+    let mock = Mock::start(vec![]).await;
+    let api = Api::start(&mock.origin).await;
+    for method in [
+        "ListRecordings",
+        "ListReservations",
+        "ListChannels",
+        "GetProgramGuide",
+    ] {
+        let method = format!("nasne.v1.ProgramService/{method}");
+        assert_eq!(
+            api.connect(&method, json!({"deviceId":"synthetic"}), None)
+                .await
+                .1["code"],
+            "unauthenticated"
+        );
+        assert_eq!(
+            api.read(&method, json!({"deviceId":"wrong"})).await.1["code"],
+            "not_found"
+        );
+    }
+    for (method, body) in [
+        (
+            "ListRecordings",
+            json!({"deviceId":"synthetic","pageSize":65}),
+        ),
+        (
+            "ListReservations",
+            json!({"deviceId":"synthetic","offset":1000001}),
+        ),
+        (
+            "ListChannels",
+            json!({"deviceId":"synthetic","broadcastingType":1}),
+        ),
+        (
+            "GetProgramGuide",
+            json!({"deviceId":"synthetic","broadcastingType":2}),
+        ),
+        (
+            "GetProgramGuide",
+            json!({"deviceId":"synthetic","broadcastingType":2,"startTime":"0","endTime":"86401"}),
+        ),
+        (
+            "GetProgramGuide",
+            json!({"deviceId":"synthetic","broadcastingType":2,"startTime":"10","endTime":"10"}),
+        ),
+        (
+            "GetProgramGuide",
+            json!({"deviceId":"synthetic","broadcastingType":2,"startTime":"-1","endTime":"10"}),
+        ),
+    ] {
+        assert_eq!(
+            api.read(&format!("nasne.v1.ProgramService/{method}"), body)
+                .await
+                .1["code"],
+            "invalid_argument"
+        );
+    }
+    for method in ["CreateReservation", "CancelReservation", "DeleteRecording"] {
+        assert_eq!(
+            api.read(
+                &format!("nasne.v1.ProgramService/{method}"),
+                json!({"deviceId":"synthetic"})
+            )
+            .await
+            .1["code"],
+            "permission_denied"
+        );
+    }
+    assert!(mock.requests.lock().unwrap().is_empty());
 }

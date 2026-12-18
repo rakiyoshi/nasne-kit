@@ -1,0 +1,107 @@
+{
+  "errorcode": 0,
+  "item": [
+    {
+      "id": "9007199254740993",
+      "title": "Synthetic reservation 1",
+      "description": "A synthetic reserved program.",
+      "startDateTime": "2026-12-19T20:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 300,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ],
+      "conflictId": 0
+    },
+    {
+      "id": "9007199254740994",
+      "title": "Synthetic reservation 2",
+      "description": "A synthetic reserved program.",
+      "startDateTime": "2026-12-20T20:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 301,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ],
+      "conflictId": 987
+    },
+    {
+      "id": "9007199254740995",
+      "title": "Synthetic reservation 3",
+      "description": "A synthetic reserved program.",
+      "startDateTime": "2026-12-21T20:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 302,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ],
+      "conflictId": 0
+    },
+    {
+      "id": "9007199254740996",
+      "title": "Synthetic reservation 4",
+      "description": "A synthetic reserved program.",
+      "startDateTime": "2026-12-22T20:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 303,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ],
+      "conflictId": 0
+    },
+    {
+      "id": "9007199254740997",
+      "title": "Synthetic reservation 5",
+      "description": "A synthetic reserved program.",
+      "startDateTime": "2026-12-23T20:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 304,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ],
+      "conflictId": 0
+    }
+  ],
+  "totalMatches": 5,
+  "numberReturned": 5
+}

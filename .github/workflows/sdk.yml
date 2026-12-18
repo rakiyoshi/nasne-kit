@@ -41,6 +41,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
       - run: bun run test:web-server
+      - run: bun run test:web-ui
       - name: Build the separate Web and API images
         run: |
           docker build -f apps/web/Dockerfile -t nasne-web:check .

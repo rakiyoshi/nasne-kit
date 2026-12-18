@@ -1,0 +1,24 @@
+# ADR 0005: Read-only program browsing
+
+Status: implemented with synthetic verification; device compatibility unverified.
+
+## Context and decision
+
+The approved blue prototype includes Overview, Recordings, Program guide, Reservations, and Devices. Implement these as API-backed read-only views using the existing native DOM/TypeScript, Connect client, thin Bun Web server, and separate Rust API container. Reservation creation and cancellation are deferred by request. Do not ship sample programs, marketing copy, thumbnails, or nonfunctional write/playback controls.
+
+Add ProgramService with `ListChannels`, `ListRecordings`, `ListReservations`, and `GetProgramGuide`. Generate both language clients from Protobuf. Reuse configured device resolution, server-held credentials, the explicit Web read allowlist, and shared SDK admission/deadlines. The SDK handles JSON pages on port 64220 and binary EPG on port 64210; protocol evidence and limits are recorded in [programs.md](../protocol/programs.md). The API still serves no frontend assets. MCP remains a future independent container.
+
+## Behavior and limits
+
+- Overview reads device/storage and the first four recordings/reservations with device-reported totals. Missing capacity remains unknown. Devices retains exact byte capacities and raw status codes.
+- Recording and reservation pages request 32 items, with Previous/Next controls. Recording title/channel/description search and raw genre filtering apply only to the loaded page. Details use native modal dialogs, safe text nodes, and string IDs. Raw conflict codes do not imply verified conflict detection.
+- Guide selection uses terrestrial/BS/CS, a JST date, and four-hour intervals. The API accepts half-open intervals up to 24 hours and returns at most 256 overlapping programs plus a truncation flag. The timeline clips to actual start/duration, separates overlaps into lanes, and scrolls horizontally on small screens. Unknown times/durations are listed separately. Guide search filters loaded title/channel text.
+- Refresh and navigation clear stale data and cancel previous browser reads. There is no polling, retry, cache, database, image retrieval, or device-side search. Dates are always displayed in JST. The API response ceiling is 4 MiB; inbound requests remain limited to 16 KiB.
+
+Standard/platform facilities handle dates, dialogs, DOM text, and layout. New SDK dependencies are restricted to ARIB text decoding (`arib`, MIT, text feature only), zlib (`flate2`), validated timestamps (`chrono`, no clock feature), and the protocol's SHA-1/base64 token (`sha1`, `base64`). Reimplementing those formats would add risky parser code. Existing dependencies handle HTTP and JSON.
+
+## Verification
+
+Synthetic SDK/API tests cover pages, IDs beyond JavaScript integer precision, optional/zero values, JST conversion, malformed payloads, EPG checksums and decompression bounds, authorization, and unsupported writes. Browser tests cover all five views, paging/filtering/details, responsive widths down to 320px, sanitized errors, recovery, and development/preview/Bun servers. Real hardware, Japanese firmware variants, and production deployment remain unverified. The original HTML prototype remains a separate design reference.
+
+Container rebuild/start was attempted for this increment, but neither the local Docker daemon nor Docker Desktop engine was available. Container verification remains open; native Bun and browser API integration passed.

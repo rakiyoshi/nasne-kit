@@ -1,0 +1,672 @@
+{
+  "errorcode": 0,
+  "item": [
+    {
+      "id": "18446744073709551615",
+      "title": "The quiet side of the mountains",
+      "description": "Synthetic recording description 1.",
+      "startDateTime": "2026-12-18T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 200,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551614",
+      "title": "After hours in Tokyo",
+      "description": "Synthetic recording description 2.",
+      "startDateTime": "2026-12-17T18:00:00+09:00",
+      "duration": 0,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 201,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551613",
+      "title": "A table for the season",
+      "description": "Synthetic recording description 3.",
+      "startDateTime": "2026-12-16T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 202,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551612",
+      "title": "Synthetic recording 04",
+      "description": "Synthetic recording description 4.",
+      "startDateTime": "2026-12-15T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 203,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551611",
+      "title": "Synthetic recording 05",
+      "description": "Synthetic recording description 5.",
+      "startDateTime": "2026-12-14T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 204,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551610",
+      "title": "Synthetic recording 06",
+      "description": "Synthetic recording description 6.",
+      "startDateTime": "2026-12-13T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 205,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551609",
+      "title": "Synthetic recording 07",
+      "description": "Synthetic recording description 7.",
+      "startDateTime": "2026-12-12T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 206,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551608",
+      "title": "Synthetic recording 08",
+      "description": "Synthetic recording description 8.",
+      "startDateTime": "2026-12-11T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 207,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551607",
+      "title": "Synthetic recording 09",
+      "description": "Synthetic recording description 9.",
+      "startDateTime": "2026-12-10T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 208,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551606",
+      "title": "Synthetic recording 10",
+      "description": "Synthetic recording description 10.",
+      "startDateTime": "2026-12-09T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 209,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551605",
+      "title": "Synthetic recording 11",
+      "description": "Synthetic recording description 11.",
+      "startDateTime": "2026-12-08T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 210,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551604",
+      "title": "Synthetic recording 12",
+      "description": "Synthetic recording description 12.",
+      "startDateTime": "2026-12-07T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 211,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551603",
+      "title": "Synthetic recording 13",
+      "description": "Synthetic recording description 13.",
+      "startDateTime": "2026-12-06T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 212,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551602",
+      "title": "Synthetic recording 14",
+      "description": "Synthetic recording description 14.",
+      "startDateTime": "2026-12-05T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 213,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551601",
+      "title": "Synthetic recording 15",
+      "description": "Synthetic recording description 15.",
+      "startDateTime": "2026-12-04T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 214,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551600",
+      "title": "Synthetic recording 16",
+      "description": "Synthetic recording description 16.",
+      "startDateTime": "2026-12-03T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 215,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551599",
+      "title": "Synthetic recording 17",
+      "description": "Synthetic recording description 17.",
+      "startDateTime": "2026-12-02T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 216,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551598",
+      "title": "Synthetic recording 18",
+      "description": "Synthetic recording description 18.",
+      "startDateTime": "2026-12-01T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 217,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551597",
+      "title": "Synthetic recording 19",
+      "description": "Synthetic recording description 19.",
+      "startDateTime": "2026-12-18T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 218,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551596",
+      "title": "Synthetic recording 20",
+      "description": "Synthetic recording description 20.",
+      "startDateTime": "2026-12-17T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 219,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551595",
+      "title": "Synthetic recording 21",
+      "description": "Synthetic recording description 21.",
+      "startDateTime": "2026-12-16T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 220,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551594",
+      "title": "Synthetic recording 22",
+      "description": "Synthetic recording description 22.",
+      "startDateTime": "2026-12-15T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 221,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551593",
+      "title": "Synthetic recording 23",
+      "description": "Synthetic recording description 23.",
+      "startDateTime": "2026-12-14T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 222,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551592",
+      "title": "Synthetic recording 24",
+      "description": "Synthetic recording description 24.",
+      "startDateTime": "2026-12-13T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 223,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551591",
+      "title": "Synthetic recording 25",
+      "description": "Synthetic recording description 25.",
+      "startDateTime": "2026-12-12T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 224,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551590",
+      "title": "Synthetic recording 26",
+      "description": "Synthetic recording description 26.",
+      "startDateTime": "2026-12-11T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 225,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551589",
+      "title": "Synthetic recording 27",
+      "description": "Synthetic recording description 27.",
+      "startDateTime": "2026-12-10T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 226,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551588",
+      "title": "Synthetic recording 28",
+      "description": "Synthetic recording description 28.",
+      "startDateTime": "2026-12-09T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 227,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551587",
+      "title": "Synthetic recording 29",
+      "description": "Synthetic recording description 29.",
+      "startDateTime": "2026-12-08T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 228,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551586",
+      "title": "Synthetic recording 30",
+      "description": "Synthetic recording description 30.",
+      "startDateTime": "2026-12-07T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 229,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551585",
+      "title": "Synthetic recording 31",
+      "description": "Synthetic recording description 31.",
+      "startDateTime": "2026-12-06T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 230,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551584",
+      "title": "Synthetic recording 32",
+      "description": "Synthetic recording description 32.",
+      "startDateTime": "2026-12-05T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 231,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551583",
+      "title": "Synthetic recording 33",
+      "description": "Synthetic recording description 33.",
+      "startDateTime": "2026-12-04T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 232,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551582",
+      "title": "Synthetic recording 34",
+      "description": "Synthetic recording description 34.",
+      "startDateTime": "2026-12-03T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic Two",
+      "channelNumber": 21,
+      "broadcastingType": 2,
+      "serviceId": 102,
+      "eventId": 233,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 4,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "id": "18446744073709551581",
+      "title": "<img src=x onerror=\"alert(1)\">",
+      "description": "Synthetic recording description 35.",
+      "startDateTime": "2026-12-02T18:00:00+09:00",
+      "duration": 3600,
+      "channelName": "Synthetic One",
+      "channelNumber": 11,
+      "broadcastingType": 2,
+      "serviceId": 101,
+      "eventId": 234,
+      "storageId": 0,
+      "genre": [
+        {
+          "id": 8,
+          "type": 0
+        }
+      ]
+    }
+  ],
+  "totalMatches": 35,
+  "numberReturned": 35
+}

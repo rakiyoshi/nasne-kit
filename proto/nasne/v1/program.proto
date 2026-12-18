@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package nasne.v1;
+
+// ProgramService provides read-only browsing of configured devices.
+service ProgramService {
+  rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
+  rpc ListRecordings(ListRecordingsRequest) returns (ListRecordingsResponse);
+  rpc ListReservations(ListReservationsRequest) returns (ListReservationsResponse);
+  rpc GetProgramGuide(GetProgramGuideRequest) returns (GetProgramGuideResponse);
+}
+
+message Channel {
+  uint32 broadcasting_type = 1;
+  uint32 network_id = 2;
+  uint32 transport_stream_id = 3;
+  uint32 service_id = 4;
+  optional string name = 5;
+  optional uint32 channel_number = 6;
+}
+
+message Program {
+  // Opaque identifiers are strings, never JavaScript numbers or device URLs.
+  string id = 1;
+  optional string title = 2;
+  optional string description = 3;
+  // Absolute Unix seconds; device-local compact dates are interpreted as JST.
+  optional int64 start_time = 4;
+  optional uint32 duration_seconds = 5;
+  optional string channel_name = 6;
+  optional uint32 channel_number = 7;
+  optional uint32 broadcasting_type = 8;
+  optional uint32 network_id = 9;
+  optional uint32 transport_stream_id = 10;
+  optional uint32 service_id = 11;
+  optional uint32 event_id = 12;
+  optional uint32 storage_id = 13;
+  repeated uint32 genres = 14;
+  // Raw reservation code. Its meaning is not inferred.
+  optional int64 conflict_id = 15;
+}
+
+message ListChannelsRequest {
+  string device_id = 1;
+  // 2 = terrestrial, 3 = BS, 4 = CS.
+  uint32 broadcasting_type = 2;
+}
+message ListChannelsResponse {
+  repeated Channel channels = 1;
+}
+
+message ListRecordingsRequest {
+  string device_id = 1;
+  uint32 offset = 2;
+  // Zero selects 32; the maximum is 64.
+  uint32 page_size = 3;
+}
+message ListRecordingsResponse {
+  repeated Program recordings = 1;
+  uint32 total_count = 2;
+  optional uint32 next_offset = 3;
+}
+
+message ListReservationsRequest {
+  string device_id = 1;
+  uint32 offset = 2;
+  uint32 page_size = 3;
+}
+message ListReservationsResponse {
+  repeated Program reservations = 1;
+  uint32 total_count = 2;
+  optional uint32 next_offset = 3;
+}
+
+message GetProgramGuideRequest {
+  string device_id = 1;
+  uint32 broadcasting_type = 2;
+  // Required, half-open interval of at most 24 hours, in Unix seconds.
+  optional int64 start_time = 3;
+  optional int64 end_time = 4;
+}
+message GetProgramGuideResponse {
+  repeated Channel channels = 1;
+  repeated Program programs = 2;
+  // At most 256 programs are returned; narrow the time window if truncated.
+  bool truncated = 3;
+}

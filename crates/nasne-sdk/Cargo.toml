@@ -8,6 +8,11 @@ description = "Read-only client for nasne's LAN status API"
 publish = false
 
 [dependencies]
+arib = { version = "0.3.0", default-features = false, features = ["text"] }
+base64 = "0.22.1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+flate2 = "1.1"
+sha1 = "0.10"
 reqwest = { version = "0.13.5", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

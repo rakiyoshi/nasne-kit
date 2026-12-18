@@ -1,6 +1,6 @@
 # nasne API investigation notes
 
-This page tracks investigation. **No endpoints have been verified on a device.** The [status/storage contract](status-storage.md) records public implementation evidence, synthetic mock checks, and manual reviewer commands for the four SDK endpoints. Other endpoints below remain candidates from the handoff document. Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
+This page tracks investigation. **No endpoints have been verified on a device.** The [status/storage contract](status-storage.md) records public implementation evidence, synthetic mock checks, and manual reviewer commands for the four SDK endpoints. The [program browsing contract](programs.md) adds public evidence and synthetic verification for channels, recordings, reservations, and binary EPG. Conflict lookup and write endpoints below remain candidates from the handoff document. Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
 
 ## Candidates
 
@@ -14,7 +14,7 @@ This page tracks investigation. **No endpoints have been verified on a device.**
 | 64220 | `/schedule/conflictListGet` | Conflicts; meaning and availability need verification | Phase 2 |
 | 64220 | `/schedule/reservedInfoCreate`, `/schedule/reservedInfoDelete` | Reservation creation and cancellation | Phase 3; device writes require permission |
 
-Program guide, search, and recording-failure retrieval have not been investigated. External RPC service names do not necessarily correspond to nasne endpoints.
+Program guide retrieval is implemented using the separate binary flow documented in [programs.md](programs.md). Device-side search and recording-failure retrieval remain unimplemented. External RPC service names do not necessarily correspond to nasne endpoints.
 
 ## What to record
 

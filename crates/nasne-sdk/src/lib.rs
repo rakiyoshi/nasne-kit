@@ -1,10 +1,13 @@
-//! Read-only nasne status and storage client. Requires a Tokio runtime.
+//! Read-only nasne status, storage, and program client. Requires a Tokio runtime.
 //!
-//! The provisional wire contract is documented in `docs/protocol/status-storage.md`.
+//! The provisional wire contract is documented in `docs/protocol/status-storage.md` and `programs.md`.
 //! Only synthetic mocks have been verified; hardware compatibility is unconfirmed.
 
+mod catalog;
+mod epg;
 mod models;
 
+pub use catalog::{Channel, Program, ProgramPage};
 pub use models::{DeviceStatus, Hdd, StorageInfo, TuningStatus};
 
 use std::{sync::Arc, time::Duration};
@@ -35,12 +38,13 @@ pub enum Error {
     InvalidResponse(&'static str),
 }
 
-/// A pooled HTTP client bound to one explicitly configured status origin.
+/// A pooled HTTP client bound to explicitly configured device origins.
 /// Clones share the pool and a single in-flight request limit.
 #[derive(Clone)]
 pub struct NasneClient {
     http: Client,
     origin: Url,
+    media_origin: Url,
     timeout: Duration,
     request_lock: Arc<Mutex<()>>,
 }
@@ -57,21 +61,11 @@ impl NasneClient {
         if timeout.is_zero() || timeout > Duration::from_secs(60) {
             return Err(Error::InvalidConfiguration("timeout must be in (0, 60s]"));
         }
-        let origin = Url::parse(origin)
-            .map_err(|_| Error::InvalidConfiguration("expected an HTTP origin"))?;
-        if origin.scheme() != "http"
-            || origin.host_str().is_none()
-            || !origin.username().is_empty()
-            || origin.password().is_some()
-            || origin.path() != "/"
-            || origin.query().is_some()
-            || origin.fragment().is_some()
-            || origin.port() == Some(0)
-        {
-            return Err(Error::InvalidConfiguration(
-                "expected an HTTP origin without credentials, path, query, or fragment",
-            ));
-        }
+        let origin = http_origin(origin)?;
+        let mut media_origin = origin.clone();
+        media_origin
+            .set_port(Some(64220))
+            .map_err(|_| Error::InvalidConfiguration("invalid media port"))?;
         let http = Client::builder()
             .no_proxy()
             .redirect(Policy::none())
@@ -83,9 +77,16 @@ impl NasneClient {
         Ok(Self {
             http,
             origin,
+            media_origin,
             timeout,
             request_lock: Arc::new(Mutex::new(())),
         })
+    }
+
+    /// Override the separate media origin for a proxy or a synthetic device.
+    pub fn with_media_origin(mut self, origin: &str) -> Result<Self, Error> {
+        self.media_origin = http_origin(origin)?;
+        Ok(self)
     }
 
     pub async fn get_device_name(&self) -> Result<String, Error> {
@@ -136,45 +137,77 @@ impl NasneClient {
     }
 
     async fn get<T: DeserializeOwned>(&self, endpoint: &str, id: Option<u32>) -> Result<T, Error> {
+        let mut url = self.origin.clone();
+        url.set_path(&format!("/status/{endpoint}"));
+        if let Some(id) = id {
+            url.query_pairs_mut().append_pair("id", &id.to_string());
+        }
+        self.json(self.http.get(url)).await
+    }
+
+    async fn json<T: DeserializeOwned>(
+        &self,
+        request: reqwest::RequestBuilder,
+    ) -> Result<T, Error> {
+        let body = self.bytes(request, MAX_RESPONSE_BYTES).await?;
+        #[derive(Deserialize)]
+        struct Header {
+            errorcode: i64,
+        }
+        let header: Header = serde_json::from_slice(&body)
+            .map_err(|_| Error::InvalidResponse("expected JSON with an integer errorcode"))?;
+        if header.errorcode != 0 {
+            return Err(Error::Device(header.errorcode));
+        }
+        serde_json::from_slice(&body)
+            .map_err(|_| Error::InvalidResponse("payload does not match the read contract"))
+    }
+
+    async fn bytes(
+        &self,
+        request: reqwest::RequestBuilder,
+        limit: usize,
+    ) -> Result<Vec<u8>, Error> {
         tokio::time::timeout(self.timeout, async {
             let _guard = self.request_lock.lock().await;
-            let mut url = self.origin.clone();
-            url.set_path(&format!("/status/{endpoint}"));
-            if let Some(id) = id {
-                url.query_pairs_mut().append_pair("id", &id.to_string());
-            }
-            let mut response = self.http.get(url).send().await.map_err(transport_error)?;
+            let mut response = request.send().await.map_err(transport_error)?;
             if !response.status().is_success() {
                 return Err(Error::HttpStatus(response.status().as_u16()));
             }
-            if response
-                .content_length()
-                .is_some_and(|n| n > MAX_RESPONSE_BYTES as u64)
-            {
+            if response.content_length().is_some_and(|n| n > limit as u64) {
                 return Err(Error::ResponseTooLarge);
             }
             let mut body = Vec::new();
             while let Some(chunk) = response.chunk().await.map_err(transport_error)? {
-                if chunk.len() > MAX_RESPONSE_BYTES - body.len() {
+                if chunk.len() > limit - body.len() {
                     return Err(Error::ResponseTooLarge);
                 }
                 body.extend_from_slice(&chunk);
             }
-            #[derive(Deserialize)]
-            struct Header {
-                errorcode: i64,
-            }
-            let header: Header = serde_json::from_slice(&body)
-                .map_err(|_| Error::InvalidResponse("expected JSON with an integer errorcode"))?;
-            if header.errorcode != 0 {
-                return Err(Error::Device(header.errorcode));
-            }
-            serde_json::from_slice(&body)
-                .map_err(|_| Error::InvalidResponse("payload does not match the status contract"))
+            Ok(body)
         })
         .await
         .map_err(|_| Error::Timeout)?
     }
+}
+
+fn http_origin(value: &str) -> Result<Url, Error> {
+    let origin =
+        Url::parse(value).map_err(|_| Error::InvalidConfiguration("expected an HTTP origin"))?;
+    if origin.scheme() != "http"
+        || origin.host_str().is_none()
+        || !origin.username().is_empty()
+        || origin.password().is_some()
+        || origin.path() != "/"
+        || origin.query().is_some()
+        || origin.fragment().is_some()
+        || origin.port() == Some(0)
+    {
+        return Err(Error::InvalidConfiguration(
+            "expected an HTTP origin without credentials, path, query, or fragment",
+        ));
+    }
+    Ok(origin)
 }
 
 fn transport_error(error: reqwest::Error) -> Error {
