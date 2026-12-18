@@ -43,6 +43,11 @@ export async function startWebServer(env = process.env, directory = new URL("./d
         }
       }
       if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
+      if (publicOrigin === undefined && request.headers.get("host") === `localhost:${server.port}`) {
+        return new Response(null, { status: 302, headers: {
+          Location: `http://127.0.0.1:${server.port}${url.pathname}${url.search}`, "Cache-Control": "no-store",
+        } });
+      }
       const file = files.get(url.pathname === "/" ? "/index.html" : url.pathname);
       if (!file) return new Response(null, { status: 404 });
       return new Response(request.method === "HEAD" ? null : file, {

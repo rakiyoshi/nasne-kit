@@ -126,6 +126,8 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop Vite first; both defau
 
 Optional Bun-only settings are `NASNE_WEB_HOST` (default `127.0.0.1`), `NASNE_WEB_PORT` (default `5173`; zero selects a free port), and `NASNE_WEB_ORIGIN` (the exact browser-facing HTTP(S) origin; defaults to `http://127.0.0.1:<bound-port>`). The allowed origin controls Host/Origin checks; it does not authenticate remote users. These settings do not change Vite's binding. Restart Bun after rebuilding assets. SIGINT and SIGTERM stop it.
 
+With the default origin, opening Web at `http://localhost:5173` redirects to `http://127.0.0.1:5173` before loading the dashboard. RPC requests still require the exact allowed origin; an existing page opened through another hostname can show `PermissionDenied` until it is reopened at the allowed URL. An explicit `NASNE_WEB_ORIGIN` disables this localhost redirect.
+
 Web, API, and the future MCP server are separate processes/containers. MCP will call the API directly, not through Web. MCP implementation and its image remain planned. See [ADR 0004](docs/adr/0004-standalone-web-server.md).
 
 ### RPC probes and browser checks

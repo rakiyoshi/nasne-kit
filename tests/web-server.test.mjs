@@ -70,6 +70,36 @@ test("forwards Connect bytes and server-held authentication without leaking head
   expect(requests[2].headers.has("authorization")).toBe(false);
 });
 
+test("redirects localhost pages to the default RPC origin without relaxing RPC checks", async () => {
+  const alias = new URL(web.url);
+  alias.hostname = "localhost";
+  for (const method of ["GET", "HEAD"]) {
+    const response = await fetch(new URL("/?preview=1", alias), { method, redirect: "manual" });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(new URL("/?preview=1", web.url).href);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  }
+  const page = await fetch(alias);
+  expect(page.status).toBe(200);
+  expect(page.url).toBe(web.url.href);
+  const rpc = await fetch(new URL(path, new URL(page.url).origin), {
+    method: "POST", headers: { Origin: new URL(page.url).origin, "Content-Type": "application/json" }, body: "{}",
+  });
+  expect(rpc.status).toBe(200);
+  expect((await call(path, { headers: { Host: alias.host, Origin: alias.origin } })).status).toBe(403);
+  expect(requests).toHaveLength(1);
+});
+
+test("does not redirect localhost when a public origin is explicitly configured", async () => {
+  await web.stop(true);
+  web = await startWebServer({ ...env, NASNE_WEB_ORIGIN: "https://web.example.invalid" }, pathToFileURL(join(directory, "dist/")));
+  const page = await fetch(web.url, { headers: { Host: `localhost:${web.port}` }, redirect: "manual" });
+  expect(page.status).toBe(200);
+  expect(page.headers.has("location")).toBe(false);
+  expect((await call(path, { headers: { Host: `localhost:${web.port}` } })).status).toBe(403);
+  expect(requests).toHaveLength(0);
+});
+
 test("rejects cross-origin, altered Host, non-POST and unknown methods before forwarding", async () => {
   for (const headers of [{ Origin: "https://untrusted.example" }, { Host: "untrusted.example" }, { "Sec-Fetch-Site": "cross-site" }]) {
     expect((await call(path, { headers })).status).toBe(403);

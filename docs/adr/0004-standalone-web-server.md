@@ -14,6 +14,8 @@ Reject unexpected Host/Origin/Fetch Metadata, non-POST RPCs, unknown methods, an
 
 The Bun listener defaults to `127.0.0.1:5173`. `NASNE_WEB_HOST` and `NASNE_WEB_PORT` control its binding. An optional `NASNE_WEB_ORIGIN` supplies the exact browser-facing HTTP(S) origin when it differs from `http://127.0.0.1:<bound-port>`. It is an allowed-origin setting, not a login system. These settings are used only by the Bun server. SIGINT/SIGTERM stop the server and close active requests.
 
+With the default origin, GET/HEAD page requests for `localhost:<bound-port>` redirect to `127.0.0.1:<bound-port>`, preserving the path and query. This prevents loading a dashboard whose subsequent RPCs would fail the Host check. RPC requests remain subject to the same strict checks; explicit public origins are not redirected.
+
 The Web image builds assets with pinned Bun and the frozen workspace lockfile. Its runtime contains only Bun, built assets, and the two server files, runs as the non-root `bun` user, and receives API settings at startup. Compose runs `nasne-web` and `nasne-api` separately. Web reaches `http://nasne-api:8080` over the Compose network; host ports 5173 and 8080 are published only on loopback. `dev:local` continues starting only the API container before host Vite, avoiding a Web port conflict.
 
 ## Verification and limits
