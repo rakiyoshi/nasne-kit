@@ -1,6 +1,6 @@
 # Read-only program browsing contract
 
-This is a provisional implementation based on public protocol evidence, reviewed on 2026-12-18. **No request has been sent to a real device.** Synthetic tests confirm our parser and application flow, not firmware compatibility. No third-party implementation source was copied. Keep real schedules, recording history, MAC addresses, captures, and connection details private under `.local/`.
+This is a provisional implementation based on public protocol evidence, reviewed on 2026-12-18. **The full contract and firmware compatibility remain unverified on hardware.** Synthetic tests confirm our parser and application flow. A limited read-only display diagnostic confirmed a legacy caption mark (`U+E0FE`) in device-returned title text; no titles or raw responses were retained. No third-party implementation source was copied. Keep real schedules, recording history, MAC addresses, captures, and connection details private under `.local/`.
 
 ## Evidence
 
@@ -32,6 +32,10 @@ IDs remain opaque strings. Optional fields stay absent; zero duration and zero r
 5. Scan for known-service EIT sections, check CRC32/MPEG-2, parse MJD/BCD start times as JST and BCD durations as seconds, and merge repeated basic/extended events by service triple, event ID, and start time. Short/extended/content descriptors supply title, description, and genre. Unknown time/duration remain absent. Decode ARIB STD-B24 text with `arib` 0.3.0's text-only feature; unmapped DRCS characters become replacements. Extended item `番組名` is a fallback title.
 
 Version responses are limited to 128 KiB, compressed EPG to 8 MiB, inflated data to 16 MiB, and events to 32,768. Invalid checksums, malformed fields, trailing compressed data, excessive inflation, and oversized normalized fields fail without exposing the payload. API reads share existing authentication, admission, and deadline controls. EPG data is not persisted or cached.
+
+## Web text presentation
+
+Device JSON may contain legacy ARIB private-use program marks. The [Unicode Japanese TV Symbols evidence](https://www.unicode.org/L2/L2007/07259-japanese-tv.pdf), pages 4–5, identifies `U+E0FE` as the caption mark. Web hides caption-availability marks by request (legacy `U+E0FE`, Unicode `U+1F211`, and literal `[字]`). Other known program marks use bracketed text such as `[新]` and `[再]`, avoiding a custom font. The shared formatter applies to titles, channel names, descriptions, accessible names, and loaded-data search. Ordinary text and unmapped symbols remain unchanged; the SDK/API retain the original metadata.
 
 ## Verification and open work
 

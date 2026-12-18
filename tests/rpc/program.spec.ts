@@ -92,5 +92,21 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.getByRole("alert")).toHaveCount(0);
       await expect(page.locator("#recordings article")).toHaveCount(32);
     });
+
+    test("hides caption marks and renders other broadcast marks in search and details", async ({ page }) => {
+      await page.goto("/#library");
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(page.locator("#recording-page")).toHaveText("33–35 of 35");
+      await page.getByRole("searchbox", { name: "Search loaded recordings" }).fill("[解]");
+      const recording = page.getByRole("button", { name: "Recording: Synthetic recording 34", exact: true });
+      await expect(recording).toBeVisible();
+      await expect(page.locator("#recordings")).not.toContainText("[字]");
+      await expect(page.locator("#recordings")).not.toContainText("\ue0fe");
+      await recording.click();
+      await expect(page.locator("#detail-title")).toHaveText("Synthetic recording 34");
+      await expect(page.locator("#detail-description")).toHaveText("Synthetic[解] <img src=x>");
+      await expect(page.locator("#detail img")).toHaveCount(0);
+    });
   });
 }

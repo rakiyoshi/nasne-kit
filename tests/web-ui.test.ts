@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { today, guideWindow, guidePosition, capacityPercent } from "../apps/web/src/format";
+import { today, guideWindow, guidePosition, capacityPercent, programText } from "../apps/web/src/format";
 
 test("guide dates use JST, cross UTC midnight, and reject normalized invalid dates", () => {
   expect(today(new Date("2026-12-18T15:00:00Z"))).toBe("2026-12-19");
@@ -25,4 +25,13 @@ test("capacity percentage does not lose uint64 precision or treat missing values
   expect(capacityPercent(0n, 100n)).toBe(0);
   expect(capacityPercent(undefined, 100n)).toBeUndefined();
   expect(capacityPercent(0n, 0n)).toBeUndefined();
+});
+
+test("program marks use readable labels for legacy and Unicode forms without changing other text", () => {
+  expect(programText("Synthetic\ue0fe🈑🈑️[字]")).toBe("Synthetic");
+  expect(programText("\ue193Synthetic\ue192\ue195\ue184\ue182")).toBe("[新]Synthetic[再][終][解][二]");
+  expect(programText("🈟Synthetic🈑🈞🈡🈖🈔")).toBe("[新]Synthetic[再][終][解][二]");
+  const literal = "日本語 字幕 ★ English ★ 😀 <img src=x>\ue000\u{f0000}";
+  expect(programText(literal)).toBe(literal);
+  expect(programText("")).toBe("");
 });

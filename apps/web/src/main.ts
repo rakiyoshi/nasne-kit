@@ -1,7 +1,7 @@
 import { createNasneClient, type Program, type Channel } from "@nasne-kit/api-client";
 import { readDevice } from "./device";
 import { element, empty, fields, showError } from "./dom";
-import { time, shortTime, today, guideWindow, guidePosition, capacityPercent } from "./format";
+import { time, shortTime, today, guideWindow, guidePosition, capacityPercent, programText } from "./format";
 import "./style.css";
 
 const client = createNasneClient(location.origin);
@@ -20,14 +20,14 @@ let recordingOffsets = [0], reservationOffsets = [0];
 let nextRecording: number | undefined, nextReservation: number | undefined;
 let guideStart = 0n, guideEnd = 0n;
 const number = new Intl.NumberFormat("en-US");
-const title = (program: Program) => program.title?.trim() || "Untitled program";
+const title = (program: Program) => programText(program.title ?? "").trim() || "Untitled program";
 const duration = (value: number | undefined) => value === undefined ? "Unknown duration" : `${value} seconds`;
 
 function showDetails(program: Program, label: string) {
   byId("detail-label").textContent = label;
   byId("detail-title").textContent = title(program);
-  byId("detail-meta").textContent = `${program.channelName ?? "Unknown channel"} · ${time(program.startTime)}`;
-  byId("detail-description").textContent = program.description ?? "No description reported.";
+  byId("detail-meta").textContent = `${programText(program.channelName ?? "Unknown channel")} · ${time(program.startTime)}`;
+  byId("detail-description").textContent = programText(program.description ?? "No description reported.");
   byId("detail-fields").replaceChildren(fields([
     ["ID", program.id], ["Duration", duration(program.durationSeconds)],
     ["Storage ID", program.storageId?.toString() ?? "Unknown"],
@@ -46,7 +46,7 @@ function programRow(program: Program, label: string) {
   button.type = "button";
   button.className = "recording-button";
   button.setAttribute("aria-label", `${label}: ${title(program)}`);
-  const channel = element("span", program.channelName ?? "Unknown channel");
+  const channel = element("span", programText(program.channelName ?? "Unknown channel"));
   channel.className = "recording-channel";
   const text = element("div");
   text.append(element("h3", title(program)), element("p", `${time(program.startTime)} · ${duration(program.durationSeconds)}`));
@@ -71,7 +71,7 @@ function renderRecordings() {
   const query = byId<HTMLInputElement>("search").value.trim().toLocaleLowerCase();
   const genre = byId<HTMLSelectElement>("genre").value;
   const visible = recordings.filter(program => (!genre || program.genres.includes(Number(genre))) &&
-    `${program.title ?? ""} ${program.channelName ?? ""} ${program.description ?? ""}`.toLocaleLowerCase().includes(query));
+    programText(`${program.title ?? ""} ${program.channelName ?? ""} ${program.description ?? ""}`).toLocaleLowerCase().includes(query));
   renderPrograms(byId("recordings"), visible, "Recording", recordings.length ? "No recordings match this page's filters." : "No recordings reported.");
 }
 
@@ -93,11 +93,11 @@ function renderGuide() {
   const unknown: Program[] = [];
   for (const channel of guideChannels) {
     const items = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId &&
-      `${program.title ?? ""} ${channel.name ?? ""}`.toLocaleLowerCase().includes(query));
+      programText(`${program.title ?? ""} ${channel.name ?? ""}`).toLocaleLowerCase().includes(query));
     if (query && !items.length) continue;
     const row = element("div");
     row.className = "timeline-row";
-    const name = element("div", channel.name ?? "Unknown channel");
+    const name = element("div", programText(channel.name ?? "Unknown channel"));
     name.className = "timeline-channel";
     name.append(element("small", channel.channelNumber === undefined ? `Service ${channel.serviceId}` : String(channel.channelNumber)));
     const track = element("div");

@@ -630,8 +630,8 @@
     },
     {
       "id": "18446744073709551582",
-      "title": "Synthetic recording 34",
-      "description": "Synthetic recording description 34.",
+      "title": "Synthetic recording 34\ue0fe",
+      "description": "Synthetic\ue184 <img src=x>",
       "startDateTime": "2026-12-03T18:00:00+09:00",
       "duration": 3600,
       "channelName": "Synthetic Two",
