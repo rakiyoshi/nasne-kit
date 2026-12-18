@@ -5,13 +5,15 @@ This document describes the target architecture. The read-only SDK is implemente
 ## Connections
 
 ```text
-AI ──MCP──> nasne-mcp ──RPC──┐
-Browser ───────Connect───────┼──> nasne-api ──> nasne-sdk ──HTTP/JSON──> nasne
-External client ──gRPC───────┘
+AI ──MCP──> nasne-mcp ────────────RPC──┐
+Browser ──HTTP──> nasne-web ──Connect──┼──> nasne-api ──> nasne-sdk ──HTTP/JSON──> nasne
+External client ──────────────gRPC───┘
 Prometheus ──scrape──> nasne-exporter ────────> nasne-sdk
 ```
 
-The SDK is a shared library. The API and Exporter each embed it and connect directly to nasne. The Exporter operates independently of the API. MCP and Web use the API; browsers do not connect directly to nasne. For local Web verification, same-origin browser RPCs pass through the loopback Vite proxy, which adds an environment-supplied API token on the server. The development workflow runs the API with Docker Compose and Vite on the host; `dev:local` starts both using configuration exported in one shell.
+The SDK is a shared library. The API and Exporter each embed it and connect directly to nasne. The Exporter operates independently of the API. Web, API, and the future MCP server each run in their own container. MCP and Web call the API independently; browsers do not connect directly to nasne. The thin Bun Web server serves built assets and forwards same-origin Connect RPCs with an environment-supplied API token. Compose defines separate Web/API services; image builds, startup, and basic RPC forwarding are verified with synthetic configuration. MCP is not implemented yet. See [ADR 0004](adr/0004-standalone-web-server.md).
+
+For development, `dev:local` starts only the API container and runs Vite on the host using configuration exported in one shell. Vite and Bun share configuration validation and RPC access rules.
 
 ## Components
 
@@ -23,12 +25,12 @@ The SDK, synthetic fixtures, generated contracts, authenticated read-only API, a
 | Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Unary connectivity, Device and Storage services exist |
 | Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
 | API | `apps/api/` | Resolve a configured device ID, require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
-| MCP | `apps/mcp/` | Thin RPC adapter. Start with read-only device status and storage tools. Verify stdio and Streamable HTTP incrementally |
-| Web | `apps/web/` | TypeScript dashboard showing device status, storage capacity, and errors. Local Vite development/preview proxy holds environment-supplied credentials; production hosting remains planned |
+| MCP | `apps/mcp/` | Planned thin RPC adapter in a separate container. Start with read-only device status and storage tools. Verify stdio and Streamable HTTP incrementally |
+| Web | `apps/web/` | TypeScript dashboard plus a thin Bun server for static assets and same-origin Connect forwarding. Separate image and Compose service; server-held credentials. Vite provides development/preview |
 | TypeScript client | `packages/api-client/` | Generated proto types, RPC connection settings, and caller-supplied bearer authentication |
 | Exporter | `apps/exporter/` | Prometheus `/metrics` backed directly by the SDK. Expose device reachability and capacity |
 | Test data and server | `tests/fixtures/`, `tests/mock-nasne/` | Reproduce success, failure, and recovery using synthetic data only |
-| Startup examples | `deploy/compose/` | Independently runnable components, including a mock |
+| Startup examples | `compose.yaml` | Separate Web/API services; MCP and mock container integration remain planned |
 
 Keep composite operations such as program search, duplicate prevention, and conflict detection in the API's application/service module initially. Extract `crates/nasne-core/` when sharing becomes necessary. The SDK must not depend on RPC/MCP/Web types or user recording policies.
 
@@ -42,7 +44,7 @@ Keep composite operations such as program search, duplicate prevention, and conf
 | Implemented foundation | Cargo and Bun workspaces with pinned tools and lockfiles. Independent binaries/OCI images and Compose remain planned |
 | Candidate | Rust: Tokio, reqwest, serde, thiserror, tracing. MCP: official Rust SDK `rmcp`. Metrics: `prometheus-client` or similar |
 | Accepted for unary RPC | `connectrpc` with direct Rust gRPC and browser Connect-ES clients; see [ADR 0001](adr/0001-rpc-connectivity.md). tonic + tonic-web remains a fallback |
-| Implemented for local verification | Web: TypeScript, native DOM, Vite, Bun, and Connect-ES/Protobuf-ES. Reuse the existing stack without a new UI framework; see [ADR 0003](adr/0003-local-web.md) |
+| Implemented for local verification | Web: TypeScript, native DOM, Vite, Bun, and Connect-ES/Protobuf-ES. Thin standalone Bun server and separate Web/API container definitions; see [ADR 0003](adr/0003-local-web.md) and [ADR 0004](adr/0004-standalone-web-server.md) |
 | Open | Dependency/tool versions, generation workflow, RPC details, configuration names beyond the first read-only API, and external authentication. Verify and document these when adopting them |
 | Later | linux amd64/arm64, GHCR, and Helm if needed. k3s/Argo CD/Cloudflare Tunnel are optional deployment examples |
 

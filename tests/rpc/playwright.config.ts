@@ -44,5 +44,16 @@ export default defineConfig({
       url: "http://127.0.0.1:5174",
       timeout: 30_000,
     },
+    {
+      command: "bun run --no-env-file start",
+      env: {
+        NASNE_API_ORIGIN: "http://127.0.0.1:8080",
+        NASNE_API_TOKEN: "synthetic-test-token-00000000000000",
+        NASNE_WEB_PORT: "5175",
+      },
+      cwd: "../..",
+      url: "http://127.0.0.1:5175",
+      timeout: 30_000,
+    },
   ],
 });

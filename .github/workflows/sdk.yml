@@ -40,6 +40,11 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: bun run typecheck
       - run: bun run build
+      - run: bun run test:web-server
+      - name: Build the separate Web and API images
+        run: |
+          docker build -f apps/web/Dockerfile -t nasne-web:check .
+          docker build -t nasne-api:check .
       - run: bun x playwright install --with-deps chromium
       - name: Test browser Connect RPC against the loopback API
         run: bun run test:rpc

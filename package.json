@@ -13,6 +13,8 @@
     "dev": "bun run --no-env-file --cwd apps/web dev",
     "dev:local": "sh scripts/dev-local.sh",
     "preview": "bun run --no-env-file --cwd apps/web preview",
+    "start": "bun run --no-env-file --cwd apps/web start",
+    "test:web-server": "bun test --no-env-file tests/web-server.test.mjs",
     "test:rpc": "playwright test -c tests/rpc/playwright.config.ts"
   },
   "devDependencies": {

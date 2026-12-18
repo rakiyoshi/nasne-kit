@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-for (const port of [5173, 5174]) {
-  test.describe(port === 5173 ? "Web development server" : "Built Web preview", () => {
+for (const port of [5173, 5174, 5175]) {
+  test.describe(port === 5173 ? "Web development server" : port === 5174 ? "Built Web preview" : "Bun Web server", () => {
     test.use({ baseURL: `http://127.0.0.1:${port}` });
+
+    if (port === 5175) {
+      test("redirects localhost to the allowed origin before reading devices", async ({ page }) => {
+        await page.goto(`http://localhost:${port}/?preview=1`);
+        await expect(page).toHaveURL(`http://127.0.0.1:${port}/?preview=1`);
+        await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      });
+    }
 
     test("shows live status and exact capacities without browser credentials", async ({ page }) => {
       const requests: string[] = [];

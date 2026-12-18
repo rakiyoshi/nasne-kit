@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The read-only SDK, Device/Storage API, and local Web dashboard are implemented with synthetic mock verification.** `nasne-api` exposes configured device IDs, live name/status, HDD lists, and per-disk capacity over native gRPC and browser Connect, with shared-token read access. The dashboard shows device status, exact capacities, and read errors, with manual refresh. Rust and Chromium clients use the same generated proto contract. Real-device compatibility remains unverified. MCP and Exporter remain planned.
+**The read-only SDK, Device/Storage API, and local Web dashboard are implemented with synthetic mock verification.** `nasne-api` exposes configured device IDs, live name/status, HDD lists, and per-disk capacity over native gRPC and browser Connect, with shared-token read access. The dashboard shows device status, exact capacities, and read errors, with manual refresh. A thin Bun server serves the built frontend and proxies Connect RPCs; Web/API have separate container definitions. Separate container builds and basic RPC forwarding are verified with synthetic configuration. Rust and Chromium clients use the same generated proto contract. Real-device compatibility remains unverified. MCP and Exporter remain planned.
 
 The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
 
@@ -111,7 +111,24 @@ mise exec -- bun run --no-env-file build
 mise exec -- bun run --no-env-file preview
 ```
 
-The preview serves the dashboard and the same authenticated RPC proxy at [http://127.0.0.1:5173](http://127.0.0.1:5173). Serving `dist/` alone does not provide the proxy. Both Web modes bind only to loopback. They are for local verification; external access and production hosting require a separate deployment design.
+The preview serves the dashboard and the same authenticated RPC proxy at [http://127.0.0.1:5173](http://127.0.0.1:5173). Serving `dist/` alone does not provide the proxy. Development and preview bind only to loopback. Vite preview is a local build check. For a standalone Web process, use the Bun server below. External access, TLS, and browser user authentication still require a separate deployment design.
+
+### Standalone Bun Web server
+
+With the same `NASNE_API_ORIGIN` and `NASNE_API_TOKEN` exported, build the frontend and start its own server:
+
+```sh
+mise exec -- bun run --no-env-file build
+mise exec -- bun run --no-env-file start
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Stop Vite first; both default to port 5173. Bun serves only the built files and forwards the existing allowed Connect RPCs. API credentials stay in the server process. The API does not serve frontend files. No additional runtime package or Web framework is required.
+
+Optional Bun-only settings are `NASNE_WEB_HOST` (default `127.0.0.1`), `NASNE_WEB_PORT` (default `5173`; zero selects a free port), and `NASNE_WEB_ORIGIN` (the exact browser-facing HTTP(S) origin; defaults to `http://127.0.0.1:<bound-port>`). The allowed origin controls Host/Origin checks; it does not authenticate remote users. These settings do not change Vite's binding. Restart Bun after rebuilding assets. SIGINT and SIGTERM stop it.
+
+With the default origin, opening Web at `http://localhost:5173` redirects to `http://127.0.0.1:5173` before loading the dashboard. RPC requests still require the exact allowed origin; an existing page opened through another hostname can show `PermissionDenied` until it is reopened at the allowed URL. An explicit `NASNE_WEB_ORIGIN` disables this localhost redirect.
+
+Web, API, and the future MCP server are separate processes/containers. MCP will call the API directly, not through Web. MCP implementation and its image remain planned. See [ADR 0004](docs/adr/0004-standalone-web-server.md).
 
 ### RPC probes and browser checks
 
@@ -121,18 +138,19 @@ A generated Rust client calls the API directly over gRPC/HTTP/2:
 mise exec -- cargo run --locked -p nasne-api --example grpc
 ```
 
-Expected output: `Hello from Rust gRPC`. The public Echo RPC remains available as a transport probe. It accepts up to 1024 UTF-8 bytes, including empty text, and accesses no device. Device/Storage RPCs require the configured bearer token. There is no TLS or production static-file hosting; do not forward these listeners for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
+Expected output: `Hello from Rust gRPC`. The public Echo RPC remains available as a transport probe. It accepts up to 1024 UTF-8 bytes, including empty text, and accesses no device. Device/Storage RPCs require the configured bearer token. There is no TLS or remote-user authentication; do not forward these listeners for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
 
-Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Stop manually started development servers first; tests start and stop their own servers on ports 8080, 5173, 5174 (built preview), and the synthetic device port 64211:
+Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Stop manually started development servers first; tests start and stop their own servers on ports 8080, 5173, 5174 (built preview), 5175 (Bun Web), and the synthetic device port 64211:
 
 ```sh
 mise exec -- bun x playwright install chromium
+mise exec -- bun run --no-env-file test:web-server
 mise exec -- bun run --no-env-file test:rpc
 ```
 
-CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, and Chromium RPC tests. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
+CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, Bun server tests, Chromium RPC tests, and the separate Web/API image builds. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
 
-## Run the API with Docker
+## Run Web and API in separate containers
 
 Install Docker with the Compose plugin, then prepare local configuration:
 
@@ -145,10 +163,14 @@ Edit `.env`: replace `HOST` with the authorized device's LAN address and paste t
 
 ```sh
 docker compose up --build -d
-docker compose logs -f nasne-api
-# Stop and remove the container:
+docker compose logs -f nasne-web nasne-api
+# Stop and remove the containers:
 docker compose down
 ```
+
+Open Web at [http://127.0.0.1:5173](http://127.0.0.1:5173). The `nasne-web` container runs Bun and reaches `http://nasne-api:8080` on the Compose network. It serves frontend assets and forwards allowed Connect calls. The API runs in its own container and serves only RPCs. MCP will be a third independent container in a later increment. Stop host Vite/Bun first to free port 5173.
+
+`docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container currently serves the read-only device/storage dashboard. The five-screen [design prototype](docs/design-mock/README.md) is a separate HTML artifact and is not the deployed application.
 
 The API is available at `http://127.0.0.1:8080` over Connect and gRPC. Check the public Echo probe without contacting hardware:
 
@@ -161,7 +183,9 @@ curl --fail-with-body http://127.0.0.1:8080/nasne.v1.ConnectivityService/Echo \
 
 Expected response: `{"text":"Hello from Docker"}`. Device/Storage calls still require the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
 
-To use Docker directly with the same `.env`:
+To start only the API, use `docker compose up --build -d nasne-api`. The development helper does this before starting host Vite.
+
+To use the API image directly with the same `.env`:
 
 ```sh
 docker build -t nasne-api .
@@ -169,6 +193,10 @@ docker run --rm --env-file .env -p 127.0.0.1:8080:8080 nasne-api
 ```
 
 The image uses a [multi-stage Rust build](https://hub.docker.com/_/rust), the Rust version pinned in `mise.toml`, and `Cargo.lock`; it needs no host Rust installation or code generation. It runs the binary as a non-root user and uses SIGINT for graceful shutdown on `docker stop`. Inside the container, `NASNE_API_BIND=0.0.0.0:8080` allows Docker's port forwarding; Compose publishes only on the host's loopback interface. Keep this local-only setup private; remote access requires TLS and a separate access-control design.
+
+The separate Web image uses `apps/web/Dockerfile` and pinned Bun, builds assets using the frozen workspace lockfile without credentials, and runs as the non-root `bun` user. Its runtime contains only Bun, server files, and built assets. Compose injects its API origin/token at startup and publishes Web only on loopback. It does not receive the device origin or device ID.
+
+**Verification:** native Bun/Chromium tests and separate Web/API container builds/startup pass with synthetic configuration. Container checks cover built assets, non-root execution, Connect forwarding, authentication, and rejected requests. The device origin points to a closed port inside the API container; these checks do not establish hardware compatibility or end-to-end device reads in Compose. CI builds both images. No real device requests were made.
 
 ## Device/Storage API
 
@@ -194,7 +222,7 @@ if (storage.length > 0) {
 }
 ```
 
-Use the generated `DeviceServiceClient` and `StorageServiceClient` for Rust, following the transport setup in [the gRPC example](apps/api/examples/grpc.rs) and adding `ClientConfig::with_default_header("authorization", format!("Bearer {token}"))` with a ten-second default timeout. The Vite development proxy forwards all `/nasne.v1.*` service paths unchanged.
+Use the generated `DeviceServiceClient` and `StorageServiceClient` for Rust, following the transport setup in [the gRPC example](apps/api/examples/grpc.rs) and adding `ClientConfig::with_default_header("authorization", format!("Bearer {token}"))` with a ten-second default timeout. The Web proxies forward only the explicitly allowed RPC paths unchanged.
 
 The server caps inbound bodies/messages at 16 KiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. Deadlines default to and cannot exceed ten seconds; SDK operations retain five-second deadlines including queue wait. There are no automatic retries or cached successes. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
 

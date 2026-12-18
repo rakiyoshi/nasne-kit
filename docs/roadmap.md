@@ -20,7 +20,7 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 - [x] Verify SDK behavior with mocks for success, missing fields, unknown values, device errors, HTTP errors, timeouts, invalid JSON, capacity bounds, response size limits, and redirect rejection. These endpoints implement no pagination.
 - [ ] Have a human reviewer confirm methods, response types, status meanings, and capacity units against an authorized device using the manual scripts. Record model, firmware, and sanitized conclusions; keep captures private.
 - [x] Implement `ListDevices`, `GetDeviceStatus`, `ListStorage`, and `GetStorageInfo`. Verify configured-device resolution, input/output limits, shared-token read authorization, deadlines, admission limits, error mapping and recovery with Rust gRPC, Connect JSON and Chromium binary Connect tests. See [ADR 0002](adr/0002-read-only-api.md). External authentication and TLS remain outside this local-only draft.
-- [ ] Implement MCP `get_device_status`/`get_storage_info` over RPC. Verify tool discovery, read-only behavior, RPC failures, and separation of stdio output from logs.
+- [ ] Implement MCP `get_device_status`/`get_storage_info` over RPC in its own container, independently of Web/API. Verify tool discovery, read-only behavior, RPC failures, and separation of stdio output from logs.
 - [x] Show device status, exact capacity, and errors in Web with manual refresh. Verify environment-only server configuration, server-held credentials, types/builds, development and built-preview RPC connectivity, partial failures, and recovery with synthetic Chromium tests. See [ADR 0003](adr/0003-local-web.md). Hardware verification and production hosting remain open.
 - [ ] Add Exporter `nasne_up`, capacity (total/used/free bytes), collection duration, and last-success timestamp. Verify device failure/recovery, units, labels, and independence from the API.
 - [ ] Run the mock and components with Compose and add verification instructions to the README.
@@ -46,6 +46,7 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 ## Phase 4 — Distribution and operations
 
 - [ ] Prepare binaries, Web static files, and independent OCI images for distribution. Verify linux amd64/arm64 and Compose.
+- [x] Add a thin Bun Web server and separate Web/API image and Compose definitions. Verify native behavior with synthetic Bun/Chromium tests and separate container builds/startup/RPC forwarding. Device reads in Compose and multi-architecture images remain unverified. See [ADR 0004](adr/0004-standalone-web-server.md).
 - [ ] Document GHCR/Releases publishing, dependency and license checks, security reporting, and versioning.
 - [ ] Add Helm and Kubernetes/Cloudflare Tunnel examples if needed, verifying each communication path actually used.
 
