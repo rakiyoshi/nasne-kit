@@ -19,6 +19,8 @@ message ListDevicesResponse {
 message Device {
   // Stable configured ID, never a device address.
   string id = 1;
+  // Requires a separately configured write credential; read-only by default.
+  bool reservation_writes_enabled = 2;
 }
 
 message GetDeviceStatusRequest {

@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The read-only SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Reservation creation/cancellation, playback, MCP, and Exporter remain unimplemented.
+**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. Playback, MCP, and Exporter remain unimplemented.
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
@@ -78,6 +78,7 @@ Generate a secret with `openssl rand -hex 32` and set the same value in both ser
 export NASNE_DEVICE_ID=local
 export NASNE_ORIGIN=http://127.0.0.1:64211
 export NASNE_MEDIA_ORIGIN=http://127.0.0.1:64211
+export NASNE_SCHEDULE_ORIGIN=http://127.0.0.1:64211
 export NASNE_API_TOKEN='<generated secret>'
 mise exec -- cargo run --locked -p nasne-api
 ```
@@ -92,7 +93,7 @@ mise exec -- bun run --no-env-file dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Overview reads status/storage and the first recording/reservation pages. Navigation loads the selected view; **Refresh** repeats its reads. There is no polling, retry, or background guide collection. Failed sections clear old values and show errors while successful sections remain visible. Missing values show **Unknown**, zero remains zero, and IDs and uint64 capacities retain their exact values. Status, genre, and conflict codes are not assigned unverified meanings.
 
-Recordings and reservations use pages of 32 items. Recording search and genre filters apply only to the loaded page. Program guide searches the selected four-hour window and displays actual start times/durations, with horizontal scrolling on small screens. Times are shown in JST. Program details are read-only dialogs. See [browsing behavior and limits](docs/adr/0005-program-browsing.md).
+Recordings and reservations use pages of 32 items. Recording search and genre filters apply only to the loaded page. Program guide searches the selected four-hour window and displays actual start times/durations, with horizontal scrolling on small screens. Times are shown in JST. Program details expose reservation actions when write access is configured. See [browsing behavior and limits](docs/adr/0005-program-browsing.md).
 
 To verify an authorized real device, stop the API, change `NASNE_ORIGIN` to `http://HOST:64210`, unset `NASNE_MEDIA_ORIGIN` (or leave it empty), and restart. The media origin defaults to the same host on port 64220; set it explicitly only when using a proxy with different ports. Browsers never receive these addresses. Opening a view or pressing Refresh sends read-only device requests, including the EPG query POST. Hardware compatibility is still unverified.
 
@@ -103,6 +104,8 @@ The Web workflow uses these process environment variables for connection and aut
 | `NASNE_DEVICE_ID` | API | Stable public device ID |
 | `NASNE_ORIGIN` | API | Device HTTP origin, including its status port |
 | `NASNE_MEDIA_ORIGIN` | API | Optional HTTP origin for recording/reservation reads; empty or unset selects the status host on port 64220 |
+| `NASNE_SCHEDULE_ORIGIN` | API | Optional SOAP HTTP origin; empty or unset selects the status host on port 64230 and fixed `/XSRS` path |
+| `NASNE_API_WRITE_TOKEN` | API and Web | Optional distinct random bearer token; enables reservation writes when configured on both servers |
 | `NASNE_API_ORIGIN` | Web | Required HTTP(S) API origin, e.g. `http://127.0.0.1:8080`; no credentials, non-root path, query, or fragment |
 | `NASNE_API_TOKEN` | API and Web | The same random secret, 32-128 bearer-token characters |
 
@@ -135,6 +138,16 @@ Optional Bun-only settings are `NASNE_WEB_HOST` (default `127.0.0.1`), `NASNE_WE
 With the default origin, opening Web at `http://localhost:5173` redirects to `http://127.0.0.1:5173` before loading the dashboard. RPC requests still require the exact allowed origin; an existing page opened through another hostname can show `PermissionDenied` until it is reopened at the allowed URL. An explicit `NASNE_WEB_ORIGIN` disables this localhost redirect.
 
 Web, API, and the future MCP server are separate processes/containers. MCP will call the API directly, not through Web. MCP implementation and its image remain planned. See [ADR 0004](docs/adr/0004-standalone-web-server.md).
+
+### Reservation writes (opt-in)
+
+Leave `NASNE_API_WRITE_TOKEN` empty to keep reservation writes disabled. To enable them, generate a new secret with `openssl rand -hex 32`, set `NASNE_API_WRITE_TOKEN` in `.env` to that value (different from `NASNE_API_TOKEN`), and rebuild/restart both services with `docker compose up --build -d`. Compose gives the same write credential to Web and API. For host Web development, export it in the same shell used by `dev:local`. Credentials remain on the servers.
+
+In Program guide, select a future program, choose **Reserve program**, review the one-time / DR / internal-HDD settings, then confirm. In Reservations, open a future one-off entry and choose **Cancel reservation**, then confirm. The API checks current guide/reservation state, duplicate programs and device-reported conflicts before dispatch; it reads back the result before reporting success. Recording deletion, active-recording cancellation, recurring rules, and force-overriding conflicts are not implemented.
+
+If a result is unknown, inspect the current reservation list before making any new attempt. The UI does not resend automatically. API clients must reuse the same `operation_id` and payload to obtain the existing receipt; a reused ID with a changed payload is rejected. Receipts are kept for the API process lifetime (maximum 4,096 operations) and are not durable across restarts. Do not restart an uncertain operation and blindly submit it under a new ID. See [ADR 0006](docs/adr/0006-reservation-writes.md) and the [provisional SOAP contract](docs/protocol/reservation-writes.md).
+
+Write tests use synthetic devices only: `bun run test:writes`. They use the same dedicated test ports as `test:rpc`, so run these commands sequentially. No real-device write has been performed. Hardware/firmware compatibility and this increment's container rebuild remain unverified; Docker Desktop was unavailable during the container check.
 
 ### RPC probes and browser checks
 
@@ -176,7 +189,7 @@ docker compose down
 
 Open Web at [http://127.0.0.1:5173](http://127.0.0.1:5173). The `nasne-web` container runs Bun and reaches `http://nasne-api:8080` on the Compose network. It serves frontend assets and forwards allowed Connect calls. The API runs in its own container and serves only RPCs. MCP will be a third independent container in a later increment. Stop host Vite/Bun first to free port 5173.
 
-`docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container serves the five-screen read-only application. The original [design prototype](docs/design-mock/README.md) remains a separate artifact; the live application uses API data.
+`docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container serves the five-screen application, with reservation writes disabled by default. The original [design prototype](docs/design-mock/README.md) remains a separate artifact; the live application uses API data.
 
 The API is available at `http://127.0.0.1:8080` over Connect and gRPC. Check the public Echo probe without contacting hardware:
 
@@ -230,7 +243,7 @@ if (storage.length > 0) {
 
 Use the generated `DeviceServiceClient` and `StorageServiceClient` for Rust, following the transport setup in [the gRPC example](apps/api/examples/grpc.rs) and adding `ClientConfig::with_default_header("authorization", format!("Bearer {token}"))` with a ten-second default timeout. The Web proxies forward only the explicitly allowed RPC paths unchanged.
 
-The server caps inbound bodies at 16 KiB and RPC messages at 4 MiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. Deadlines default to and cannot exceed ten seconds; SDK operations retain five-second deadlines including queue wait. There are no automatic retries or cached successes. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
+The server caps inbound bodies at 16 KiB and RPC messages at 4 MiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. RPC deadlines default to ten seconds and cannot exceed thirty seconds; SDK operations retain five-second deadlines including queue wait. Reads have no automatic retries or cached successes. Reservation writes keep bounded process-local operation receipts to prevent resending the same operation. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
 
 ## SDK development
 

@@ -42,6 +42,7 @@ test("built assets contain neither the synthetic token nor the API origin", () =
   for (const name of readdirSync(directory)) {
     const contents = readFileSync(new URL(name, directory), "utf8");
     expect(contents).not.toContain("synthetic-test-token-00000000000000");
+    expect(contents).not.toContain("synthetic-write-token-0000000000000000");
     expect(contents).not.toContain("http://127.0.0.1:8080");
     expect(contents).not.toContain("http://127.0.0.1:28080");
   }

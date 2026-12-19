@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package nasne.v1;
+
+// Opt-in, authenticated writes for future one-off reservations only.
+service ReservationService {
+  rpc CreateReservation(CreateReservationRequest) returns (CreateReservationResponse);
+  rpc CancelReservation(CancelReservationRequest) returns (CancelReservationResponse);
+}
+
+message CreateReservationRequest {
+  string device_id = 1;
+  // Required random ID, reused for retries of the same operation and payload.
+  string operation_id = 2;
+  uint32 broadcasting_type = 3;
+  optional uint32 network_id = 4;
+  optional uint32 transport_stream_id = 5;
+  optional uint32 service_id = 6;
+  optional uint32 event_id = 7;
+  optional int64 start_time = 8;
+  optional uint32 duration_seconds = 9;
+}
+
+message CreateReservationResponse {
+  // Returned only after a read-back confirms the new one-off DR/HDD entry.
+  string reservation_id = 1;
+}
+
+message CancelReservationRequest {
+  string device_id = 1;
+  string operation_id = 2;
+  string reservation_id = 3;
+  // Compare the selected row with current device state before cancelling.
+  optional int64 expected_start_time = 4;
+  optional uint32 expected_service_id = 5;
+  optional uint32 expected_event_id = 6;
+  optional uint32 expected_broadcasting_type = 7;
+  optional uint32 expected_duration_seconds = 8;
+}
+
+message CancelReservationResponse {
+  // Returned only after a read-back confirms the selected entry is absent.
+  string reservation_id = 1;
+}

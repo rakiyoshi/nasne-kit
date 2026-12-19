@@ -25,12 +25,13 @@
       <a href="#reservations"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Reservations</a>
       <a href="#devices"><svg class="icon" aria-hidden="true"><use href="#i-device"/></svg>Devices</a>
     </nav>
-    <div class="sidebar-bottom"><div class="connection"><strong id="connected-device">Configured device</strong><small>Manual refresh · Read only</small></div><div class="sidebar-footer">Unofficial nasne tools</div></div>
+    <div class="sidebar-bottom"><div class="connection"><strong id="connected-device">Configured device</strong><small id="access-note">Manual refresh · Read only</small></div><div class="sidebar-footer">Unofficial nasne tools</div></div>
   </aside>
   <div class="shell">
-    <header class="topbar"><div class="breadcrumb"><span>Workspace</span><span>/</span><strong id="breadcrumb">Overview</strong></div><button class="button" id="refresh" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><span class="preview-tag">Read only</span></header>
+    <header class="topbar"><div class="breadcrumb"><span>Workspace</span><span>/</span><strong id="breadcrumb">Overview</strong></div><button class="button" id="refresh" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><span class="preview-tag" id="access-tag">Read only</span></header>
     <main>
       <div class="read-status"><p id="status" role="status" aria-live="polite">Reading device and storage…</p><p id="updated"></p></div>
+      <p id="write-feedback" role="status" hidden></p>
       <div id="results" aria-busy="true">
         <section id="overview" aria-labelledby="overview-title">
           <div class="view-heading"><h1 id="overview-title" tabindex="-1">Overview</h1><p class="subtext">Recordings, reservations, and storage usage.</p></div>
@@ -54,17 +55,18 @@
         </section>
         <section id="reservations" aria-labelledby="reservations-title" hidden>
           <div class="view-heading"><h1 id="reservations-title" tabindex="-1">Reservations</h1><p class="subtext">Browse the reservations reported by the device.</p></div>
-          <div class="reservation-list" id="reservation-list"></div><div class="pager"><span id="reservation-page"></span><div><button class="button" id="reservation-prev" type="button">Previous</button><button class="button" id="reservation-next" type="button">Next</button></div></div><p class="note">Reservation creation and cancellation are not available. Conflict codes are shown without inferring their meaning.</p>
+          <div class="reservation-list" id="reservation-list"></div><div class="pager"><span id="reservation-page"></span><div><button class="button" id="reservation-prev" type="button">Previous</button><button class="button" id="reservation-next" type="button">Next</button></div></div><p class="note" id="reservation-note">Reservation creation and cancellation are not available. Conflict codes are shown without inferring their meaning.</p>
         </section>
         <section id="devices" aria-labelledby="devices-title" hidden>
           <div class="view-heading"><h1 id="devices-title" tabindex="-1">Devices</h1><p class="subtext">Device status and exact storage capacities.</p></div>
           <div class="device-layout"><section class="panel" aria-labelledby="device-heading"><h2 id="device-heading">Device</h2><div id="device"></div><p class="note">Status codes are shown as reported; their meanings are unverified.</p></section><section class="panel" aria-labelledby="storage-heading"><h2 id="storage-heading">Storage</h2><div id="storage"></div><p class="note">Capacities are shown in bytes. Units await hardware confirmation. Unknown values are not zero.</p></section></div>
         </section>
       </div>
-      <footer class="footer">Unofficial nasne tools · Read only · Manual refresh · Times shown in JST</footer>
+      <footer class="footer">Unofficial nasne tools · Manual refresh · Times shown in JST</footer>
     </main>
   </div>
-  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-body"><span class="badge neutral" id="detail-label"></span><h2 id="detail-title"></h2><p id="detail-meta"></p><p class="details-description" id="detail-description"></p><div id="detail-fields"></div><div class="dialog-actions"><button class="button" id="close-detail" type="button">Close</button></div></div></dialog>
+  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-body"><span class="badge neutral" id="detail-label"></span><h2 id="detail-title"></h2><p id="detail-meta"></p><p class="details-description" id="detail-description"></p><div id="detail-fields"></div><div class="dialog-actions"><button class="button primary" id="reservation-action" type="button" hidden></button><button class="button" id="close-detail" type="button">Close</button></div></div></dialog>
+  <dialog id="confirm-reservation" aria-labelledby="confirm-title"><div class="dialog-body"><h2 id="confirm-title"></h2><p id="confirm-program"></p><p id="confirm-summary"></p><p id="confirm-error" role="alert" hidden></p><div class="dialog-actions"><button class="button" id="dismiss-reservation" type="button">Back</button><button class="button primary" id="confirm-reservation-action" type="button">Confirm</button></div></div></dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

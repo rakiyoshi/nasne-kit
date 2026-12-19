@@ -4,12 +4,14 @@ use nasne_sdk::NasneClient;
 use tokio::sync::{Semaphore, SemaphorePermit};
 
 mod programs;
+pub(crate) mod reservations;
 
 /// One configured device. Cloned SDK clients share their request queue.
 pub(crate) struct DeviceApi {
     pub id: String,
     pub client: NasneClient,
     pub requests: Semaphore,
+    pub writes: std::sync::Arc<reservations::WriteState>,
 }
 
 pub(crate) fn valid_device_id(id: &str) -> bool {
@@ -43,6 +45,7 @@ impl DeviceService for DeviceApi {
         Response::ok(ListDevicesResponse {
             devices: vec![Device {
                 id: self.id.clone(),
+                reservation_writes_enabled: self.writes.enabled,
                 ..Default::default()
             }],
             ..Default::default()

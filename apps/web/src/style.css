@@ -186,3 +186,8 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
   .pager { flex-wrap:wrap; }
 }
 .recording-card h3, .recording-card p, .recording-channel { overflow-wrap:anywhere; }
+
+.button.primary { background:var(--accent); border-color:var(--accent); color:white; }
+#write-feedback { padding:12px; background:#e7efff; border:1px solid #cbdcf8; border-radius:6px; }
+#confirm-error { color:#a12f3a; }
+#confirm-program { overflow-wrap:anywhere; }

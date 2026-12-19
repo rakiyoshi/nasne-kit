@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase 0 RPC connectivity and the SDK/API/Web portions of Phase 1 are implemented. Only loopback RPC and synthetic mock behavior have been verified; no device requests have been made. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
+Phase 0 RPC connectivity and the SDK/API/Web portions of Phase 1 are implemented. Regular verification uses loopback RPCs and synthetic mocks; a limited read-only text-display diagnostic was performed separately. Reservation writes remain mock-verified only. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
 
 ## Phase 0 — RPC connectivity and development foundation
 
@@ -39,9 +39,11 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 
 ## Phase 3 — Reservation creation and cancellation
 
-- [ ] Implement `CreateReservation`/`CancelReservation`, duplicate/conflict checks, and result confirmation by reading back after writes. Account for races with external clients.
-- [ ] Default to read-only. Require explicit write enablement and server-side permission checks, and add operation logs. Distinguish MCP read/write/destructive tools.
-- [ ] Test failures, unknown outcomes, and conflicts with mocks. Run device write tests only with permission and explicit opt-in.
+- [x] Implement `CreateReservation`/`CancelReservation` for future one-off programs, duplicate/conflict checks, and result confirmation by reading back after writes. Account for races with external clients.
+- [x] Default to read-only; require a distinct write token on API/Web and log action/outcome without program metadata. Serialize writes and retain bounded process-local receipts for repeated operation IDs. See [ADR 0006](adr/0006-reservation-writes.md).
+- [ ] Distinguish MCP read/write/destructive tools when implementing MCP.
+- [x] Test failures, unknown outcomes, conflicts, authorization, stale selections, repeated requests, and completion after RPC deadlines with synthetic mocks.
+- [ ] Confirm reservation writes against an authorized device with explicit permission for the exact create/cancel operation. No real-device write has been performed.
 
 **Acceptance criteria:** Unauthorized writes are rejected. Operations with unknown outcomes are not blindly repeated. Design recording deletion separately.
 

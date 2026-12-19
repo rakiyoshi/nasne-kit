@@ -1,14 +1,17 @@
-//! Read-only nasne status, storage, and program client. Requires a Tokio runtime.
+//! nasne status, storage, program, and reservation client. Requires a Tokio runtime.
 //!
 //! The provisional wire contract is documented in `docs/protocol/status-storage.md` and `programs.md`.
-//! Only synthetic mocks have been verified; hardware compatibility is unconfirmed.
+//! Reservation mutations must be explicitly authorized by callers; no automatic retries.
+//! Hardware compatibility remains unconfirmed.
 
 mod catalog;
 mod epg;
 mod models;
+mod reservations;
 
 pub use catalog::{Channel, Program, ProgramPage};
 pub use models::{DeviceStatus, Hdd, StorageInfo, TuningStatus};
+pub use reservations::{Reservation, ReservationCandidate, valid_reservation_id};
 
 use std::{sync::Arc, time::Duration};
 
@@ -45,6 +48,7 @@ pub struct NasneClient {
     http: Client,
     origin: Url,
     media_origin: Url,
+    schedule_origin: Url,
     timeout: Duration,
     request_lock: Arc<Mutex<()>>,
 }
@@ -66,6 +70,10 @@ impl NasneClient {
         media_origin
             .set_port(Some(64220))
             .map_err(|_| Error::InvalidConfiguration("invalid media port"))?;
+        let mut schedule_origin = origin.clone();
+        schedule_origin
+            .set_port(Some(64230))
+            .map_err(|_| Error::InvalidConfiguration("invalid schedule port"))?;
         let http = Client::builder()
             .no_proxy()
             .redirect(Policy::none())
@@ -78,6 +86,7 @@ impl NasneClient {
             http,
             origin,
             media_origin,
+            schedule_origin,
             timeout,
             request_lock: Arc::new(Mutex::new(())),
         })
@@ -86,6 +95,11 @@ impl NasneClient {
     /// Override the separate media origin for a proxy or a synthetic device.
     pub fn with_media_origin(mut self, origin: &str) -> Result<Self, Error> {
         self.media_origin = http_origin(origin)?;
+        Ok(self)
+    }
+
+    pub fn with_schedule_origin(mut self, origin: &str) -> Result<Self, Error> {
+        self.schedule_origin = http_origin(origin)?;
         Ok(self)
     }
 
@@ -168,10 +182,22 @@ impl NasneClient {
         request: reqwest::RequestBuilder,
         limit: usize,
     ) -> Result<Vec<u8>, Error> {
+        self.response(request, limit, false)
+            .await
+            .map(|(_, body)| body)
+    }
+
+    async fn response(
+        &self,
+        request: reqwest::RequestBuilder,
+        limit: usize,
+        allow_soap_fault: bool,
+    ) -> Result<(u16, Vec<u8>), Error> {
         tokio::time::timeout(self.timeout, async {
             let _guard = self.request_lock.lock().await;
             let mut response = request.send().await.map_err(transport_error)?;
-            if !response.status().is_success() {
+            let status = response.status().as_u16();
+            if !response.status().is_success() && !(allow_soap_fault && status == 500) {
                 return Err(Error::HttpStatus(response.status().as_u16()));
             }
             if response.content_length().is_some_and(|n| n > limit as u64) {
@@ -184,7 +210,7 @@ impl NasneClient {
                 }
                 body.extend_from_slice(&chunk);
             }
-            Ok(body)
+            Ok((status, body))
         })
         .await
         .map_err(|_| Error::Timeout)?

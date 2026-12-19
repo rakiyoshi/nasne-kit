@@ -39,9 +39,30 @@ pub struct Config {
     device_id: String,
     client: NasneClient,
     token: String,
+    write_token: Option<String>,
 }
 
 impl Config {
+    pub fn with_write_token(mut self, token: &str) -> Result<Self, &'static str> {
+        if !(32..=128).contains(&token.len())
+            || !token
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_.~+/=".contains(&c))
+            || bool::from(token.as_bytes().ct_eq(self.token.as_bytes()))
+        {
+            return Err("write token must be a distinct 32-128 character bearer token");
+        }
+        self.write_token = Some(token.into());
+        Ok(self)
+    }
+    pub fn with_schedule_origin(mut self, origin: &str) -> Result<Self, &'static str> {
+        self.client = self
+            .client
+            .with_schedule_origin(origin)
+            .map_err(|_| "invalid server schedule origin")?;
+        Ok(self)
+    }
+
     pub fn with_media_origin(mut self, origin: &str) -> Result<Self, &'static str> {
         self.client = self
             .client
@@ -67,14 +88,18 @@ impl Config {
             device_id: device_id.into(),
             client: NasneClient::new(origin).map_err(|_| "invalid device HTTP origin")?,
             token: token.into(),
+            write_token: None,
         })
     }
 }
 
-struct ReadAccess(String);
+struct Access {
+    read: String,
+    write: Option<String>,
+}
 
 #[connectrpc::async_trait]
-impl Interceptor for ReadAccess {
+impl Interceptor for Access {
     async fn intercept_head(&self, head: &mut RequestHead<'_>) -> Result<(), ConnectError> {
         if head.path() == "/nasne.v1.ConnectivityService/Echo" {
             return Ok(());
@@ -88,12 +113,29 @@ impl Interceptor for ReadAccess {
                     scheme.eq_ignore_ascii_case("Bearer").then_some(token)
                 })
             });
-        if values.next().is_some()
-            || !supplied.is_some_and(|token| bool::from(token.as_bytes().ct_eq(self.0.as_bytes())))
-        {
+        let read = supplied.is_some_and(|t| bool::from(t.as_bytes().ct_eq(self.read.as_bytes())));
+        let write = supplied.is_some_and(|t| {
+            self.write
+                .as_ref()
+                .is_some_and(|w| bool::from(t.as_bytes().ct_eq(w.as_bytes())))
+        });
+        if values.next().is_some() || !(read || write) {
             return Err(ConnectError::unauthenticated("valid bearer token required"));
         }
-        // This credential grants only the explicitly implemented read methods.
+        if matches!(
+            head.path(),
+            "/nasne.v1.ReservationService/CreateReservation"
+                | "/nasne.v1.ReservationService/CancelReservation"
+        ) {
+            return if write {
+                Ok(())
+            } else {
+                Err(ConnectError::permission_denied(
+                    "a configured reservation write credential is required",
+                ))
+            };
+        }
+        // Read credentials never authorize mutations or unknown methods.
         if !matches!(
             head.path(),
             "/nasne.v1.DeviceService/ListDevices"
@@ -118,13 +160,17 @@ pub fn service(config: Config) -> ConnectRpcService {
         id: config.device_id,
         client: config.client,
         requests: Semaphore::new(4),
+        writes: Arc::new(device::reservations::WriteState::new(
+            config.write_token.is_some(),
+        )),
     });
     ConnectRpcService::new(
         Router::new()
             .add_service(Arc::new(Connectivity))
             .add_service::<_, nasne_proto::nasne::v1::DeviceServiceRegisterMarker>(device.clone())
             .add_service::<_, nasne_proto::nasne::v1::StorageServiceRegisterMarker>(device.clone())
-            .add_service::<_, nasne_proto::nasne::v1::ProgramServiceRegisterMarker>(device),
+            .add_service::<_, nasne_proto::nasne::v1::ProgramServiceRegisterMarker>(device.clone())
+            .add_service::<_, nasne_proto::nasne::v1::ReservationServiceRegisterMarker>(device),
     )
     .with_limits(
         Limits::default()
@@ -134,7 +180,10 @@ pub fn service(config: Config) -> ConnectRpcService {
     .with_deadline_policy(
         DeadlinePolicy::new()
             .with_default_timeout(Duration::from_secs(10))
-            .with_max(Duration::from_secs(10)),
+            .with_max(Duration::from_secs(30)),
     )
-    .with_interceptor(ReadAccess(config.token))
+    .with_interceptor(Access {
+        read: config.token,
+        write: config.write_token,
+    })
 }

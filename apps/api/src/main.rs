@@ -21,12 +21,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 .ok_or("NASNE_MEDIA_ORIGIN must be valid Unicode")?,
         )?;
     }
+    for (name, apply) in [
+        (
+            "NASNE_SCHEDULE_ORIGIN",
+            Config::with_schedule_origin as fn(Config, &str) -> Result<Config, &'static str>,
+        ),
+        ("NASNE_API_WRITE_TOKEN", Config::with_write_token),
+    ] {
+        if let Some(value) = std::env::var_os(name)
+            && !value.is_empty()
+        {
+            config = apply(
+                config,
+                value
+                    .to_str()
+                    .ok_or("optional API configuration must be valid Unicode")?,
+            )?;
+        }
+    }
     let address = bind_address(std::env::var("NASNE_API_BIND"))?;
     let server = Server::bind(address).await?;
-    eprintln!(
-        "nasne-api listening on http://{} (read-only)",
-        server.local_addr()?
-    );
+    eprintln!("nasne-api listening on http://{}", server.local_addr()?);
     server
         .serve_with_service_and_shutdown(nasne_api::service(config), async {
             let _ = tokio::signal::ctrl_c().await;
