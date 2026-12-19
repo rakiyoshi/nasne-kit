@@ -1,0 +1,26 @@
+# Release notes for the web image, tagged web@vX.Y.Z.
+_extends:
+  from: release-drafter/common.yml
+  strategy:
+    categories: prepend
+name-template: 'web@v$RESOLVED_VERSION'
+tag-template: 'web@v$RESOLVED_VERSION'
+tag-prefix: 'web@v'
+header: |
+  ## Image
+
+  ```sh
+  docker pull ghcr.io/$OWNER/$REPOSITORY/web:$RESOLVED_VERSION
+  ```
+
+categories:
+  # Keep only pull requests that change files built into this image.
+  - type: 'pre-include'
+    when:
+      - paths:
+          - 'apps/web/**'
+          - 'packages/**'
+          - 'package.json'
+          - 'bun.lock'
+          - 'tsconfig.json'
+          - '.dockerignore'

@@ -219,6 +219,22 @@ The separate Web image uses `apps/web/Dockerfile` and pinned Bun, builds assets 
 
 **Verification:** native Bun/Chromium tests pass with synthetic data, including program browsing. Separate Web/API images build and start with both `up --build -d` and `up -d`. In an isolated Compose project with a synthetic device container, four Chromium cases pass for overview/reservation details, recording search/filtering/pagination, binary guide browsing, and error recovery. Container smoke checks also pass for static assets, non-root Web execution, RPC forwarding, authentication, and rejected requests. Test containers are removed afterward. CI builds both application images. Real-device compatibility remains unverified; container tests contact synthetic devices only.
 
+## Releases and published images
+
+Each container image is versioned and released on its own, with tags such as `api@v0.0.1`, `web@v0.0.1`, and `mcp@v0.0.1`.
+
+1. Every push to `main` runs [Release Drafter](https://github.com/release-drafter/release-drafter) once per image. It keeps one draft release per image and lists only merged pull requests that change files built into that image; the paths are in `.github/release-drafter/<image>.yml`.
+2. Pull request labels choose the next version: `breaking` or `major` bumps the major version, `feature`, `enhancement`, or `minor` bumps the minor version, and anything else bumps the patch version. Add `skip-changelog` to leave a pull request out. Renovate labels its pull requests `dependencies`.
+3. Publishing a draft creates its tag. The `Publish image` workflow then builds that image from the tag and pushes it to the GitHub Container Registry:
+
+```sh
+docker pull ghcr.io/rakiyoshi/nasne-kit/api:0.0.1
+docker pull ghcr.io/rakiyoshi/nasne-kit/web:0.0.1
+docker pull ghcr.io/rakiyoshi/nasne-kit/mcp:0.0.1
+```
+
+A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `latest` tags; a prerelease publishes only its exact version. Images are built for `linux/amd64`. To add another image, create `.github/release-drafter/<image>.yml`, add the image to the matrix in `.github/workflows/release-drafter.yml`, and map it to its Dockerfile in `.github/workflows/publish-image.yml`.
+
 ## MCP server
 
 `nasne-mcp` is a read-only [MCP](https://modelcontextprotocol.io/) server for AI clients. It speaks stdio only and calls the API over gRPC with the read token; it never contacts the device directly and never receives the write token.

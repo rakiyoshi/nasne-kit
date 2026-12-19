@@ -1,0 +1,26 @@
+# Release notes for the api image, tagged api@vX.Y.Z.
+_extends:
+  from: release-drafter/common.yml
+  strategy:
+    categories: prepend
+name-template: 'api@v$RESOLVED_VERSION'
+tag-template: 'api@v$RESOLVED_VERSION'
+tag-prefix: 'api@v'
+header: |
+  ## Image
+
+  ```sh
+  docker pull ghcr.io/$OWNER/$REPOSITORY/api:$RESOLVED_VERSION
+  ```
+
+categories:
+  # Keep only pull requests that change files built into this image.
+  - type: 'pre-include'
+    when:
+      - paths:
+          - 'apps/api/**'
+          - 'crates/**'
+          - 'Cargo.toml'
+          - 'Cargo.lock'
+          - 'Dockerfile'
+          - '.dockerignore'
