@@ -1,0 +1,43 @@
+# Shared Release Drafter settings. Each image config in this directory extends
+# this file and adds its tag prefix and the paths that belong to the image.
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE) $CHANGE_AUTHORS'
+change-title-escapes: '\<*_&'
+categories:
+  - type: 'pre-exclude'
+    when:
+      label: 'skip-changelog'
+  - title: '💥 Breaking Changes'
+    semver-increment: 'major'
+    exclusive: true
+    when:
+      labels:
+        - 'breaking'
+        - 'major'
+  - title: '🚀 Features'
+    semver-increment: 'minor'
+    exclusive: true
+    when:
+      labels:
+        - 'feature'
+        - 'enhancement'
+        - 'minor'
+  - title: '🐛 Bug Fixes'
+    exclusive: true
+    when:
+      labels:
+        - 'bug'
+        - 'fix'
+  - title: '⬆️ Dependencies'
+    collapse-after: 3
+    exclusive: true
+    when:
+      label: 'dependencies'
+  - title: '🧰 Maintenance'
+  - type: 'version-resolver'
+    semver-increment: 'patch'
+template: |
+  ## Changes
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

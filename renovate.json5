@@ -5,6 +5,8 @@
     "helpers:pinGitHubActionDigests",
   ],
   "automerge": false,
+  // Release Drafter groups these pull requests under Dependencies.
+  "labels": ["dependencies"],
   // Let new releases age before they reach CI or a reviewer.
   "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
