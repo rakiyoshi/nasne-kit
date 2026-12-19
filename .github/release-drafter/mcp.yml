@@ -1,6 +1,6 @@
 # Release notes for the mcp image, tagged mcp@vX.Y.Z.
 _extends:
-  from: release-drafter/common.yml
+  from: /.github/release-drafter/common.yml
   strategy:
     categories: prepend
 name-template: 'mcp@v$RESOLVED_VERSION'
