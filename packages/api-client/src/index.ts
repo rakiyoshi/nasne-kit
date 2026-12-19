@@ -1,18 +1,9 @@
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { ConnectivityService } from "./gen/nasne/v1/connectivity_pb";
-
 import { DeviceService } from "./gen/nasne/v1/device_pb";
 import { StorageService } from "./gen/nasne/v1/storage_pb";
 import { ReservationService } from "./gen/nasne/v1/reservation_pb";
 import { ProgramService } from "./gen/nasne/v1/program_pb";
-
-export function createConnectivityClient(baseUrl: string) {
-  return createClient(
-    ConnectivityService,
-    createConnectTransport({ baseUrl, defaultTimeoutMs: 5000, useBinaryFormat: true }),
-  );
-}
 
 export * from "./gen/nasne/v1/device_pb";
 export * from "./gen/nasne/v1/storage_pb";

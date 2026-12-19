@@ -22,7 +22,7 @@ The SDK, synthetic fixtures, generated contracts, authenticated API with default
 | Component | Planned path | Responsibility and first functionality |
 | --- | --- | --- |
 | SDK | `crates/nasne-sdk/` | Hide nasne-specific communication, data formats, model differences, and errors. Provide typed device status, HDD capacity, channels, recording/reservation pages, and EPG results |
-| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Unary connectivity, Device, Storage, and Program services exist |
+| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Device, Storage, Program, and Reservation services exist |
 | Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
 | API | `apps/api/` | Resolve a configured device ID, require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
 | MCP | `apps/mcp/` | Thin `rmcp` stdio adapter over gRPC in a separate container. Read-only `get_device_status` and `get_storage_info` tools; Streamable HTTP remains unverified |

@@ -1,6 +1,6 @@
 # ADR 0001: Use connectrpc for unary RPC
 
-Status: accepted for unary connectivity, 2026-12-16.
+Status: accepted for unary connectivity, 2026-12-16. The `ConnectivityService/Echo` probe described below has since been removed; Device, Storage, Program, and Reservation RPCs now exercise the same transports.
 
 ## Context
 
