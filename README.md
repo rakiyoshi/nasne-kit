@@ -219,6 +219,21 @@ The separate Web image uses `apps/web/Dockerfile` and pinned Bun, builds assets 
 
 **Verification:** native Bun/Chromium tests pass with synthetic data, including program browsing. Separate Web/API images build and start with both `up --build -d` and `up -d`. In an isolated Compose project with a synthetic device container, four Chromium cases pass for overview/reservation details, recording search/filtering/pagination, binary guide browsing, and error recovery. Container smoke checks also pass for static assets, non-root Web execution, RPC forwarding, authentication, and rejected requests. Test containers are removed afterward. CI builds both application images. Real-device compatibility remains unverified; container tests contact synthetic devices only.
 
+## Releases and published images
+
+Each container image is versioned and released on its own, with tags such as `api@v0.0.1` and `web@v0.0.1`.
+
+1. Every push to `main` runs [Release Drafter](https://github.com/release-drafter/release-drafter) once per image. It keeps one draft release per image and lists only merged pull requests that change files built into that image; the paths are in `.github/release-drafter/<image>.yml`.
+2. Pull request labels choose the next version: `breaking` or `major` bumps the major version, `feature`, `enhancement`, or `minor` bumps the minor version, and anything else bumps the patch version. Add `skip-changelog` to leave a pull request out. Renovate labels its pull requests `dependencies`.
+3. Publishing a draft creates its tag. The `Publish image` workflow then builds that image from the tag and pushes it to the GitHub Container Registry:
+
+```sh
+docker pull ghcr.io/rakiyoshi/nasne-kit/api:0.0.1
+docker pull ghcr.io/rakiyoshi/nasne-kit/web:0.0.1
+```
+
+A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `latest` tags; a prerelease publishes only its exact version. Images are built for `linux/amd64`. To add an image such as `mcp`, create `.github/release-drafter/mcp.yml`, add `mcp` to the matrix in `.github/workflows/release-drafter.yml`, and map it to its Dockerfile in `.github/workflows/publish-image.yml`.
+
 ## Device/Storage API
 
 The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set both `NASNE_ORIGIN` and `NASNE_MEDIA_ORIGIN` to `http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints device origins or tokens. The binary defaults to `127.0.0.1:8080`; `NASNE_API_BIND` accepts an IP address and port to override it, as the Docker image does. It handles Ctrl-C with graceful shutdown. Restart to rotate the token.
