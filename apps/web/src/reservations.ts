@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { createNasneClient, Code, ConnectError, type Program } from "@nasne-kit/api-client";
 import { programText, time } from "./format";
 
@@ -15,12 +16,12 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
   action.addEventListener("click", () => {
     if (!enabled || !selected || busy) return;
     pending = { ...selected, deviceId, operationId: crypto.randomUUID() };
-    node("confirm-title").textContent = pending.kind === "create" ? "Create reservation?" : "Cancel reservation?";
-    node("confirm-program").textContent = `${programText(pending.program.title ?? "").trim() || "Untitled program"} · ${time(pending.program.startTime)}`;
-    node("confirm-summary").textContent = pending.kind === "create" ? "One time · DR · Internal HDD. The current guide and reservation conflicts will be checked before creating." : "This removes the selected one-off reservation. The current reservation will be checked before cancelling.";
+    node("confirm-title").textContent = pending.kind === "create" ? t("Create reservation?") : t("Cancel reservation?");
+    node("confirm-program").textContent = `${programText(pending.program.title ?? "").trim() || t("Untitled program")} · ${time(pending.program.startTime)}`;
+    node("confirm-summary").textContent = pending.kind === "create" ? t("One time · DR · Internal HDD. The current guide and reservation conflicts will be checked before creating.") : t("This removes the selected one-off reservation. The current reservation will be checked before cancelling.");
     node("confirm-error").hidden = true;
     confirm.disabled = false;
-    confirm.textContent = pending.kind === "create" ? "Create reservation" : "Cancel reservation";
+    confirm.textContent = pending.kind === "create" ? t("Create reservation") : t("Cancel reservation");
     node("write-feedback").hidden = true;
     dialog.showModal();
     dismiss.focus();
@@ -30,6 +31,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
   confirm.addEventListener("click", async () => {
     if (!pending || busy || confirm.disabled) return;
     busy = true;
+    node<HTMLSelectElement>("language").disabled = true;
     confirm.disabled = true;
     dismiss.disabled = true;
     dialog.setAttribute("aria-busy", "true");
@@ -39,20 +41,21 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
       if (kind === "create") await client.reservation.createReservation({ deviceId: id, operationId, broadcastingType: program.broadcastingType, networkId: program.networkId, transportStreamId: program.transportStreamId, serviceId: program.serviceId, eventId: program.eventId, startTime: program.startTime, durationSeconds: program.durationSeconds }, options);
       else await client.reservation.cancelReservation({ deviceId: id, operationId, reservationId: program.id, expectedStartTime: program.startTime, expectedServiceId: program.serviceId, expectedEventId: program.eventId, expectedBroadcastingType: program.broadcastingType, expectedDurationSeconds: program.durationSeconds }, options);
       dialog.close(); detail.close();
-      node("write-feedback").textContent = kind === "create" ? "Reservation created and confirmed." : "Reservation cancelled and confirmed.";
+      node("write-feedback").textContent = kind === "create" ? t("Reservation created and confirmed.") : t("Reservation cancelled and confirmed.");
       node("write-feedback").hidden = false;
       refresh();
     } catch (error) {
       const code = error instanceof ConnectError ? error.code : Code.Unknown;
       node("confirm-error").textContent = code === Code.Unauthenticated || code === Code.PermissionDenied
-        ? "Reservation writes are unavailable. Check the write-token configuration on Web and API."
-        : code === Code.DataLoss ? "Device reservation data could not be verified. No reservation change was sent. Check the API logs and refresh."
-        : code === Code.AlreadyExists ? "This program is already reserved, or the operation was already used. Refresh reservations."
-        : code === Code.FailedPrecondition || code === Code.NotFound || code === Code.InvalidArgument ? "The reservation could not be changed. The program may have changed, started, or conflicted with another reservation. Refresh before making a new attempt."
-        : "The result is unknown. Refresh reservations to check the device before making any new attempt. This operation will not be sent again automatically.";
+        ? t("Reservation writes are unavailable. Check the write-token configuration on Web and API.")
+        : code === Code.DataLoss ? t("Device reservation data could not be verified. No reservation change was sent. Check the API logs and refresh.")
+        : code === Code.AlreadyExists ? t("This program is already reserved, or the operation was already used. Refresh reservations.")
+        : code === Code.FailedPrecondition || code === Code.NotFound || code === Code.InvalidArgument ? t("The reservation could not be changed. The program may have changed, started, or conflicted with another reservation. Refresh before making a new attempt.")
+        : t("The result is unknown. Refresh reservations to check the device before making any new attempt. This operation will not be sent again automatically.");
       node("confirm-error").hidden = false;
     } finally {
       busy = false;
+      node<HTMLSelectElement>("language").disabled = false;
       dismiss.disabled = false;
       dialog.setAttribute("aria-busy", "false");
     }
@@ -60,9 +63,9 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
   return {
     configure(id: string, writable: boolean) {
       deviceId = id; enabled = writable;
-      node("access-tag").textContent = enabled ? "Write access" : "Read only";
-      node("access-note").textContent = enabled ? "Manual refresh · Reservations enabled" : "Manual refresh · Read only";
-      node("reservation-note").textContent = enabled ? "Create from Program guide. Only future one-off reservations can be cancelled. Warnings use device-reported event and conflict codes." : "Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.";
+      node("access-tag").textContent = enabled ? t("Write access") : t("Read only");
+      node("access-note").textContent = enabled ? t("Manual refresh · Reservations enabled") : t("Manual refresh · Read only");
+      node("reservation-note").textContent = enabled ? t("Create from Program guide. Only future one-off reservations can be cancelled. Warnings use device-reported event and conflict codes.") : t("Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.");
       if (!enabled) action.hidden = true;
     },
     offer(program: Program, label: string) {
@@ -72,7 +75,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
       const canCreate = program.networkId !== undefined && program.transportStreamId !== undefined && program.eventId !== 0 && (program.durationSeconds ?? 0) > 0;
       selected = kind ? { program, kind } : undefined;
       action.hidden = !(enabled && future && known && kind && (kind === "cancel" || canCreate));
-      action.textContent = kind === "create" ? "Reserve program" : "Cancel reservation";
+      action.textContent = kind === "create" ? t("Reserve program") : t("Cancel reservation");
     },
   };
 }

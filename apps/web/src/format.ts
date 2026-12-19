@@ -1,4 +1,8 @@
-const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" });
+import { t, locale } from "./i18n";
+const dateTime = {
+  en: new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }),
+  ja: new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }),
+};
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 // ARIB program marks: legacy PUA from device JSON and Unicode from binary EPG.
@@ -27,11 +31,11 @@ export function programText(value: string) {
 }
 
 export function time(seconds: bigint | undefined) {
-  return seconds === undefined ? "Unknown time" : `${dateTime.format(new Date(Number(seconds) * 1000))} JST`;
+  return seconds === undefined ? t("Unknown time") : `${dateTime[locale].format(new Date(Number(seconds) * 1000))} JST`;
 }
 
 export function shortTime(seconds: bigint | undefined) {
-  return seconds === undefined ? "Unknown" : clock.format(new Date(Number(seconds) * 1000));
+  return seconds === undefined ? t("Unknown") : clock.format(new Date(Number(seconds) * 1000));
 }
 
 export function today(now = new Date()) {
@@ -64,7 +68,7 @@ export function capacityPercent(used: bigint | undefined, total: bigint | undefi
 }
 
 export function capacity(input: bigint | undefined) {
-  if (input === undefined) return "Unknown";
+  if (input === undefined) return t("Unknown");
   const hundredths = (input + 5_000_000n) / 10_000_000n;
-  return `${(hundredths / 100n).toLocaleString("en-US")}.${(hundredths % 100n).toString().padStart(2, "0")} GB`;
+  return `${(hundredths / 100n).toLocaleString(locale)}.${(hundredths % 100n).toString().padStart(2, "0")} GB`;
 }
