@@ -58,6 +58,6 @@ This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connecti
 
 ## Future and open questions
 
-Design an automatic recording Controller (including missed-recording prevention for schedule changes and specials), persistent recording rules, multiple-device support, a shared EPG cache, standalone MCP, and a CLI when needed. Do not introduce a database or event infrastructure in advance.
+Design an automatic recording Controller (including missed-recording prevention for schedule changes and specials), persistent recording rules, cross-device aggregation and per-device credentials on top of the existing multiple-device support ([ADR 0008](adr/0008-multiple-devices.md)), a shared EPG cache, standalone MCP, and a CLI when needed. Do not introduce a database or event infrastructure in advance.
 
 External authentication and user-specific authorization, remote MCP compatibility, tunneled protocols, private API model differences, and terms of use remain unverified. Investigate them when implementing the relevant functionality and update the decisions and investigation notes.

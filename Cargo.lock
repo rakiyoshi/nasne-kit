@@ -769,6 +769,7 @@ dependencies = [
  "nasne-proto",
  "nasne-sdk",
  "reqwest",
+ "serde",
  "serde_json",
  "subtle",
  "tokio",

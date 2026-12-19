@@ -10,10 +10,11 @@ Phase 1 needs AI clients to read device status and HDD capacity. [ADR 0004](0004
 
 Add `apps/mcp` (`nasne-mcp`), a thin adapter built on `rmcp` 3.16.0 (exact pin, default features off; `macros`, `server`, `transport-io`). It uses only the stdio transport. Streamable HTTP is not compiled in.
 
-It exposes exactly two tools; resources and prompts are not advertised:
+It exposes exactly three tools; resources and prompts are not advertised:
 
 | Tool | Arguments | RPCs |
 | --- | --- | --- |
+| `list_devices` | none | `ListDevices` (configuration only; added by [ADR 0008](0008-multiple-devices.md)) |
 | `get_device_status` | optional `device_id` | `ListDevices` (only when `device_id` is omitted), then `GetDeviceStatus` |
 | `get_storage_info` | optional `device_id`, optional `storage_id` | `ListDevices` (when omitted), `ListStorage`, then `GetStorageInfo` once per selected HDD, sequentially |
 
@@ -21,7 +22,7 @@ It exposes exactly two tools; resources and prompts are not advertised:
 - `get_storage_info` reads every listed HDD when `storage_id` is omitted. A `storage_id` absent from the current list is reported, not guessed. MCP performs this fan-out instead of the API because it is one consumer's choice; reads remain sequential so a single tool call never takes more than one of the API's four admission slots.
 - Any failed constituent read fails the whole tool call. There are no partial results, caches, background polling, or automatic retries.
 - Results are structured content with output schemas and an identical JSON text block. Missing values are `null` (unknown, not zero or idle). Signed and unsigned 64-bit values are decimal strings, as in Protobuf JSON, so JavaScript clients cannot lose precision. Byte units stay provisional.
-- Both tools are annotated `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`. Annotations are hints; enforcement comes from the API, which grants this credential only read methods. The MCP server never receives a write token. Read/write/destructive tool separation stays a Phase 3 task.
+- All tools are annotated `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`. Annotations are hints; enforcement comes from the API, which grants this credential only read methods. The MCP server never receives a write token. Read/write/destructive tool separation stays a Phase 3 task.
 - Device-provided names are labeled as untrusted data in schemas and server instructions.
 
 ## Configuration, transport, and errors

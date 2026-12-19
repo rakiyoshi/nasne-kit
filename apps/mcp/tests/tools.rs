@@ -89,9 +89,12 @@ struct Api {
 
 impl Api {
     async fn start(device_origin: &str) -> Self {
+        Self::serve(nasne_api::Config::new("synthetic", device_origin, TOKEN).unwrap()).await
+    }
+
+    async fn serve(config: nasne_api::Config) -> Self {
         let server = Server::bind("127.0.0.1:0").await.unwrap();
         let address = server.local_addr().unwrap();
-        let config = nasne_api::Config::new("synthetic", device_origin, TOKEN).unwrap();
         let task = tokio::spawn(server.serve_with_service(nasne_api::service(config)));
         Self {
             origin: format!("http://{address}"),
@@ -158,7 +161,7 @@ fn tool_error(result: CallToolResult) -> String {
 }
 
 #[tokio::test]
-async fn discovers_exactly_two_read_only_tools() {
+async fn discovers_exactly_three_read_only_tools() {
     let api = Api::start(&closed_origin().await).await;
     let client = connect(&api.origin, TOKEN).await;
     let info = client.peer_info().unwrap();
@@ -170,7 +173,10 @@ async fn discovers_exactly_two_read_only_tools() {
     let mut tools = client.list_all_tools().await.unwrap();
     tools.sort_by(|a, b| a.name.cmp(&b.name));
     let names: Vec<_> = tools.iter().map(|tool| tool.name.as_ref()).collect();
-    assert_eq!(names, ["get_device_status", "get_storage_info"]);
+    assert_eq!(
+        names,
+        ["get_device_status", "get_storage_info", "list_devices"]
+    );
     for tool in &tools {
         let annotations = tool.annotations.as_ref().unwrap();
         assert_eq!(annotations.read_only_hint, Some(true));
@@ -182,7 +188,8 @@ async fn discovers_exactly_two_read_only_tools() {
         let schema = Value::Object((*tool.input_schema).clone());
         assert_eq!(schema["additionalProperties"], json!(false));
         assert!(schema.get("required").is_none_or(|r| r == &json!([])));
-        assert!(schema["properties"]["device_id"].is_object());
+        let device_id = &schema["properties"]["device_id"];
+        assert_eq!(device_id.is_object(), tool.name != "list_devices");
     }
     assert!(
         Value::Object((*tools[1].input_schema).clone())["properties"]["storage_id"].is_object()
@@ -388,4 +395,56 @@ async fn rejects_unknown_or_invalid_arguments_before_any_rpc() {
         .await
         .unwrap_err();
     assert!(matches!(error, ServiceError::McpError(_)), "{error:?}");
+}
+
+#[tokio::test]
+async fn lists_devices_and_requires_an_id_when_several_are_configured() {
+    let bedroom = Mock::start(vec![(200, NAME), (200, STATUS)]).await;
+    let offline = closed_origin().await;
+    let config = nasne_api::Config::from_devices(
+        vec![
+            nasne_api::DeviceConfig::new("living", &offline).unwrap(),
+            nasne_api::DeviceConfig::new("bedroom", &bedroom.origin).unwrap(),
+        ],
+        TOKEN,
+    )
+    .unwrap();
+    let api = Api::serve(config).await;
+    let client = connect(&api.origin, TOKEN).await;
+
+    let listed = structured(call(&client, "list_devices", json!({})).await.unwrap());
+    assert_eq!(
+        listed,
+        json!({"devices": [{"id": "living"}, {"id": "bedroom"}]})
+    );
+    for tool in ["get_device_status", "get_storage_info"] {
+        let error = tool_error(call(&client, tool, json!({})).await.unwrap());
+        assert!(error.contains("device_id is required"), "{error}");
+        assert!(error.contains("list_devices"), "{error}");
+    }
+    assert!(bedroom.paths().is_empty());
+    let status = structured(
+        call(
+            &client,
+            "get_device_status",
+            json!({"device_id": "bedroom"}),
+        )
+        .await
+        .unwrap(),
+    );
+    assert_eq!(status["device_id"], "bedroom");
+    assert_eq!(status["name"], "Synthetic nasne");
+    let error = tool_error(
+        call(
+            &client,
+            "get_device_status",
+            json!({"device_id": "kitchen"}),
+        )
+        .await
+        .unwrap(),
+    );
+    assert!(error.contains("not_found"), "{error}");
+    // The tool takes no arguments; unknown fields are rejected.
+    let extra = call(&client, "list_devices", json!({"device_id": "living"})).await;
+    assert!(extra.is_err() || extra.unwrap().is_error == Some(true));
 }

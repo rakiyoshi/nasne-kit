@@ -283,7 +283,7 @@ impl ReservationService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, CreateReservationRequest>,
     ) -> ServiceResult<CreateReservationResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         let candidate = ReservationCandidate {
             broadcasting_type: request.broadcasting_type,
             network_id: present16(request.network_id)?,
@@ -300,10 +300,10 @@ impl ReservationService for DeviceApi {
         candidate
             .validate()
             .map_err(|_| ConnectError::invalid_argument("invalid reservation program"))?;
-        let id = self
+        let id = device
             .writes
             .run(
-                self.client.clone(),
+                device.client.clone(),
                 request.operation_id,
                 Command::Create(candidate),
             )
@@ -318,7 +318,7 @@ impl ReservationService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, CancelReservationRequest>,
     ) -> ServiceResult<CancelReservationResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         if !nasne_sdk::valid_reservation_id(request.reservation_id) {
             return Err(ConnectError::invalid_argument("invalid reservation_id"));
         }
@@ -348,9 +348,9 @@ impl ReservationService for DeviceApi {
                 ConnectError::invalid_argument("expected_duration_seconds is required")
             })?,
         };
-        let id = self
+        let id = device
             .writes
-            .run(self.client.clone(), request.operation_id, command)
+            .run(device.client.clone(), request.operation_id, command)
             .await?;
         Response::ok(CancelReservationResponse {
             reservation_id: id,

@@ -26,6 +26,7 @@ for (const port of [devPort, previewPort, bunPort]) {
       const device = page.getByRole("region", { name: "Device", exact: true });
       await expect(device).toContainText("synthetic");
       await expect(device).toContainText("Synthetic nasne");
+      await expect(page.getByRole("combobox", { name: "Device" })).toBeHidden();
       await expect(device.locator("dd")).toContainText(["synthetic", "Synthetic nasne", "987", "1", "2", "3"]);
       const zero = page.getByRole("article", { name: "HDD 0", exact: true });
       await expect(zero).toContainText("0.00 GB");

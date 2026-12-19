@@ -78,7 +78,7 @@ async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
         replies.push(reply);
     }
     assert_eq!(replies[0]["result"]["serverInfo"]["name"], "nasne-mcp");
-    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 2);
+    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 3);
     let call = &replies[2]["result"];
     assert_eq!(call["isError"], true);
     assert!(

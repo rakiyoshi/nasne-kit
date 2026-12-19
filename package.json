@@ -17,7 +17,8 @@
     "test:web-server": "bun test --no-env-file tests/web-server.test.mjs",
     "test:web-ui": "bun test --no-env-file tests/web-ui.test.ts",
     "test:writes": "playwright test -c tests/rpc/reservation-write.config.ts",
-    "test:rpc": "playwright test -c tests/rpc/playwright.config.ts"
+    "test:rpc": "playwright test -c tests/rpc/playwright.config.ts",
+    "test:multi-device": "playwright test -c tests/rpc/multi-device.config.ts"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.76.0",

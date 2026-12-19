@@ -7,11 +7,17 @@ mod programs;
 pub(crate) mod reservations;
 
 /// One configured device. Cloned SDK clients share their request queue.
-pub(crate) struct DeviceApi {
+pub(crate) struct Configured {
     pub id: String,
     pub client: NasneClient,
     pub requests: Semaphore,
     pub writes: std::sync::Arc<reservations::WriteState>,
+}
+
+/// All configured devices, in configuration order. Each device has its own
+/// SDK request queue, read admission budget, and reservation write state.
+pub(crate) struct DeviceApi {
+    pub devices: Vec<Configured>,
 }
 
 pub(crate) fn valid_device_id(id: &str) -> bool {
@@ -22,16 +28,19 @@ pub(crate) fn valid_device_id(id: &str) -> bool {
 }
 
 impl DeviceApi {
-    fn resolve(&self, id: &str) -> Result<SemaphorePermit<'_>, ConnectError> {
+    fn resolve(&self, id: &str) -> Result<(&Configured, SemaphorePermit<'_>), ConnectError> {
         if !valid_device_id(id) {
             return Err(ConnectError::invalid_argument("invalid device_id"));
         }
-        if id != self.id {
-            return Err(ConnectError::not_found("device not found"));
-        }
-        self.requests.try_acquire().map_err(|_| {
+        let device = self
+            .devices
+            .iter()
+            .find(|device| device.id == id)
+            .ok_or_else(|| ConnectError::not_found("device not found"))?;
+        let permit = device.requests.try_acquire().map_err(|_| {
             ConnectError::resource_exhausted("too many device requests; try again later")
-        })
+        })?;
+        Ok((device, permit))
     }
 }
 
@@ -43,11 +52,15 @@ impl DeviceService for DeviceApi {
         _request: ServiceRequest<'_, ListDevicesRequest>,
     ) -> ServiceResult<ListDevicesResponse> {
         Response::ok(ListDevicesResponse {
-            devices: vec![Device {
-                id: self.id.clone(),
-                reservation_writes_enabled: self.writes.enabled,
-                ..Default::default()
-            }],
+            devices: self
+                .devices
+                .iter()
+                .map(|device| Device {
+                    id: device.id.clone(),
+                    reservation_writes_enabled: device.writes.enabled,
+                    ..Default::default()
+                })
+                .collect(),
             ..Default::default()
         })
     }
@@ -57,12 +70,12 @@ impl DeviceService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, GetDeviceStatusRequest>,
     ) -> ServiceResult<GetDeviceStatusResponse> {
-        let _permit = self.resolve(request.device_id)?;
-        let name = self.client.get_device_name().await.map_err(sdk_error)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
+        let name = device.client.get_device_name().await.map_err(sdk_error)?;
         check_name(&name)?;
-        let status = self.client.get_device_status().await.map_err(sdk_error)?;
+        let status = device.client.get_device_status().await.map_err(sdk_error)?;
         Response::ok(GetDeviceStatusResponse {
-            device_id: self.id.clone(),
+            device_id: device.id.clone(),
             name,
             tuning_status: status
                 .tuning_status
@@ -86,15 +99,15 @@ impl StorageService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, ListStorageRequest>,
     ) -> ServiceResult<ListStorageResponse> {
-        let _permit = self.resolve(request.device_id)?;
-        let disks = self.client.list_hdds().await.map_err(sdk_error)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
+        let disks = device.client.list_hdds().await.map_err(sdk_error)?;
         if disks.len() > 64 {
             return Err(ConnectError::resource_exhausted(
                 "device lists more than 64 disks",
             ));
         }
         Response::ok(ListStorageResponse {
-            device_id: self.id.clone(),
+            device_id: device.id.clone(),
             storage: disks
                 .into_iter()
                 .map(|disk| Storage {
@@ -114,16 +127,20 @@ impl StorageService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, GetStorageInfoRequest>,
     ) -> ServiceResult<GetStorageInfoResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         let id = request
             .storage_id
             .ok_or_else(|| ConnectError::invalid_argument("storage_id is required"))?;
-        let info = self.client.get_storage_info(id).await.map_err(sdk_error)?;
+        let info = device
+            .client
+            .get_storage_info(id)
+            .await
+            .map_err(sdk_error)?;
         if let Some(name) = &info.name {
             check_name(name)?;
         }
         Response::ok(GetStorageInfoResponse {
-            device_id: self.id.clone(),
+            device_id: device.id.clone(),
             storage: Some(StorageInfo {
                 id: info.id,
                 name: info.name,

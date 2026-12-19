@@ -27,8 +27,10 @@ services:
   nasne-api:
     build: .
     environment:
-      NASNE_DEVICE_ID: ${NASNE_DEVICE_ID:?Set NASNE_DEVICE_ID in .env or the shell}
-      NASNE_ORIGIN: ${NASNE_ORIGIN:?Set NASNE_ORIGIN in .env or the shell}
+      # Configure one device with NASNE_DEVICE_ID/NASNE_ORIGIN, or several with NASNE_DEVICES.
+      NASNE_DEVICES: ${NASNE_DEVICES:-}
+      NASNE_DEVICE_ID: ${NASNE_DEVICE_ID:-}
+      NASNE_ORIGIN: ${NASNE_ORIGIN:-}
       NASNE_MEDIA_ORIGIN: ${NASNE_MEDIA_ORIGIN:-}
       NASNE_SCHEDULE_ORIGIN: ${NASNE_SCHEDULE_ORIGIN:-}
       NASNE_API_TOKEN: ${NASNE_API_TOKEN:?Set NASNE_API_TOKEN in .env or the shell}

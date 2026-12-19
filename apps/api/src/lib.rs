@@ -34,33 +34,27 @@ impl ConnectivityService for Connectivity {
     }
 }
 
-/// Validated configuration; credentials and device origins are never printable.
-pub struct Config {
-    device_id: String,
+/// Maximum number of configured devices. Each device has its own request budget.
+pub const MAX_DEVICES: usize = 16;
+
+/// One validated device: a stable public ID and its private SDK origins.
+pub struct DeviceConfig {
+    id: String,
     client: NasneClient,
-    token: String,
-    write_token: Option<String>,
 }
 
-impl Config {
-    pub fn with_write_token(mut self, token: &str) -> Result<Self, &'static str> {
-        if !(32..=128).contains(&token.len())
-            || !token
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"-_.~+/=".contains(&c))
-            || bool::from(token.as_bytes().ct_eq(self.token.as_bytes()))
-        {
-            return Err("write token must be a distinct 32-128 character bearer token");
+impl DeviceConfig {
+    /// Construction validates configuration without contacting hardware.
+    pub fn new(id: &str, origin: &str) -> Result<Self, &'static str> {
+        if !device::valid_device_id(id) {
+            return Err(
+                "device ID must contain 1-64 ASCII letters, digits, underscores or hyphens",
+            );
         }
-        self.write_token = Some(token.into());
-        Ok(self)
-    }
-    pub fn with_schedule_origin(mut self, origin: &str) -> Result<Self, &'static str> {
-        self.client = self
-            .client
-            .with_schedule_origin(origin)
-            .map_err(|_| "invalid server schedule origin")?;
-        Ok(self)
+        Ok(Self {
+            id: id.into(),
+            client: NasneClient::new(origin).map_err(|_| "invalid device HTTP origin")?,
+        })
     }
 
     pub fn with_media_origin(mut self, origin: &str) -> Result<Self, &'static str> {
@@ -70,26 +64,119 @@ impl Config {
             .map_err(|_| "invalid server media origin")?;
         Ok(self)
     }
-    /// Construction validates configuration without contacting hardware.
-    pub fn new(device_id: &str, origin: &str, token: &str) -> Result<Self, &'static str> {
-        if !device::valid_device_id(device_id) {
-            return Err(
-                "device ID must contain 1-64 ASCII letters, digits, underscores or hyphens",
-            );
+
+    pub fn with_schedule_origin(mut self, origin: &str) -> Result<Self, &'static str> {
+        self.client = self
+            .client
+            .with_schedule_origin(origin)
+            .map_err(|_| "invalid server schedule origin")?;
+        Ok(self)
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeviceEntry {
+    id: String,
+    origin: String,
+    #[serde(default)]
+    media_origin: Option<String>,
+    #[serde(default)]
+    schedule_origin: Option<String>,
+}
+
+/// Parses a JSON array of `{"id", "origin", "media_origin"?, "schedule_origin"?}`
+/// objects. Errors are fixed messages that never echo the supplied values.
+pub fn devices_from_json(json: &str) -> Result<Vec<DeviceConfig>, &'static str> {
+    let entries: Vec<DeviceEntry> = serde_json::from_str(json).map_err(|_| {
+        "NASNE_DEVICES must be a JSON array of objects with id, origin and optional media_origin/schedule_origin strings"
+    })?;
+    entries
+        .into_iter()
+        .map(|entry| {
+            let mut device = DeviceConfig::new(&entry.id, &entry.origin)?;
+            if let Some(origin) = entry.media_origin.filter(|o| !o.is_empty()) {
+                device = device.with_media_origin(&origin)?;
+            }
+            if let Some(origin) = entry.schedule_origin.filter(|o| !o.is_empty()) {
+                device = device.with_schedule_origin(&origin)?;
+            }
+            Ok(device)
+        })
+        .collect()
+}
+
+/// Validated configuration; credentials and device origins are never printable.
+pub struct Config {
+    devices: Vec<DeviceConfig>,
+    token: String,
+    write_token: Option<String>,
+}
+
+fn valid_token(token: &str) -> bool {
+    (32..=128).contains(&token.len())
+        && token
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_.~+/=".contains(&c))
+}
+
+impl Config {
+    pub fn with_write_token(mut self, token: &str) -> Result<Self, &'static str> {
+        if !valid_token(token) || bool::from(token.as_bytes().ct_eq(self.token.as_bytes())) {
+            return Err("write token must be a distinct 32-128 character bearer token");
         }
-        if !(32..=128).contains(&token.len())
-            || !token
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"-_.~+/=".contains(&c))
-        {
+        self.write_token = Some(token.into());
+        Ok(self)
+    }
+
+    /// Overrides the schedule origin of the most recently added device.
+    pub fn with_schedule_origin(mut self, origin: &str) -> Result<Self, &'static str> {
+        let device = self.devices.pop().ok_or("no device is configured")?;
+        self.devices.push(device.with_schedule_origin(origin)?);
+        Ok(self)
+    }
+
+    /// Overrides the media origin of the most recently added device.
+    pub fn with_media_origin(mut self, origin: &str) -> Result<Self, &'static str> {
+        let device = self.devices.pop().ok_or("no device is configured")?;
+        self.devices.push(device.with_media_origin(origin)?);
+        Ok(self)
+    }
+
+    /// Single-device configuration. Construction never contacts hardware.
+    pub fn new(device_id: &str, origin: &str, token: &str) -> Result<Self, &'static str> {
+        Self::from_devices(vec![DeviceConfig::new(device_id, origin)?], token)
+    }
+
+    /// Configuration for 1-16 devices with unique IDs, listed in the given order.
+    pub fn from_devices(devices: Vec<DeviceConfig>, token: &str) -> Result<Self, &'static str> {
+        if !valid_token(token) {
             return Err("API token must contain 32-128 ASCII bearer-token characters");
         }
-        Ok(Self {
-            device_id: device_id.into(),
-            client: NasneClient::new(origin).map_err(|_| "invalid device HTTP origin")?,
+        let mut config = Self {
+            devices: Vec::new(),
             token: token.into(),
             write_token: None,
-        })
+        };
+        if devices.is_empty() {
+            return Err("at least one device must be configured");
+        }
+        for device in devices {
+            config = config.with_device(device)?;
+        }
+        Ok(config)
+    }
+
+    /// Adds another device. IDs must be unique; at most 16 devices are accepted.
+    pub fn with_device(mut self, device: DeviceConfig) -> Result<Self, &'static str> {
+        if self.devices.len() >= MAX_DEVICES {
+            return Err("at most 16 devices can be configured");
+        }
+        if self.devices.iter().any(|d| d.id == device.id) {
+            return Err("device IDs must be unique");
+        }
+        self.devices.push(device);
+        Ok(self)
     }
 }
 
@@ -153,16 +240,21 @@ impl Interceptor for Access {
     }
 }
 
-/// Device/Storage/Program RPCs plus the public, device-independent Echo probe.
+/// Device/Storage/Program/Reservation RPCs for every configured device, plus the public, device-independent Echo probe.
 /// The caller must limit access to the local host; remote deployment needs TLS.
 pub fn service(config: Config) -> ConnectRpcService {
+    let writes = config.write_token.is_some();
     let device = Arc::new(device::DeviceApi {
-        id: config.device_id,
-        client: config.client,
-        requests: Semaphore::new(4),
-        writes: Arc::new(device::reservations::WriteState::new(
-            config.write_token.is_some(),
-        )),
+        devices: config
+            .devices
+            .into_iter()
+            .map(|d| device::Configured {
+                id: d.id,
+                client: d.client,
+                requests: Semaphore::new(4),
+                writes: Arc::new(device::reservations::WriteState::new(writes)),
+            })
+            .collect(),
     });
     ConnectRpcService::new(
         Router::new()

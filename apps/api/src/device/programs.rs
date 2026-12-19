@@ -56,9 +56,9 @@ impl ProgramService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, ListChannelsRequest>,
     ) -> ServiceResult<ListChannelsResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         broadcast(request.broadcasting_type)?;
-        let channels = self
+        let channels = device
             .client
             .list_channels(request.broadcasting_type)
             .await
@@ -74,9 +74,9 @@ impl ProgramService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, ListRecordingsRequest>,
     ) -> ServiceResult<ListRecordingsResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         let size = page_size(request.offset, request.page_size)?;
-        let result = self
+        let result = device
             .client
             .list_recordings(request.offset, size)
             .await
@@ -94,9 +94,9 @@ impl ProgramService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, ListReservationsRequest>,
     ) -> ServiceResult<ListReservationsResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         let size = page_size(request.offset, request.page_size)?;
-        let result = self
+        let result = device
             .client
             .list_reservations(request.offset, size)
             .await
@@ -114,7 +114,7 @@ impl ProgramService for DeviceApi {
         _ctx: RequestContext,
         request: ServiceRequest<'_, GetProgramGuideRequest>,
     ) -> ServiceResult<GetProgramGuideResponse> {
-        let _permit = self.resolve(request.device_id)?;
+        let (device, _permit) = self.resolve(request.device_id)?;
         broadcast(request.broadcasting_type)?;
         let (Some(start), Some(end)) = (request.start_time, request.end_time) else {
             return Err(ConnectError::invalid_argument(
@@ -126,12 +126,12 @@ impl ProgramService for DeviceApi {
                 "guide interval must be at most 24 hours",
             ));
         }
-        let channels = self
+        let channels = device
             .client
             .list_channels(request.broadcasting_type)
             .await
             .map_err(sdk_error)?;
-        let mut programs = self
+        let mut programs = device
             .client
             .get_program_guide(&channels)
             .await

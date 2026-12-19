@@ -4,7 +4,7 @@ import { apiPort, devPort, previewPort, bunPort } from "./ports";
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
-  testIgnore: "reservation-write.spec.ts",
+  testIgnore: ["reservation-write.spec.ts", "multi-device.spec.ts"],
   workers: 1,
   use: { baseURL: `http://127.0.0.1:${devPort}`, browserName: "chromium" },
   webServer: [
