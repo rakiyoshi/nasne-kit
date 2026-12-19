@@ -35,6 +35,11 @@
       <div id="results" aria-busy="true">
         <section id="overview" aria-labelledby="overview-title">
           <div class="view-heading"><h1 id="overview-title" tabindex="-1" data-i18n="Overview">Overview</h1><p class="subtext" data-i18n="Recordings, reservations, and storage usage.">Recordings, reservations, and storage usage.</p></div>
+          <section id="reservation-warnings" class="reservation-warnings" aria-labelledby="warnings-heading" hidden>
+            <h2 id="warnings-heading" data-i18n="Reservation warnings">Reservation warnings</h2>
+            <p id="warnings-note" aria-live="polite"></p>
+            <div id="warning-reservations" class="recording-grid compact"></div>
+          </section>
           <div class="stats">
             <article class="stat"><p class="stat-label" data-i18n="Recorded programs">Recorded programs</p><p class="stat-value" id="recording-total" data-i18n="Unknown">Unknown</p><p class="stat-note" data-i18n="Current device list">Current device list</p></article>
             <article class="stat"><p class="stat-label" data-i18n="Reservations">Reservations</p><p class="stat-value" id="reservation-total" data-i18n="Unknown">Unknown</p><p class="stat-note" data-i18n="Current device list">Current device list</p></article>
@@ -55,7 +60,7 @@
         </section>
         <section id="reservations" aria-labelledby="reservations-title" hidden>
           <div class="view-heading"><h1 id="reservations-title" tabindex="-1" data-i18n="Reservations">Reservations</h1><p class="subtext" data-i18n="Browse the reservations reported by the device.">Browse the reservations reported by the device.</p></div>
-          <div class="reservation-list" id="reservation-list"></div><div class="pager"><span id="reservation-page"></span><div><button class="button" id="reservation-prev" type="button" data-i18n="Previous">Previous</button><button class="button" id="reservation-next" type="button" data-i18n="Next">Next</button></div></div><p class="note" id="reservation-note" data-i18n="Reservation creation and cancellation are not available. Conflict codes are shown without inferring their meaning.">Reservation creation and cancellation are not available. Conflict codes are shown without inferring their meaning.</p>
+          <div class="reservation-list" id="reservation-list"></div><div class="pager"><span id="reservation-page"></span><div><button class="button" id="reservation-prev" type="button" data-i18n="Previous">Previous</button><button class="button" id="reservation-next" type="button" data-i18n="Next">Next</button></div></div><p class="note" id="reservation-note" data-i18n="Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.">Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.</p>
         </section>
         <section id="devices" aria-labelledby="devices-title" hidden>
           <div class="view-heading"><h1 id="devices-title" tabindex="-1" data-i18n="Devices">Devices</h1><p class="subtext" data-i18n="Device status and exact storage capacities.">Device status and exact storage capacities.</p></div>

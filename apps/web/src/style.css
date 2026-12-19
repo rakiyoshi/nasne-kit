@@ -52,6 +52,10 @@ p { margin-top:0; }
 .panel { background:#fff; border:1px solid var(--line); border-radius:9px; padding:22px; }
 .badge { font-size:9px; padding:3px 7px; border-radius:4px; display:inline-flex; align-items:center; gap:5px; font-weight:550; white-space:nowrap; }
 .badge.neutral { background:#edf1f7; color:#526783; }
+.reservation-warnings { margin-bottom:26px; padding:20px; border:2px solid #b76a05; border-radius:9px; background:#fff8e8; overflow-wrap:anywhere; }
+.reservation-warnings h2 { color:#7a4300; }
+#warnings-note { margin:8px 0 14px; }
+.recording-card p.reservation-warning, .reservation-warning { color:#8a3900; font-weight:600; margin-top:6px; }
 .recording-grid { display:grid; gap:10px; }
 .recording-card { min-width:0; }
 .recording-button { display:grid; grid-template-columns:62px minmax(0,1fr) auto; align-items:center; gap:16px; text-align:left; width:100%; padding:18px; background:#fff; border:1px solid var(--line); border-radius:8px; }

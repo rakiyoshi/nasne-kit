@@ -22,7 +22,7 @@ test.describe("Japanese and English interface", () => {
     await expect(page.getByRole("combobox", { name: "放送種別", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "録画予約", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("すべての読み込みが完了しました。");
-    await expect(page.locator("#reservation-note")).toContainText("競合コードは");
+    await expect(page.locator("#reservation-note")).toContainText("警告にはデバイス");
     await page.getByRole("combobox", { name: "言語" }).selectOption("en");
     await expect(page.getByRole("status")).toHaveText("All reads completed.");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
