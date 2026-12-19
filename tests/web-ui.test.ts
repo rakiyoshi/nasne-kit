@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { today, guideWindow, guidePosition, guideNowPosition, capacityPercent, programText } from "../apps/web/src/format";
+import { today, guideWindow, guidePosition, guideNowPosition, capacityPercent, capacity, programText } from "../apps/web/src/format";
+
+test("storage capacities use decimal GB rounded to two places", () => {
+  expect(capacity(998_373_937_152n)).toBe("998.37 GB");
+  expect(capacity(0n)).toBe("0.00 GB");
+  expect(capacity(undefined)).toBe("Unknown");
+  expect(capacity(994_999_999n)).toBe("0.99 GB");
+  expect(capacity(995_000_000n)).toBe("1.00 GB");
+  expect(capacity(18_446_744_073_709_551_615n)).toBe("18,446,744,073.71 GB");
+});
 
 test("guide dates use JST, cross UTC midnight, and reject normalized invalid dates", () => {
   expect(today(new Date("2026-12-18T15:00:00Z"))).toBe("2026-12-19");

@@ -2,7 +2,7 @@ import { createNasneClient, type Program, type Channel } from "@nasne-kit/api-cl
 import { reservationControls } from "./reservations";
 import { readDevice } from "./device";
 import { element, empty, fields, showError } from "./dom";
-import { time, shortTime, today, guideWindow, guidePosition, guideNowPosition, capacityPercent, programText } from "./format";
+import { time, shortTime, today, guideWindow, guidePosition, guideNowPosition, capacityPercent, capacity, programText } from "./format";
 import "./style.css";
 
 const client = createNasneClient(location.origin);
@@ -224,8 +224,8 @@ async function load() {
         else {
           const sum = (field: "freeBytes" | "usedBytes" | "totalBytes") => result.infos.every(info => info[field] !== undefined) ? result.infos.reduce((total, info) => total + info[field]!, 0n) : undefined;
           const free = sum("freeBytes"), used = sum("usedBytes"), total = sum("totalBytes");
-          if (free !== undefined) byId("storage-free").textContent = `${number.format(free / 1_000_000_000n)} GB`;
-          summary.append(fields([["Used", used === undefined ? "Unknown" : `${number.format(used)} bytes`], ["Total", total === undefined ? "Unknown" : `${number.format(total)} bytes`]]));
+          byId("storage-free").textContent = capacity(free);
+          summary.append(fields([["Used", capacity(used)], ["Total", capacity(total)]]));
           const percent = capacityPercent(used, total);
           if (percent !== undefined) {
             const meter = element("div"); meter.className = "capacity-bar"; meter.setAttribute("role", "meter");
