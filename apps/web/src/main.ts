@@ -25,6 +25,13 @@ const number = new Intl.NumberFormat("en-US");
 const title = (program: Program) => programText(program.title ?? "").trim() || "Untitled program";
 const duration = (value: number | undefined) => value === undefined ? "Unknown duration" : `${value} seconds`;
 
+function reservationWarnings(program: Program) {
+  const warnings: string[] = [];
+  if (program.eventId === 65536) warnings.push("Target program not found");
+  if (program.conflictId !== undefined && program.conflictId > 0n) warnings.push(`Reservation conflict (code ${program.conflictId})`);
+  return warnings;
+}
+
 function showDetails(program: Program, label: string) {
   byId("detail-label").textContent = label;
   byId("detail-title").textContent = title(program);
@@ -38,6 +45,9 @@ function showDetails(program: Program, label: string) {
     ["Genre codes", program.genres.length ? program.genres.join(", ") : "Unknown"],
     ["Conflict code (raw)", program.conflictId?.toString() ?? "Unknown"],
   ]));
+  if (label === "Reservation") for (const warning of reservationWarnings(program)) {
+    const note = element("p", warning); note.className = "reservation-warning"; byId("detail-fields").append(note);
+  }
   reservation.offer(program, label);
   dialog.showModal();
 }
@@ -49,10 +59,14 @@ function programRow(program: Program, label: string) {
   button.type = "button";
   button.className = "recording-button";
   button.setAttribute("aria-label", `${label}: ${title(program)}`);
+  if (label === "Reservation") button.setAttribute("aria-description", reservationWarnings(program).join(". "));
   const channel = element("span", programText(program.channelName ?? "Unknown channel"));
   channel.className = "recording-channel";
   const text = element("div");
   text.append(element("h3", title(program)), element("p", `${time(program.startTime)} · ${duration(program.durationSeconds)}`));
+  if (label === "Reservation") for (const warning of reservationWarnings(program)) {
+    const note = element("p", warning); note.className = "reservation-warning"; text.append(note);
+  }
   const meta = element("div");
   meta.className = "recording-meta";
   const badge = element("span", label);
@@ -174,10 +188,14 @@ async function readSection<T>(container: HTMLElement, signal: AbortSignal, work:
 
 function clearView(active: View) {
   byId(active).querySelectorAll(":scope > .error, :scope > .empty").forEach(node => node.remove());
-  for (const id of active === "overview" ? ["recent-recordings", "upcoming-reservations", "storage-summary"]
+  for (const id of active === "overview" ? ["recent-recordings", "upcoming-reservations", "storage-summary", "warning-reservations", "warnings-note"]
     : active === "library" ? ["recordings"] : active === "reservations" ? ["reservation-list"]
     : active === "guide" ? ["guide-grid", "guide-notice", "guide-unknown"] : ["device", "storage"]) byId(id).replaceChildren();
   if (active === "overview") for (const id of ["recording-total", "reservation-total", "storage-free"]) byId(id).textContent = "Unknown";
+  if (active === "overview") {
+    byId("reservation-warnings").hidden = false;
+    byId("warnings-note").textContent = "Reservation warnings have not been checked yet.";
+  }
   if (active === "library") { recordings = []; byId("recording-page").textContent = ""; }
   if (active === "reservations") byId("reservation-page").textContent = "";
   if (active === "guide") { guidePrograms = []; guideChannels = []; }
@@ -254,11 +272,32 @@ async function load() {
     if (active === "overview" || active === "reservations") {
       const offset = active === "reservations" ? reservationOffsets.at(-1)! : 0;
       const container = byId(active === "reservations" ? "reservation-list" : "upcoming-reservations");
-      const result = await readSection(container, options.signal, () => client.program.listReservations({ deviceId, offset, pageSize: active === "overview" ? 4 : 32 }, options));
-      if (!result) complete = false;
+      const warningList = byId("warning-reservations");
+      const result = await readSection(active === "overview" ? warningList : container, options.signal, () => client.program.listReservations({ deviceId, offset, pageSize: active === "overview" ? 64 : 32 }, options));
+      if (!result) {
+        complete = false;
+        if (active === "overview") byId("warnings-note").textContent = "Reservation warnings could not be checked. Refresh to try again.";
+      }
       else {
-        renderPrograms(container, result.reservations, "Reservation", "No reservations reported.");
-        if (active === "overview") byId("reservation-total").textContent = number.format(result.totalCount);
+        renderPrograms(container, active === "overview" ? result.reservations.slice(0, 4) : result.reservations, "Reservation", "No reservations reported.");
+        if (active === "overview") {
+          byId("reservation-total").textContent = number.format(result.totalCount);
+          byId("warnings-note").textContent = "Checking reservations…";
+          const appendWarnings = (programs: Program[]) => warningList.append(...programs.filter(program => reservationWarnings(program).length).map(program => programRow(program, "Reservation")));
+          appendWarnings(result.reservations);
+          let next = result.nextOffset;
+          // shortcut: Check at most 16 pages per refresh; raise this if devices need larger reservation lists.
+          for (let pages = 1; next !== undefined && pages < 16; pages++) {
+            const page = await readSection(warningList, options.signal, () => client.program.listReservations({ deviceId, offset: next, pageSize: 64 }, options));
+            if (!page) break;
+            appendWarnings(page.reservations);
+            next = page.nextOffset;
+          }
+          const checked = next === undefined;
+          if (!checked) complete = false;
+          byId("warnings-note").textContent = checked ? `${warningList.childElementCount} reservations need attention.` : "Reservation check incomplete. Some warnings may be missing. Refresh to check again.";
+          byId("reservation-warnings").hidden = checked && !warningList.childElementCount;
+        }
         else { nextReservation = result.nextOffset; pager("reservation", result.reservations.length, result.totalCount, offset); }
       }
     }

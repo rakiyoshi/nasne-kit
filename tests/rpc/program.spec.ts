@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { reservationRequest, reservationResponse } from "../../packages/api-client/tests/reservation-fixture";
 import { devPort, previewPort, bunPort } from "./ports";
 
 for (const port of [devPort, previewPort, bunPort]) {
@@ -24,6 +25,94 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.getByRole("dialog")).toContainText("987");
       await expect(page.getByRole("dialog")).toContainText("9007199254740994");
       await expect(page.getByRole("button", { name: /Reserve|Cancel reservation/ })).toHaveCount(0);
+    });
+
+    test("shows missing programs and conflicts across reservation pages at the top of Overview", async ({ page }) => {
+      let healthy = false;
+      const offsets: number[] = [];
+      await page.route("**/nasne.v1.ProgramService/ListReservations", route => {
+        const request = reservationRequest(route.request().postDataBuffer()!);
+        offsets.push(request.offset);
+        const reservations = Array.from({ length: 66 }, (_, index) => ({
+          id: String(index), title: index === 65 ? "<img src=x> Missing program" : `Reservation ${index}`,
+          eventId: !healthy && (index === 0 || index === 65) ? 65536 : 123,
+          conflictId: healthy ? 0n : index === 0 ? 2n : index === 64 ? 1n : index === 1 ? -1n : undefined,
+        }));
+        return route.fulfill({ contentType: "application/proto", body: reservationResponse({
+          reservations: reservations.slice(request.offset, request.offset + request.pageSize), totalCount: 66,
+          nextOffset: request.offset + request.pageSize < 66 ? request.offset + request.pageSize : undefined,
+        }) });
+      });
+      await page.goto("/");
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      expect(offsets).toEqual([0, 64]);
+      const warnings = page.getByRole("region", { name: "Reservation warnings" });
+      await expect(warnings).toBeVisible();
+      await expect(warnings).toContainText("3 reservations need attention.");
+      await expect(warnings.locator("article")).toHaveCount(3);
+      await expect(warnings.getByText("Target program not found", { exact: true })).toHaveCount(2);
+      await expect(warnings).toContainText("Reservation conflict (code 2)");
+      await expect(warnings).toContainText("Reservation conflict (code 1)");
+      await expect(warnings).not.toContainText("code -1");
+      await expect(warnings.getByRole("button", { name: "Reservation: Reservation 0", exact: true })).toHaveAccessibleDescription("Target program not found. Reservation conflict (code 2)");
+      await expect(warnings.locator("img")).toHaveCount(0);
+      await expect(page.locator("#upcoming-reservations article")).toHaveCount(4);
+      expect((await warnings.boundingBox())!.y).toBeLessThan((await page.locator(".stats").boundingBox())!.y);
+      for (const width of [1440, 375, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      }
+      await warnings.getByRole("button", { name: "Reservation: <img src=x> Missing program", exact: true }).click();
+      await expect(page.getByRole("dialog")).toContainText("Target program not found");
+      await page.keyboard.press("Escape");
+      healthy = true;
+      await page.getByRole("button", { name: "Refresh" }).click();
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await expect(warnings).toBeHidden();
+      await expect(page.locator("#warning-reservations")).toBeEmpty();
+    });
+
+    test("keeps partial warnings on page failure and clears stale warnings on refresh", async ({ page }) => {
+      let mode = "partial";
+      await page.route("**/nasne.v1.ProgramService/ListReservations", route => {
+        const { offset } = reservationRequest(route.request().postDataBuffer()!);
+        if (mode === "failed" || offset > 0) return route.fulfill({ status: 503, contentType: "application/json", body: '{"code":"unavailable","message":"private-detail"}' });
+        return route.fulfill({ contentType: "application/proto", body: reservationResponse(mode === "empty" ? {} : {
+          reservations: [{ id: "1", title: "Missing reservation", eventId: 65536 }], totalCount: 2, nextOffset: 1,
+        }) });
+      });
+      await page.goto("/");
+      await expect(page.getByRole("status")).toContainText("Some reads failed");
+      const warnings = page.getByRole("region", { name: "Reservation warnings" });
+      await expect(warnings).toContainText("Target program not found");
+      await expect(warnings).toContainText("Reservation check incomplete");
+      await expect(warnings).not.toContainText("private-detail");
+      await expect(page.locator("#updated")).toBeEmpty();
+      mode = "failed";
+      await page.getByRole("button", { name: "Refresh" }).click();
+      await expect(page.getByRole("status")).toContainText("Some reads failed");
+      await expect(warnings).toContainText("Reservation warnings could not be checked.");
+      await expect(warnings).not.toContainText("Missing reservation");
+      mode = "empty";
+      await page.getByRole("button", { name: "Refresh" }).click();
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await expect(warnings).toBeHidden();
+    });
+
+    test("bounds Overview reservation checks and reports incomplete results", async ({ page }) => {
+      let reads = 0;
+      await page.route("**/nasne.v1.ProgramService/ListReservations", route => {
+        const { offset } = reservationRequest(route.request().postDataBuffer()!);
+        reads++;
+        return route.fulfill({ contentType: "application/proto", body: reservationResponse({
+          reservations: [{ id: String(offset), eventId: 123 }], totalCount: 1000, nextOffset: offset + 1,
+        }) });
+      });
+      await page.goto("/");
+      await expect(page.getByRole("status")).toContainText("Some reads failed");
+      expect(reads).toBe(16);
+      await expect(page.getByRole("region", { name: "Reservation warnings" })).toContainText("Reservation check incomplete");
+      await expect(page.locator("#updated")).toBeEmpty();
     });
 
     test("searches and filters the current recording page, preserves IDs and zero duration, and pages safely", async ({ page }) => {
