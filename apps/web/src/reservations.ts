@@ -62,7 +62,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
       deviceId = id; enabled = writable;
       node("access-tag").textContent = enabled ? "Write access" : "Read only";
       node("access-note").textContent = enabled ? "Manual refresh · Reservations enabled" : "Manual refresh · Read only";
-      node("reservation-note").textContent = enabled ? "Create from Program guide. Only future one-off reservations can be cancelled. Conflict codes are shown as reported." : "Reservation creation and cancellation are not available. Conflict codes are shown without inferring their meaning.";
+      node("reservation-note").textContent = enabled ? "Create from Program guide. Only future one-off reservations can be cancelled. Warnings use device-reported event and conflict codes." : "Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.";
       if (!enabled) action.hidden = true;
     },
     offer(program: Program, label: string) {

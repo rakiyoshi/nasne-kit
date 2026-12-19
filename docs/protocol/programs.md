@@ -23,6 +23,8 @@ IDs remain opaque strings. Optional fields stay absent; zero duration and zero r
 
 `NASNE_ORIGIN` supplies the status origin. Media reads default to its host on port 64220; optional `NASNE_MEDIA_ORIGIN` supports proxies and synthetic tests. Both use existing origin validation, no redirects/proxies/retries, one shared in-flight HTTP request, and a five-second request deadline including queueing and body reads.
 
+Web interprets reservation `eventId=65536` as "Target program not found" and positive `conflictId` as "Reservation conflict", retaining the code. These warnings follow [nasne-checker's 2016 device observations](https://abcang.hatenablog.com/entry/2016/09/02/000137), not a manufacturer contract. Missing, zero, or negative conflict values do not trigger this warning. Current hardware/firmware behavior and correspondence with official app warnings remain unverified; no conflict priority or recording outcome is inferred.
+
 ## Binary EPG read
 
 1. GET `/status/EPGVersionInfoGet?broadcastingType=N` on the status origin. The version table has a 12-byte header, a big-endian record count at offset 8, then service triples and flags. Basic/extended version blocks each add 68 bytes to the 8-byte record; CS adds a four-byte trailer. Unknown flags and truncated records fail.

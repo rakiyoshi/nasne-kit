@@ -35,6 +35,11 @@
       <div id="results" aria-busy="true">
         <section id="overview" aria-labelledby="overview-title">
           <div class="view-heading"><h1 id="overview-title" tabindex="-1">Overview</h1><p class="subtext">Recordings, reservations, and storage usage.</p></div>
+          <section id="reservation-warnings" class="reservation-warnings" aria-labelledby="warnings-heading" hidden>
+            <h2 id="warnings-heading">Reservation warnings</h2>
+            <p id="warnings-note" aria-live="polite"></p>
+            <div id="warning-reservations" class="recording-grid compact"></div>
+          </section>
           <div class="stats">
             <article class="stat"><p class="stat-label">Recorded programs</p><p class="stat-value" id="recording-total">Unknown</p><p class="stat-note">Current device list</p></article>
             <article class="stat"><p class="stat-label">Reservations</p><p class="stat-value" id="reservation-total">Unknown</p><p class="stat-note">Current device list</p></article>
@@ -55,7 +60,7 @@
         </section>
         <section id="reservations" aria-labelledby="reservations-title" hidden>
           <div class="view-heading"><h1 id="reservations-title" tabindex="-1">Reservations</h1><p class="subtext">Browse the reservations reported by the device.</p></div>
-          <div class="reservation-list" id="reservation-list"></div><div class="pager"><span id="reservation-page"></span><div><button class="button" id="reservation-prev" type="button">Previous</button><button class="button" id="reservation-next" type="button">Next</button></div></div><p class="note" id="reservation-note">Reservation creation and cancellation are not available. Conflict codes are shown without inferring their meaning.</p>
+          <div class="reservation-list" id="reservation-list"></div><div class="pager"><span id="reservation-page"></span><div><button class="button" id="reservation-prev" type="button">Previous</button><button class="button" id="reservation-next" type="button">Next</button></div></div><p class="note" id="reservation-note">Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.</p>
         </section>
         <section id="devices" aria-labelledby="devices-title" hidden>
           <div class="view-heading"><h1 id="devices-title" tabindex="-1">Devices</h1><p class="subtext">Device status and exact storage capacities.</p></div>
