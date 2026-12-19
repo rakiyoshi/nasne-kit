@@ -10,15 +10,13 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
-The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
-
 ## Where to start
 
 1. Read the [architecture and decisions](docs/architecture.md) for component responsibilities and dependency direction.
-2. Start with Phase 0 in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
+2. Track remaining work in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
 3. Record evidence and verification results in the [protocol investigation notes](docs/protocol/README.md) when implementing nasne communication.
 
-The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. For local browser verification, follow the setup below. The next integration work is the Phase 1 Exporter. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
+The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. For local browser verification, follow the setup below. The next integration work is the Exporter. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
 
 ## RPC development
 

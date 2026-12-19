@@ -4,7 +4,7 @@ Status: proposed first draft, 2026-12-17.
 
 ## Context
 
-MCP and Web need one application contract above the independent SDK. Phase 0 established unary Connect and gRPC interoperability. The SDK currently implements four read endpoints with synthetic mocks; device behavior and capacity units remain provisional. This change exposes only those reads, with one explicitly configured device and no database.
+MCP and Web need one application contract above the independent SDK. [ADR 0001](0001-rpc-connectivity.md) established unary Connect and gRPC interoperability. The SDK currently implements four read endpoints with synthetic mocks; device behavior and capacity units remain provisional. This change exposes only those reads, with one explicitly configured device and no database.
 
 ## Decision
 

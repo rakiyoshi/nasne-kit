@@ -28,7 +28,6 @@ nav a[aria-current="page"] { background:#d8e7ff; color:#163b75; }
 .topbar { height:77px; padding:0 40px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fafcff; }
 .breadcrumb { color:var(--muted); font-size:12px; display:flex; gap:12px; align-items:center; }
 .breadcrumb strong { color:var(--ink); font-weight:500; }
-.preview-tag { border:1px solid #cedbed; border-radius:5px; padding:4px 8px; color:#3c5d89; font-size:10px; letter-spacing:.8px; text-transform:uppercase; }
 main { max-width:1470px; padding:36px 40px 20px; margin:auto; }
 h1 { font-size:32px; letter-spacing:-1.2px; line-height:1.2; margin:0 0 8px; font-weight:600; }
 .subtext { color:var(--muted); font-size:12px; margin:0; }
@@ -122,7 +121,6 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
   .shell { margin-left:0; }
   .topbar { height:48px; padding:0 18px; }
   .breadcrumb { font-size:10px; gap:8px; }
-  .preview-tag { font-size:8px; }
   main { padding:25px 18px 12px; }
   h1 { font-size:27px; }
   .subtext { font-size:11px; }

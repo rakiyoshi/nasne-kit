@@ -1,10 +1,10 @@
 # ADR 0001: Use connectrpc for unary RPC
 
-Status: accepted for Phase 0 unary connectivity, 2026-12-16.
+Status: accepted for unary connectivity, 2026-12-16.
 
 ## Context
 
-The API must serve native Rust gRPC clients and browser Connect-ES clients from one Protobuf contract, without REST application endpoints or a mandatory translating gateway. The SDK remains independent of the RPC runtime. This phase needs no device or device-feature placeholders.
+The API must serve native Rust gRPC clients and browser Connect-ES clients from one Protobuf contract, without REST application endpoints or a mandatory translating gateway. The SDK remains independent of the RPC runtime. The connectivity check needs no device or device-feature placeholders.
 
 ## Decision
 
