@@ -22,10 +22,11 @@ jobs:
       fail-fast: false
       matrix:
         # Each image has .github/release-drafter/<image>.yml and an entry in
-        # the publish workflow. Add mcp here once its image exists.
+        # the publish workflow.
         image:
           - api
           - web
+          - mcp
     concurrency:
       group: release-drafter-${{ matrix.image }}
       cancel-in-progress: false

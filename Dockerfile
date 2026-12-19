@@ -2,6 +2,7 @@ FROM rust:1.100.1-bookworm AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY apps/api/ apps/api/
+COPY apps/mcp/ apps/mcp/
 COPY crates/ crates/
 RUN cargo build --locked --release -p nasne-api --bin nasne-api
 

@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. Playback, MCP, and Exporter remain unimplemented.
+**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. A read-only stdio MCP server exposes device status and storage tools through the API. Playback and Exporter remain unimplemented.
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
@@ -18,7 +18,7 @@ The first milestone is a read-only system that retrieves device status and HDD c
 2. Start with Phase 0 in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
 3. Record evidence and verification results in the [protocol investigation notes](docs/protocol/README.md) when implementing nasne communication.
 
-The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. For local browser verification, follow the setup below. The next integration work is Phase 1 MCP and Exporter consumers. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
+The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. For local browser verification, follow the setup below. The next integration work is the Phase 1 Exporter. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
 
 ## RPC development
 
@@ -139,7 +139,7 @@ Optional Bun-only settings are `NASNE_WEB_HOST` (default `127.0.0.1`), `NASNE_WE
 
 With the default origin, opening Web at `http://localhost:5173` redirects to `http://127.0.0.1:5173` before loading the dashboard. RPC requests still require the exact allowed origin; an existing page opened through another hostname can show `PermissionDenied` until it is reopened at the allowed URL. An explicit `NASNE_WEB_ORIGIN` disables this localhost redirect.
 
-Web, API, and the future MCP server are separate processes/containers. MCP will call the API directly, not through Web. MCP implementation and its image remain planned. See [ADR 0004](docs/adr/0004-standalone-web-server.md).
+Web, API, and MCP are separate processes/containers. MCP calls the API directly, not through Web. See [ADR 0004](docs/adr/0004-standalone-web-server.md) and [MCP server](#mcp-server).
 
 ### Reservation writes (opt-in)
 
@@ -169,7 +169,7 @@ mise exec -- bun run --no-env-file test:web-server
 mise exec -- bun run --no-env-file test:rpc
 ```
 
-CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, Bun server tests, Chromium RPC tests, and the separate Web/API image builds. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
+CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, Bun server tests, Chromium RPC tests, and the separate Web/API/MCP image builds. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
 
 ## Run Web and API in separate containers
 
@@ -189,7 +189,7 @@ docker compose logs -f nasne-web nasne-api
 docker compose down
 ```
 
-Open Web at [http://127.0.0.1:5173](http://127.0.0.1:5173). The `nasne-web` container runs Bun and reaches `http://nasne-api:8080` on the Compose network. It serves frontend assets and forwards allowed Connect calls. The API runs in its own container and serves only RPCs. MCP will be a third independent container in a later increment. Stop host Vite/Bun first to free port 5173.
+Open Web at [http://127.0.0.1:5173](http://127.0.0.1:5173). The `nasne-web` container runs Bun and reaches `http://nasne-api:8080` on the Compose network. It serves frontend assets and forwards allowed Connect calls. The API runs in its own container and serves only RPCs. MCP is a third independent container started on demand; see [MCP server](#mcp-server). Stop host Vite/Bun first to free port 5173.
 
 `docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container serves the five-screen application, with reservation writes disabled by default. The original [design prototype](docs/design-mock/README.md) remains a separate artifact; the live application uses API data.
 
@@ -221,7 +221,7 @@ The separate Web image uses `apps/web/Dockerfile` and pinned Bun, builds assets 
 
 ## Releases and published images
 
-Each container image is versioned and released on its own, with tags such as `api@v0.0.1` and `web@v0.0.1`.
+Each container image is versioned and released on its own, with tags such as `api@v0.0.1`, `web@v0.0.1`, and `mcp@v0.0.1`.
 
 1. Every push to `main` runs [Release Drafter](https://github.com/release-drafter/release-drafter) once per image. It keeps one draft release per image and lists only merged pull requests that change files built into that image; the paths are in `.github/release-drafter/<image>.yml`.
 2. Pull request labels choose the next version: `breaking` or `major` bumps the major version, `feature`, `enhancement`, or `minor` bumps the minor version, and anything else bumps the patch version. Add `skip-changelog` to leave a pull request out. Renovate labels its pull requests `dependencies`.
@@ -230,9 +230,61 @@ Each container image is versioned and released on its own, with tags such as `ap
 ```sh
 docker pull ghcr.io/rakiyoshi/nasne-kit/api:0.0.1
 docker pull ghcr.io/rakiyoshi/nasne-kit/web:0.0.1
+docker pull ghcr.io/rakiyoshi/nasne-kit/mcp:0.0.1
 ```
 
-A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `latest` tags; a prerelease publishes only its exact version. Images are built for `linux/amd64`. To add an image such as `mcp`, create `.github/release-drafter/mcp.yml`, add `mcp` to the matrix in `.github/workflows/release-drafter.yml`, and map it to its Dockerfile in `.github/workflows/publish-image.yml`.
+A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `latest` tags; a prerelease publishes only its exact version. Images are built for `linux/amd64`. To add another image, create `.github/release-drafter/<image>.yml`, add the image to the matrix in `.github/workflows/release-drafter.yml`, and map it to its Dockerfile in `.github/workflows/publish-image.yml`.
+
+## MCP server
+
+`nasne-mcp` is a read-only [MCP](https://modelcontextprotocol.io/) server for AI clients. It speaks stdio only and calls the API over gRPC with the read token; it never contacts the device directly and never receives the write token.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `get_device_status` | optional `device_id` | Device name and raw tuning status |
+| `get_storage_info` | optional `device_id`, optional `storage_id` | Name, capacities, and raw flags for every listed HDD, or one selected HDD |
+
+`device_id` may be omitted while the API has one configured device. Results are structured JSON; `null` means unknown, and 64-bit values are decimal strings. Any failed read fails the whole call with a fixed message such as `the device or the API is unavailable (unavailable)`. Both tools carry read-only, non-destructive, idempotent annotations; the API enforces read-only access. See [ADR 0007](docs/adr/0007-read-only-mcp.md).
+
+Configuration: `NASNE_API_TOKEN` (required, the API's read token) and `NASNE_API_ORIGIN` (default `http://127.0.0.1:8080`, `http://host[:port]` only). Standard output carries only JSON-RPC; logs go to stderr. Closing stdin stops the server.
+
+With the API running natively, build the binary and register it with your MCP client as a stdio command:
+
+```sh
+mise exec -- cargo build --locked --release -p nasne-mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "nasne": {
+      "command": "/path/to/nasne-kit/target/release/nasne-mcp",
+      "env": { "NASNE_API_TOKEN": "<the API read token>" }
+    }
+  }
+}
+```
+
+With Compose, the `nasne-mcp` service is in the `mcp` profile, so `docker compose up` does not start it. Build it once, keep `nasne-api` running, and let the MCP client start a container per session from the repository directory:
+
+```sh
+docker compose --profile mcp build nasne-mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "nasne": {
+      "command": "docker",
+      "args": ["compose", "--project-directory", "/path/to/nasne-kit", "run", "--rm", "-i", "-T", "nasne-mcp"]
+    }
+  }
+}
+```
+
+The container reads `NASNE_API_TOKEN` from `.env` and reaches `http://nasne-api:8080` on the Compose network. It opens no ports. Streamable HTTP and remote MCP access are not implemented.
+
+**Verification:** `cargo test -p nasne-mcp` runs a synthetic device, the API, and an MCP client in process, plus binary stdio checks. Separate API/MCP images were run together against `tests/rpc/mock-nasne.mjs`, including stopped-mock and stopped-API failures. Real-device behavior remains unverified.
 
 ## Device/Storage API
 
