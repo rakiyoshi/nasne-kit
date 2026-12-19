@@ -62,3 +62,9 @@ export function guideNowPosition(now: bigint, from: bigint, to: bigint) {
 export function capacityPercent(used: bigint | undefined, total: bigint | undefined) {
   return used === undefined || total === undefined || total === 0n ? undefined : Number(used * 100n / total);
 }
+
+export function capacity(input: bigint | undefined) {
+  if (input === undefined) return "Unknown";
+  const hundredths = (input + 5_000_000n) / 10_000_000n;
+  return `${(hundredths / 100n).toLocaleString("en-US")}.${(hundredths % 100n).toString().padStart(2, "0")} GB`;
+}

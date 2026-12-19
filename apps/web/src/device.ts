@@ -1,9 +1,8 @@
 import { createNasneClient, type StorageInfo } from "@nasne-kit/api-client";
 import { element, empty, fields, showError } from "./dom";
+import { capacity } from "./format";
 
-const number = new Intl.NumberFormat("en-US");
 const value = (input: bigint | number | undefined) => input === undefined ? "Unknown" : input.toString();
-const bytes = (input: bigint | undefined) => input === undefined ? "Unknown" : `${number.format(input)} bytes`;
 
 export async function readDevice(client: ReturnType<typeof createNasneClient>, deviceId: string, options: { signal: AbortSignal }) {
   const device = document.querySelector<HTMLElement>("#device")!;
@@ -46,7 +45,7 @@ export async function readDevice(client: ReturnType<typeof createNasneClient>, d
         options.signal.throwIfAborted();
         if (!info) throw new Error("Missing storage information");
         infos.push(info);
-        card.append(fields([["Name", info.name ?? "Unknown"], ["Total", bytes(info.totalBytes)], ["Used", bytes(info.usedBytes)], ["Free", bytes(info.freeBytes)]]));
+        card.append(fields([["Name", info.name ?? "Unknown"], ["Total", capacity(info.totalBytes)], ["Used", capacity(info.usedBytes)], ["Free", capacity(info.freeBytes)]]));
       } catch (error) {
         options.signal.throwIfAborted();
         showError(card, error);

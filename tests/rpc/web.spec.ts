@@ -13,7 +13,7 @@ for (const port of [devPort, previewPort, bunPort]) {
       });
     }
 
-    test("shows live status and exact capacities without browser credentials", async ({ page }) => {
+    test("shows live status and GB capacities without browser credentials", async ({ page }) => {
       const requests: string[] = [];
       page.on("request", (request) => {
         if (request.url().includes("/nasne.v1.")) {
@@ -28,9 +28,9 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(device).toContainText("Synthetic nasne");
       await expect(device.locator("dd")).toContainText(["synthetic", "Synthetic nasne", "987", "1", "2", "3"]);
       const zero = page.getByRole("article", { name: "HDD 0", exact: true });
-      await expect(zero).toContainText("0 bytes");
-      await expect(zero.locator("dd")).toContainText(["1", "1", "1", "Unknown", "Unknown", "0 bytes", "Unknown"]);
-      await expect(page.getByRole("article", { name: "HDD 7", exact: true })).toContainText("18,446,744,073,709,551,615 bytes");
+      await expect(zero).toContainText("0.00 GB");
+      await expect(zero.locator("dd")).toContainText(["1", "1", "1", "Unknown", "Unknown", "0.00 GB", "Unknown"]);
+      await expect(page.getByRole("article", { name: "HDD 7", exact: true })).toContainText("18,446,744,073.71 GB");
       await expect(page.locator("#updated")).toContainText("Last successful read:");
       expect(requests).toHaveLength(5);
       await page.getByRole("button", { name: "Refresh" }).click();
