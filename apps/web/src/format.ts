@@ -52,7 +52,11 @@ export function guidePosition(start: bigint | undefined, duration: number | unde
   if (end <= from || start >= to) return undefined;
   const clippedStart = start < from ? from : start;
   const clippedEnd = end > to ? to : end;
-  return { left: Number(clippedStart - from) / Number(to - from) * 100, width: Number(clippedEnd - clippedStart) / Number(to - from) * 100, start: clippedStart, end: clippedEnd };
+  return { top: Number(clippedStart - from) / Number(to - from) * 100, height: Number(clippedEnd - clippedStart) / Number(to - from) * 100, start: clippedStart, end: clippedEnd };
+}
+
+export function guideNowPosition(now: bigint, from: bigint, to: bigint) {
+  return now < from || now >= to ? undefined : Number(now - from) / Number(to - from) * 100;
 }
 
 export function capacityPercent(used: bigint | undefined, total: bigint | undefined) {
