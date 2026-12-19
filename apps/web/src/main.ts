@@ -1,10 +1,12 @@
 import { createNasneClient, type Program, type Channel } from "@nasne-kit/api-client";
+import { reservationControls } from "./reservations";
 import { readDevice } from "./device";
 import { element, empty, fields, showError } from "./dom";
 import { time, shortTime, today, guideWindow, guidePosition, capacityPercent, programText } from "./format";
 import "./style.css";
 
 const client = createNasneClient(location.origin);
+const reservation = reservationControls(client, () => { void load(); });
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const views = { overview: "Overview", library: "Recordings", guide: "Program guide", reservations: "Reservations", devices: "Devices" };
 type View = keyof typeof views;
@@ -36,6 +38,7 @@ function showDetails(program: Program, label: string) {
     ["Genre codes", program.genres.length ? program.genres.join(", ") : "Unknown"],
     ["Conflict code (raw)", program.conflictId?.toString() ?? "Unknown"],
   ]));
+  reservation.offer(program, label);
   dialog.showModal();
 }
 
@@ -153,6 +156,7 @@ async function load() {
   const options = { signal: controller.signal };
   const active = view;
   clearView(active);
+  reservation.configure("", false);
   refresh.disabled = true;
   byId("results").setAttribute("aria-busy", "true");
   byId("updated").textContent = "";
@@ -173,6 +177,7 @@ async function load() {
       return;
     }
     const deviceId = devices.devices[0].id;
+    reservation.configure(deviceId, devices.devices[0].reservationWritesEnabled);
     if (active === "devices" || active === "overview") {
       const result = await readDevice(client, deviceId, options);
       complete = result.complete;

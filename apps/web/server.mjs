@@ -1,9 +1,9 @@
 import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
-import { httpOrigin, readMethods, rpcStatus, webConfig } from "./web-config.ts";
+import { httpOrigin, readMethods, writeMethods, rpcStatus, webConfig } from "./web-config.ts";
 
 export async function startWebServer(env = process.env, directory = new URL("./dist/", import.meta.url)) {
-  const { origin, token } = webConfig(env);
+  const { origin, token, writeToken } = webConfig(env);
   const hostname = env.NASNE_WEB_HOST ?? "127.0.0.1";
   if (!isIP(hostname)) throw new Error("NASNE_WEB_HOST must be an IP address");
   const port = env.NASNE_WEB_PORT ?? "5173";
@@ -17,22 +17,24 @@ export async function startWebServer(env = process.env, directory = new URL("./d
   if (!files.has("/index.html")) throw new Error("Web assets are missing; run the Web build first");
 
   const server = Bun.serve({
-    hostname, port: Number(port), development: false, maxRequestBodySize: 16 * 1024, idleTimeout: 15,
+    hostname, port: Number(port), development: false, maxRequestBodySize: 16 * 1024, idleTimeout: 35,
     async fetch(request) {
       const url = new URL(request.url);
       if (url.pathname.startsWith("/nasne.v1.")) {
         const path = url.pathname + url.search;
         const denied = rpcStatus(request.method, path, request.headers, publicOrigin ?? `http://127.0.0.1:${server.port}`);
         if (denied) return new Response(null, { status: denied });
+        if (writeMethods.has(path) && writeToken === undefined) return new Response(null, { status: 403 });
         const headers = new Headers();
         for (const name of ["content-type", "connect-protocol-version", "connect-timeout-ms", "authorization"]) {
           if (request.headers.has(name)) headers.set(name, request.headers.get(name));
         }
+        if (writeMethods.has(path) && !headers.has("authorization")) headers.set("authorization", `Bearer ${writeToken}`);
         if (readMethods.has(path) && !headers.has("authorization")) headers.set("authorization", `Bearer ${token}`);
         try {
           const response = await fetch(origin + path, {
             method: "POST", headers, body: await request.arrayBuffer(), redirect: "error",
-            signal: AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]),
+            signal: AbortSignal.any([request.signal, AbortSignal.timeout(writeMethods.has(path) ? 32_000 : 12_000)]),
           });
           return new Response(response.body, {
             status: response.status,

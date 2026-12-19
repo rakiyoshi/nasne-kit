@@ -151,3 +151,22 @@ test("bounds upstream request time and returns a sanitized error", async () => {
   expect(response.status).toBe(502);
   expect(await response.json()).toEqual({ code: "unavailable", message: "API request failed." });
 }, 15_000);
+
+test("write forwarding is opt-in, requires Origin, and uses a separate credential", async () => {
+  const writePath = "/nasne.v1.ReservationService/CreateReservation";
+  expect((await call(writePath, { headers: { Origin: web.url.origin } })).status).toBe(403);
+  expect(requests).toHaveLength(0);
+  await web.stop(true);
+  const writeToken = "synthetic-write-token-0000000000000000";
+  web = await startWebServer({ ...env, NASNE_API_WRITE_TOKEN: writeToken }, pathToFileURL(join(directory, "dist/")));
+  expect((await call(writePath)).status).toBe(403);
+  expect((await call(writePath, { headers: { Origin: "https://untrusted.invalid" } })).status).toBe(403);
+  expect(requests).toHaveLength(0);
+  await call(writePath, { headers: { Origin: web.url.origin } });
+  expect(requests[0].headers.get("authorization")).toBe(`Bearer ${writeToken}`);
+  await call(writePath, { headers: { Origin: web.url.origin, Authorization: "Bearer explicit-writer" } });
+  expect(requests[1].headers.get("authorization")).toBe("Bearer explicit-writer");
+  await call();
+  expect(requests[2].headers.get("authorization")).toBe(`Bearer ${token}`);
+  await expect(startWebServer({ ...env, NASNE_API_WRITE_TOKEN: token }, pathToFileURL(join(directory, "dist/")))).rejects.toThrow("distinct");
+});

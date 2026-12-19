@@ -1,6 +1,6 @@
 # nasne API investigation notes
 
-This page tracks investigation. **No endpoints have been verified on a device.** The [status/storage contract](status-storage.md) records public implementation evidence, synthetic mock checks, and manual reviewer commands for the four SDK endpoints. The [program browsing contract](programs.md) adds public evidence and synthetic verification for channels, recordings, reservations, and binary EPG. Conflict lookup and write endpoints below remain candidates from the handoff document. Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
+This page tracks investigation. **No endpoints have been verified on a device.** The [status/storage contract](status-storage.md) records public implementation evidence, synthetic mock checks, and manual reviewer commands for the four SDK endpoints. The [program browsing contract](programs.md) adds public evidence and synthetic verification for channels, recordings, reservations, and binary EPG. The [reservation write contract](reservation-writes.md) records the selected SOAP flow; the JSON conflict/write endpoints below remain unimplemented candidates. Do not infer HTTP methods, query/body formats, responses, or error codes without evidence.
 
 ## Candidates
 

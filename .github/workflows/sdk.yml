@@ -49,3 +49,5 @@ jobs:
       - run: bun x playwright install --with-deps chromium
       - name: Test browser Connect RPC against the loopback API
         run: bun run test:rpc
+      - name: Test reservation writes with synthetic devices only
+        run: bun run test:writes

@@ -503,13 +503,26 @@ pub struct Device {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     pub id: ::buffa::alloc::string::String,
+    /// Requires a separately configured write credential; read-only by default.
+    ///
+    /// Field 2: `reservation_writes_enabled`
+    #[serde(
+        rename = "reservationWritesEnabled",
+        alias = "reservation_writes_enabled",
+        with = "::buffa::json_helpers::proto_bool",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_false"
+    )]
+    pub reservation_writes_enabled: bool,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for Device {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("Device").field("id", &self.id).finish()
+        f.debug_struct("Device")
+            .field("id", &self.id)
+            .field("reservation_writes_enabled", &self.reservation_writes_enabled)
+            .finish()
     }
 }
 impl Device {
@@ -542,6 +555,9 @@ impl ::buffa::Message for Device {
         if !self.id.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.id) as u64;
         }
+        if self.reservation_writes_enabled {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -554,6 +570,9 @@ impl ::buffa::Message for Device {
         use ::buffa::Enumeration as _;
         if !self.id.is_empty() {
             ::buffa::types::put_string_field(1u32, &self.id, buf);
+        }
+        if self.reservation_writes_enabled {
+            ::buffa::types::put_bool_field(2u32, self.reservation_writes_enabled, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -575,6 +594,13 @@ impl ::buffa::Message for Device {
                 )?;
                 ::buffa::types::merge_string(&mut self.id, buf)?;
             }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.reservation_writes_enabled = ::buffa::types::decode_bool(buf)?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -584,6 +610,7 @@ impl ::buffa::Message for Device {
     }
     fn clear(&mut self) {
         self.id.clear();
+        self.reservation_writes_enabled = false;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -3513,6 +3540,978 @@ pub const __GET_PROGRAM_GUIDE_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAny
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
+pub struct CreateReservationRequest {
+    /// Field 1: `device_id`
+    #[serde(
+        rename = "deviceId",
+        alias = "device_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub device_id: ::buffa::alloc::string::String,
+    /// Required random ID, reused for retries of the same operation and payload.
+    ///
+    /// Field 2: `operation_id`
+    #[serde(
+        rename = "operationId",
+        alias = "operation_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub operation_id: ::buffa::alloc::string::String,
+    /// Field 3: `broadcasting_type`
+    #[serde(
+        rename = "broadcastingType",
+        alias = "broadcasting_type",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub broadcasting_type: u32,
+    /// Field 4: `network_id`
+    #[serde(
+        rename = "networkId",
+        alias = "network_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub network_id: ::core::option::Option<u32>,
+    /// Field 5: `transport_stream_id`
+    #[serde(
+        rename = "transportStreamId",
+        alias = "transport_stream_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub transport_stream_id: ::core::option::Option<u32>,
+    /// Field 6: `service_id`
+    #[serde(
+        rename = "serviceId",
+        alias = "service_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub service_id: ::core::option::Option<u32>,
+    /// Field 7: `event_id`
+    #[serde(
+        rename = "eventId",
+        alias = "event_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub event_id: ::core::option::Option<u32>,
+    /// Field 8: `start_time`
+    #[serde(
+        rename = "startTime",
+        alias = "start_time",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub start_time: ::core::option::Option<i64>,
+    /// Field 9: `duration_seconds`
+    #[serde(
+        rename = "durationSeconds",
+        alias = "duration_seconds",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub duration_seconds: ::core::option::Option<u32>,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for CreateReservationRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CreateReservationRequest")
+            .field("device_id", &self.device_id)
+            .field("operation_id", &self.operation_id)
+            .field("broadcasting_type", &self.broadcasting_type)
+            .field("network_id", &self.network_id)
+            .field("transport_stream_id", &self.transport_stream_id)
+            .field("service_id", &self.service_id)
+            .field("event_id", &self.event_id)
+            .field("start_time", &self.start_time)
+            .field("duration_seconds", &self.duration_seconds)
+            .finish()
+    }
+}
+impl CreateReservationRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CreateReservationRequest";
+}
+impl CreateReservationRequest {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::network_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_network_id(mut self, value: u32) -> Self {
+        self.network_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::transport_stream_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_transport_stream_id(mut self, value: u32) -> Self {
+        self.transport_stream_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::service_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_service_id(mut self, value: u32) -> Self {
+        self.service_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::event_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_event_id(mut self, value: u32) -> Self {
+        self.event_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::start_time`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_start_time(mut self, value: i64) -> Self {
+        self.start_time = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::duration_seconds`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_duration_seconds(mut self, value: u32) -> Self {
+        self.duration_seconds = Some(value);
+        self
+    }
+}
+::buffa::impl_default_instance!(CreateReservationRequest);
+impl ::buffa::MessageName for CreateReservationRequest {
+    const PACKAGE: &'static str = "nasne.v1";
+    const NAME: &'static str = "CreateReservationRequest";
+    const FULL_NAME: &'static str = "nasne.v1.CreateReservationRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CreateReservationRequest";
+}
+impl ::buffa::Message for CreateReservationRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.device_id.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.device_id) as u64;
+        }
+        if !self.operation_id.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.operation_id) as u64;
+        }
+        if self.broadcasting_type != 0u32 {
+            size
+                += 1u64
+                    + ::buffa::types::uint32_encoded_len(self.broadcasting_type) as u64;
+        }
+        if let Some(v) = self.network_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.transport_stream_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.service_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.event_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.start_time {
+            size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.duration_seconds {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.device_id.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.device_id, buf);
+        }
+        if !self.operation_id.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.operation_id, buf);
+        }
+        if self.broadcasting_type != 0u32 {
+            ::buffa::types::put_uint32_field(3u32, self.broadcasting_type, buf);
+        }
+        if let Some(v) = self.network_id {
+            ::buffa::types::put_uint32_field(4u32, v, buf);
+        }
+        if let Some(v) = self.transport_stream_id {
+            ::buffa::types::put_uint32_field(5u32, v, buf);
+        }
+        if let Some(v) = self.service_id {
+            ::buffa::types::put_uint32_field(6u32, v, buf);
+        }
+        if let Some(v) = self.event_id {
+            ::buffa::types::put_uint32_field(7u32, v, buf);
+        }
+        if let Some(v) = self.start_time {
+            ::buffa::types::put_int64_field(8u32, v, buf);
+        }
+        if let Some(v) = self.duration_seconds {
+            ::buffa::types::put_uint32_field(9u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.device_id, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.operation_id, buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.broadcasting_type = ::buffa::types::decode_uint32(buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.network_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.transport_stream_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.service_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.event_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.start_time = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.duration_seconds = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.device_id.clear();
+        self.operation_id.clear();
+        self.broadcasting_type = 0u32;
+        self.network_id = ::core::option::Option::None;
+        self.transport_stream_id = ::core::option::Option::None;
+        self.service_id = ::core::option::Option::None;
+        self.event_id = ::core::option::Option::None;
+        self.start_time = ::core::option::Option::None;
+        self.duration_seconds = ::core::option::Option::None;
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for CreateReservationRequest {
+    const PROTO_FQN: &'static str = "nasne.v1.CreateReservationRequest";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CreateReservationRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CREATE_RESERVATION_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/nasne.v1.CreateReservationRequest",
+    to_json: ::buffa::type_registry::any_to_json::<CreateReservationRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<CreateReservationRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CreateReservationResponse {
+    /// Returned only after a read-back confirms the new one-off DR/HDD entry.
+    ///
+    /// Field 1: `reservation_id`
+    #[serde(
+        rename = "reservationId",
+        alias = "reservation_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub reservation_id: ::buffa::alloc::string::String,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for CreateReservationResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CreateReservationResponse")
+            .field("reservation_id", &self.reservation_id)
+            .finish()
+    }
+}
+impl CreateReservationResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CreateReservationResponse";
+}
+::buffa::impl_default_instance!(CreateReservationResponse);
+impl ::buffa::MessageName for CreateReservationResponse {
+    const PACKAGE: &'static str = "nasne.v1";
+    const NAME: &'static str = "CreateReservationResponse";
+    const FULL_NAME: &'static str = "nasne.v1.CreateReservationResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CreateReservationResponse";
+}
+impl ::buffa::Message for CreateReservationResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.reservation_id.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.reservation_id) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.reservation_id.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.reservation_id, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.reservation_id, buf)?;
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.reservation_id.clear();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for CreateReservationResponse {
+    const PROTO_FQN: &'static str = "nasne.v1.CreateReservationResponse";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CreateReservationResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CREATE_RESERVATION_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/nasne.v1.CreateReservationResponse",
+    to_json: ::buffa::type_registry::any_to_json::<CreateReservationResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<CreateReservationResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CancelReservationRequest {
+    /// Field 1: `device_id`
+    #[serde(
+        rename = "deviceId",
+        alias = "device_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub device_id: ::buffa::alloc::string::String,
+    /// Field 2: `operation_id`
+    #[serde(
+        rename = "operationId",
+        alias = "operation_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub operation_id: ::buffa::alloc::string::String,
+    /// Field 3: `reservation_id`
+    #[serde(
+        rename = "reservationId",
+        alias = "reservation_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub reservation_id: ::buffa::alloc::string::String,
+    /// Compare the selected row with current device state before cancelling.
+    ///
+    /// Field 4: `expected_start_time`
+    #[serde(
+        rename = "expectedStartTime",
+        alias = "expected_start_time",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub expected_start_time: ::core::option::Option<i64>,
+    /// Field 5: `expected_service_id`
+    #[serde(
+        rename = "expectedServiceId",
+        alias = "expected_service_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub expected_service_id: ::core::option::Option<u32>,
+    /// Field 6: `expected_event_id`
+    #[serde(
+        rename = "expectedEventId",
+        alias = "expected_event_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub expected_event_id: ::core::option::Option<u32>,
+    /// Field 7: `expected_broadcasting_type`
+    #[serde(
+        rename = "expectedBroadcastingType",
+        alias = "expected_broadcasting_type",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub expected_broadcasting_type: ::core::option::Option<u32>,
+    /// Field 8: `expected_duration_seconds`
+    #[serde(
+        rename = "expectedDurationSeconds",
+        alias = "expected_duration_seconds",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub expected_duration_seconds: ::core::option::Option<u32>,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for CancelReservationRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CancelReservationRequest")
+            .field("device_id", &self.device_id)
+            .field("operation_id", &self.operation_id)
+            .field("reservation_id", &self.reservation_id)
+            .field("expected_start_time", &self.expected_start_time)
+            .field("expected_service_id", &self.expected_service_id)
+            .field("expected_event_id", &self.expected_event_id)
+            .field("expected_broadcasting_type", &self.expected_broadcasting_type)
+            .field("expected_duration_seconds", &self.expected_duration_seconds)
+            .finish()
+    }
+}
+impl CancelReservationRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CancelReservationRequest";
+}
+impl CancelReservationRequest {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::expected_start_time`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_expected_start_time(mut self, value: i64) -> Self {
+        self.expected_start_time = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::expected_service_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_expected_service_id(mut self, value: u32) -> Self {
+        self.expected_service_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::expected_event_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_expected_event_id(mut self, value: u32) -> Self {
+        self.expected_event_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::expected_broadcasting_type`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_expected_broadcasting_type(mut self, value: u32) -> Self {
+        self.expected_broadcasting_type = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::expected_duration_seconds`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_expected_duration_seconds(mut self, value: u32) -> Self {
+        self.expected_duration_seconds = Some(value);
+        self
+    }
+}
+::buffa::impl_default_instance!(CancelReservationRequest);
+impl ::buffa::MessageName for CancelReservationRequest {
+    const PACKAGE: &'static str = "nasne.v1";
+    const NAME: &'static str = "CancelReservationRequest";
+    const FULL_NAME: &'static str = "nasne.v1.CancelReservationRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CancelReservationRequest";
+}
+impl ::buffa::Message for CancelReservationRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.device_id.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.device_id) as u64;
+        }
+        if !self.operation_id.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.operation_id) as u64;
+        }
+        if !self.reservation_id.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.reservation_id) as u64;
+        }
+        if let Some(v) = self.expected_start_time {
+            size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.expected_service_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.expected_event_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.expected_broadcasting_type {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.expected_duration_seconds {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.device_id.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.device_id, buf);
+        }
+        if !self.operation_id.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.operation_id, buf);
+        }
+        if !self.reservation_id.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.reservation_id, buf);
+        }
+        if let Some(v) = self.expected_start_time {
+            ::buffa::types::put_int64_field(4u32, v, buf);
+        }
+        if let Some(v) = self.expected_service_id {
+            ::buffa::types::put_uint32_field(5u32, v, buf);
+        }
+        if let Some(v) = self.expected_event_id {
+            ::buffa::types::put_uint32_field(6u32, v, buf);
+        }
+        if let Some(v) = self.expected_broadcasting_type {
+            ::buffa::types::put_uint32_field(7u32, v, buf);
+        }
+        if let Some(v) = self.expected_duration_seconds {
+            ::buffa::types::put_uint32_field(8u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.device_id, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.operation_id, buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.reservation_id, buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.expected_start_time = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.expected_service_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.expected_event_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.expected_broadcasting_type = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.expected_duration_seconds = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.device_id.clear();
+        self.operation_id.clear();
+        self.reservation_id.clear();
+        self.expected_start_time = ::core::option::Option::None;
+        self.expected_service_id = ::core::option::Option::None;
+        self.expected_event_id = ::core::option::Option::None;
+        self.expected_broadcasting_type = ::core::option::Option::None;
+        self.expected_duration_seconds = ::core::option::Option::None;
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for CancelReservationRequest {
+    const PROTO_FQN: &'static str = "nasne.v1.CancelReservationRequest";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CancelReservationRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CANCEL_RESERVATION_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/nasne.v1.CancelReservationRequest",
+    to_json: ::buffa::type_registry::any_to_json::<CancelReservationRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<CancelReservationRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CancelReservationResponse {
+    /// Returned only after a read-back confirms the selected entry is absent.
+    ///
+    /// Field 1: `reservation_id`
+    #[serde(
+        rename = "reservationId",
+        alias = "reservation_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub reservation_id: ::buffa::alloc::string::String,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for CancelReservationResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CancelReservationResponse")
+            .field("reservation_id", &self.reservation_id)
+            .finish()
+    }
+}
+impl CancelReservationResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CancelReservationResponse";
+}
+::buffa::impl_default_instance!(CancelReservationResponse);
+impl ::buffa::MessageName for CancelReservationResponse {
+    const PACKAGE: &'static str = "nasne.v1";
+    const NAME: &'static str = "CancelReservationResponse";
+    const FULL_NAME: &'static str = "nasne.v1.CancelReservationResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CancelReservationResponse";
+}
+impl ::buffa::Message for CancelReservationResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.reservation_id.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.reservation_id) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.reservation_id.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.reservation_id, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.reservation_id, buf)?;
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.reservation_id.clear();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for CancelReservationResponse {
+    const PROTO_FQN: &'static str = "nasne.v1.CancelReservationResponse";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CancelReservationResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CANCEL_RESERVATION_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/nasne.v1.CancelReservationResponse",
+    to_json: ::buffa::type_registry::any_to_json::<CancelReservationResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<CancelReservationResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
 pub struct ListStorageRequest {
     /// Field 1: `device_id`
     #[serde(
@@ -5700,6 +6699,10 @@ pub mod __buffa {
             ///
             /// Field 1: `id`
             pub id: &'a str,
+            /// Requires a separately configured write credential; read-only by default.
+            ///
+            /// Field 2: `reservation_writes_enabled`
+            pub reservation_writes_enabled: bool,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for DeviceView<'a> {
@@ -5745,6 +6748,15 @@ pub mod __buffa {
                         )?;
                         view.id = ::buffa::types::borrow_str(&mut cur)?;
                     }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.reservation_writes_enabled = ::buffa::types::decode_bool(
+                            &mut cur,
+                        )?;
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -5769,6 +6781,7 @@ pub mod __buffa {
                 let _ = __buffa_src;
                 ::core::result::Result::Ok(super::super::Device {
                     id: self.id.to_string(),
+                    reservation_writes_enabled: self.reservation_writes_enabled,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -5786,6 +6799,9 @@ pub mod __buffa {
                 if !self.id.is_empty() {
                     size += 1u64 + ::buffa::types::string_encoded_len(&self.id) as u64;
                 }
+                if self.reservation_writes_enabled {
+                    size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -5799,6 +6815,13 @@ pub mod __buffa {
                 use ::buffa::Enumeration as _;
                 if !self.id.is_empty() {
                     ::buffa::types::put_string_field(1u32, &self.id, buf);
+                }
+                if self.reservation_writes_enabled {
+                    ::buffa::types::put_bool_field(
+                        2u32,
+                        self.reservation_writes_enabled,
+                        buf,
+                    );
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -5823,6 +6846,13 @@ pub mod __buffa {
                 let mut __map = __s.serialize_map(::core::option::Option::None)?;
                 if !::buffa::json_helpers::skip_if::is_empty_str(self.id) {
                     __map.serialize_entry("id", self.id)?;
+                }
+                if self.reservation_writes_enabled {
+                    __map
+                        .serialize_entry(
+                            "reservationWritesEnabled",
+                            &self.reservation_writes_enabled,
+                        )?;
                 }
                 __map.end()
             }
@@ -5923,6 +6953,13 @@ pub mod __buffa {
             #[must_use]
             pub fn id(&self) -> &'_ str {
                 self.0.reborrow().id
+            }
+            /// Requires a separately configured write credential; read-only by default.
+            ///
+            /// Field 2: `reservation_writes_enabled`
+            #[must_use]
+            pub fn reservation_writes_enabled(&self) -> bool {
+                self.0.reborrow().reservation_writes_enabled
             }
         }
         impl ::core::convert::From<::buffa::OwnedView<DeviceView<'static>>>
@@ -10851,6 +11888,1569 @@ pub mod __buffa {
             }
         }
         #[derive(Clone, Debug, Default)]
+        pub struct CreateReservationRequestView<'a> {
+            /// Field 1: `device_id`
+            pub device_id: &'a str,
+            /// Required random ID, reused for retries of the same operation and payload.
+            ///
+            /// Field 2: `operation_id`
+            pub operation_id: &'a str,
+            /// Field 3: `broadcasting_type`
+            pub broadcasting_type: u32,
+            /// Field 4: `network_id`
+            pub network_id: ::core::option::Option<u32>,
+            /// Field 5: `transport_stream_id`
+            pub transport_stream_id: ::core::option::Option<u32>,
+            /// Field 6: `service_id`
+            pub service_id: ::core::option::Option<u32>,
+            /// Field 7: `event_id`
+            pub event_id: ::core::option::Option<u32>,
+            /// Field 8: `start_time`
+            pub start_time: ::core::option::Option<i64>,
+            /// Field 9: `duration_seconds`
+            pub duration_seconds: ::core::option::Option<u32>,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CreateReservationRequestView<'a> {
+            type Owned = super::super::CreateReservationRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.device_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.operation_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.broadcasting_type = ::buffa::types::decode_uint32(
+                            &mut cur,
+                        )?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.network_id = Some(::buffa::types::decode_uint32(&mut cur)?);
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.transport_stream_id = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    6u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.service_id = Some(::buffa::types::decode_uint32(&mut cur)?);
+                    }
+                    7u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.event_id = Some(::buffa::types::decode_uint32(&mut cur)?);
+                    }
+                    8u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.start_time = Some(::buffa::types::decode_int64(&mut cur)?);
+                    }
+                    9u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.duration_seconds = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CreateReservationRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CreateReservationRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CreateReservationRequest {
+                    device_id: self.device_id.to_string(),
+                    operation_id: self.operation_id.to_string(),
+                    broadcasting_type: self.broadcasting_type,
+                    network_id: self.network_id,
+                    transport_stream_id: self.transport_stream_id,
+                    service_id: self.service_id,
+                    event_id: self.event_id,
+                    start_time: self.start_time,
+                    duration_seconds: self.duration_seconds,
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CreateReservationRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.device_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.device_id) as u64;
+                }
+                if !self.operation_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.operation_id)
+                                as u64;
+                }
+                if self.broadcasting_type != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.broadcasting_type)
+                                as u64;
+                }
+                if let Some(v) = self.network_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.transport_stream_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.service_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.event_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.start_time {
+                    size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.duration_seconds {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.device_id.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.device_id, buf);
+                }
+                if !self.operation_id.is_empty() {
+                    ::buffa::types::put_string_field(2u32, &self.operation_id, buf);
+                }
+                if self.broadcasting_type != 0u32 {
+                    ::buffa::types::put_uint32_field(3u32, self.broadcasting_type, buf);
+                }
+                if let Some(v) = self.network_id {
+                    ::buffa::types::put_uint32_field(4u32, v, buf);
+                }
+                if let Some(v) = self.transport_stream_id {
+                    ::buffa::types::put_uint32_field(5u32, v, buf);
+                }
+                if let Some(v) = self.service_id {
+                    ::buffa::types::put_uint32_field(6u32, v, buf);
+                }
+                if let Some(v) = self.event_id {
+                    ::buffa::types::put_uint32_field(7u32, v, buf);
+                }
+                if let Some(v) = self.start_time {
+                    ::buffa::types::put_int64_field(8u32, v, buf);
+                }
+                if let Some(v) = self.duration_seconds {
+                    ::buffa::types::put_uint32_field(9u32, v, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CreateReservationRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.device_id) {
+                    __map.serialize_entry("deviceId", self.device_id)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.operation_id) {
+                    __map.serialize_entry("operationId", self.operation_id)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(
+                    &self.broadcasting_type,
+                ) {
+                    __map
+                        .serialize_entry(
+                            "broadcastingType",
+                            &::buffa::json_helpers::ProtoJson(&self.broadcasting_type),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.network_id {
+                    __map
+                        .serialize_entry(
+                            "networkId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.transport_stream_id {
+                    __map
+                        .serialize_entry(
+                            "transportStreamId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.service_id {
+                    __map
+                        .serialize_entry(
+                            "serviceId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.event_id {
+                    __map
+                        .serialize_entry(
+                            "eventId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.start_time {
+                    __map
+                        .serialize_entry(
+                            "startTime",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.duration_seconds {
+                    __map
+                        .serialize_entry(
+                            "durationSeconds",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CreateReservationRequestView<'a> {
+            const PACKAGE: &'static str = "nasne.v1";
+            const NAME: &'static str = "CreateReservationRequest";
+            const FULL_NAME: &'static str = "nasne.v1.CreateReservationRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CreateReservationRequest";
+        }
+        ::buffa::impl_default_view_instance!(CreateReservationRequestView);
+        ::buffa::impl_view_reborrow!(CreateReservationRequestView);
+        /** Self-contained, `'static` owned view of a `CreateReservationRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CreateReservationRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CreateReservationRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CreateReservationRequestOwnedView(
+            ::buffa::OwnedView<CreateReservationRequestView<'static>>,
+        );
+        impl CreateReservationRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateReservationRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateReservationRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CreateReservationRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateReservationRequestOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CreateReservationRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CreateReservationRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CreateReservationRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `device_id`
+            #[must_use]
+            pub fn device_id(&self) -> &'_ str {
+                self.0.reborrow().device_id
+            }
+            /// Required random ID, reused for retries of the same operation and payload.
+            ///
+            /// Field 2: `operation_id`
+            #[must_use]
+            pub fn operation_id(&self) -> &'_ str {
+                self.0.reborrow().operation_id
+            }
+            /// Field 3: `broadcasting_type`
+            #[must_use]
+            pub fn broadcasting_type(&self) -> u32 {
+                self.0.reborrow().broadcasting_type
+            }
+            /// Field 4: `network_id`
+            #[must_use]
+            pub fn network_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().network_id
+            }
+            /// Field 5: `transport_stream_id`
+            #[must_use]
+            pub fn transport_stream_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().transport_stream_id
+            }
+            /// Field 6: `service_id`
+            #[must_use]
+            pub fn service_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().service_id
+            }
+            /// Field 7: `event_id`
+            #[must_use]
+            pub fn event_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().event_id
+            }
+            /// Field 8: `start_time`
+            #[must_use]
+            pub fn start_time(&self) -> ::core::option::Option<i64> {
+                self.0.reborrow().start_time
+            }
+            /// Field 9: `duration_seconds`
+            #[must_use]
+            pub fn duration_seconds(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().duration_seconds
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CreateReservationRequestView<'static>>,
+        > for CreateReservationRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CreateReservationRequestView<'static>>,
+            ) -> Self {
+                CreateReservationRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CreateReservationRequestOwnedView>
+        for ::buffa::OwnedView<CreateReservationRequestView<'static>> {
+            fn from(wrapper: CreateReservationRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CreateReservationRequestView<'static>>,
+        > for CreateReservationRequestOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CreateReservationRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CreateReservationRequest {
+            type View<'a> = CreateReservationRequestView<'a>;
+            type ViewHandle = CreateReservationRequestOwnedView;
+        }
+        impl ::serde::Serialize for CreateReservationRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct CreateReservationResponseView<'a> {
+            /// Returned only after a read-back confirms the new one-off DR/HDD entry.
+            ///
+            /// Field 1: `reservation_id`
+            pub reservation_id: &'a str,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CreateReservationResponseView<'a> {
+            type Owned = super::super::CreateReservationResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.reservation_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CreateReservationResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CreateReservationResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CreateReservationResponse {
+                    reservation_id: self.reservation_id.to_string(),
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CreateReservationResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.reservation_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.reservation_id)
+                                as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.reservation_id.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.reservation_id, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CreateReservationResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.reservation_id) {
+                    __map.serialize_entry("reservationId", self.reservation_id)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CreateReservationResponseView<'a> {
+            const PACKAGE: &'static str = "nasne.v1";
+            const NAME: &'static str = "CreateReservationResponse";
+            const FULL_NAME: &'static str = "nasne.v1.CreateReservationResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CreateReservationResponse";
+        }
+        ::buffa::impl_default_view_instance!(CreateReservationResponseView);
+        ::buffa::impl_view_reborrow!(CreateReservationResponseView);
+        /** Self-contained, `'static` owned view of a `CreateReservationResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CreateReservationResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CreateReservationResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CreateReservationResponseOwnedView(
+            ::buffa::OwnedView<CreateReservationResponseView<'static>>,
+        );
+        impl CreateReservationResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateReservationResponseOwnedView(
+                        ::buffa::OwnedView::decode(bytes)?,
+                    ),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateReservationResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CreateReservationResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateReservationResponseOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CreateReservationResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CreateReservationResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CreateReservationResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Returned only after a read-back confirms the new one-off DR/HDD entry.
+            ///
+            /// Field 1: `reservation_id`
+            #[must_use]
+            pub fn reservation_id(&self) -> &'_ str {
+                self.0.reborrow().reservation_id
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CreateReservationResponseView<'static>>,
+        > for CreateReservationResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CreateReservationResponseView<'static>>,
+            ) -> Self {
+                CreateReservationResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CreateReservationResponseOwnedView>
+        for ::buffa::OwnedView<CreateReservationResponseView<'static>> {
+            fn from(wrapper: CreateReservationResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CreateReservationResponseView<'static>>,
+        > for CreateReservationResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CreateReservationResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CreateReservationResponse {
+            type View<'a> = CreateReservationResponseView<'a>;
+            type ViewHandle = CreateReservationResponseOwnedView;
+        }
+        impl ::serde::Serialize for CreateReservationResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct CancelReservationRequestView<'a> {
+            /// Field 1: `device_id`
+            pub device_id: &'a str,
+            /// Field 2: `operation_id`
+            pub operation_id: &'a str,
+            /// Field 3: `reservation_id`
+            pub reservation_id: &'a str,
+            /// Compare the selected row with current device state before cancelling.
+            ///
+            /// Field 4: `expected_start_time`
+            pub expected_start_time: ::core::option::Option<i64>,
+            /// Field 5: `expected_service_id`
+            pub expected_service_id: ::core::option::Option<u32>,
+            /// Field 6: `expected_event_id`
+            pub expected_event_id: ::core::option::Option<u32>,
+            /// Field 7: `expected_broadcasting_type`
+            pub expected_broadcasting_type: ::core::option::Option<u32>,
+            /// Field 8: `expected_duration_seconds`
+            pub expected_duration_seconds: ::core::option::Option<u32>,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CancelReservationRequestView<'a> {
+            type Owned = super::super::CancelReservationRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.device_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.operation_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.reservation_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.expected_start_time = Some(
+                            ::buffa::types::decode_int64(&mut cur)?,
+                        );
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.expected_service_id = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    6u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.expected_event_id = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    7u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.expected_broadcasting_type = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    8u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.expected_duration_seconds = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CancelReservationRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CancelReservationRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CancelReservationRequest {
+                    device_id: self.device_id.to_string(),
+                    operation_id: self.operation_id.to_string(),
+                    reservation_id: self.reservation_id.to_string(),
+                    expected_start_time: self.expected_start_time,
+                    expected_service_id: self.expected_service_id,
+                    expected_event_id: self.expected_event_id,
+                    expected_broadcasting_type: self.expected_broadcasting_type,
+                    expected_duration_seconds: self.expected_duration_seconds,
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CancelReservationRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.device_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.device_id) as u64;
+                }
+                if !self.operation_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.operation_id)
+                                as u64;
+                }
+                if !self.reservation_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.reservation_id)
+                                as u64;
+                }
+                if let Some(v) = self.expected_start_time {
+                    size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.expected_service_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.expected_event_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.expected_broadcasting_type {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.expected_duration_seconds {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.device_id.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.device_id, buf);
+                }
+                if !self.operation_id.is_empty() {
+                    ::buffa::types::put_string_field(2u32, &self.operation_id, buf);
+                }
+                if !self.reservation_id.is_empty() {
+                    ::buffa::types::put_string_field(3u32, &self.reservation_id, buf);
+                }
+                if let Some(v) = self.expected_start_time {
+                    ::buffa::types::put_int64_field(4u32, v, buf);
+                }
+                if let Some(v) = self.expected_service_id {
+                    ::buffa::types::put_uint32_field(5u32, v, buf);
+                }
+                if let Some(v) = self.expected_event_id {
+                    ::buffa::types::put_uint32_field(6u32, v, buf);
+                }
+                if let Some(v) = self.expected_broadcasting_type {
+                    ::buffa::types::put_uint32_field(7u32, v, buf);
+                }
+                if let Some(v) = self.expected_duration_seconds {
+                    ::buffa::types::put_uint32_field(8u32, v, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CancelReservationRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.device_id) {
+                    __map.serialize_entry("deviceId", self.device_id)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.operation_id) {
+                    __map.serialize_entry("operationId", self.operation_id)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.reservation_id) {
+                    __map.serialize_entry("reservationId", self.reservation_id)?;
+                }
+                if let ::core::option::Option::Some(__v) = self.expected_start_time {
+                    __map
+                        .serialize_entry(
+                            "expectedStartTime",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.expected_service_id {
+                    __map
+                        .serialize_entry(
+                            "expectedServiceId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.expected_event_id {
+                    __map
+                        .serialize_entry(
+                            "expectedEventId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self
+                    .expected_broadcasting_type
+                {
+                    __map
+                        .serialize_entry(
+                            "expectedBroadcastingType",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.expected_duration_seconds
+                {
+                    __map
+                        .serialize_entry(
+                            "expectedDurationSeconds",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CancelReservationRequestView<'a> {
+            const PACKAGE: &'static str = "nasne.v1";
+            const NAME: &'static str = "CancelReservationRequest";
+            const FULL_NAME: &'static str = "nasne.v1.CancelReservationRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CancelReservationRequest";
+        }
+        ::buffa::impl_default_view_instance!(CancelReservationRequestView);
+        ::buffa::impl_view_reborrow!(CancelReservationRequestView);
+        /** Self-contained, `'static` owned view of a `CancelReservationRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CancelReservationRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CancelReservationRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CancelReservationRequestOwnedView(
+            ::buffa::OwnedView<CancelReservationRequestView<'static>>,
+        );
+        impl CancelReservationRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CancelReservationRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CancelReservationRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CancelReservationRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CancelReservationRequestOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CancelReservationRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CancelReservationRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CancelReservationRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `device_id`
+            #[must_use]
+            pub fn device_id(&self) -> &'_ str {
+                self.0.reborrow().device_id
+            }
+            /// Field 2: `operation_id`
+            #[must_use]
+            pub fn operation_id(&self) -> &'_ str {
+                self.0.reborrow().operation_id
+            }
+            /// Field 3: `reservation_id`
+            #[must_use]
+            pub fn reservation_id(&self) -> &'_ str {
+                self.0.reborrow().reservation_id
+            }
+            /// Compare the selected row with current device state before cancelling.
+            ///
+            /// Field 4: `expected_start_time`
+            #[must_use]
+            pub fn expected_start_time(&self) -> ::core::option::Option<i64> {
+                self.0.reborrow().expected_start_time
+            }
+            /// Field 5: `expected_service_id`
+            #[must_use]
+            pub fn expected_service_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().expected_service_id
+            }
+            /// Field 6: `expected_event_id`
+            #[must_use]
+            pub fn expected_event_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().expected_event_id
+            }
+            /// Field 7: `expected_broadcasting_type`
+            #[must_use]
+            pub fn expected_broadcasting_type(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().expected_broadcasting_type
+            }
+            /// Field 8: `expected_duration_seconds`
+            #[must_use]
+            pub fn expected_duration_seconds(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().expected_duration_seconds
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CancelReservationRequestView<'static>>,
+        > for CancelReservationRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CancelReservationRequestView<'static>>,
+            ) -> Self {
+                CancelReservationRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CancelReservationRequestOwnedView>
+        for ::buffa::OwnedView<CancelReservationRequestView<'static>> {
+            fn from(wrapper: CancelReservationRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CancelReservationRequestView<'static>>,
+        > for CancelReservationRequestOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CancelReservationRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CancelReservationRequest {
+            type View<'a> = CancelReservationRequestView<'a>;
+            type ViewHandle = CancelReservationRequestOwnedView;
+        }
+        impl ::serde::Serialize for CancelReservationRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct CancelReservationResponseView<'a> {
+            /// Returned only after a read-back confirms the selected entry is absent.
+            ///
+            /// Field 1: `reservation_id`
+            pub reservation_id: &'a str,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CancelReservationResponseView<'a> {
+            type Owned = super::super::CancelReservationResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.reservation_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CancelReservationResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CancelReservationResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CancelReservationResponse {
+                    reservation_id: self.reservation_id.to_string(),
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CancelReservationResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.reservation_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.reservation_id)
+                                as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.reservation_id.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.reservation_id, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CancelReservationResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.reservation_id) {
+                    __map.serialize_entry("reservationId", self.reservation_id)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CancelReservationResponseView<'a> {
+            const PACKAGE: &'static str = "nasne.v1";
+            const NAME: &'static str = "CancelReservationResponse";
+            const FULL_NAME: &'static str = "nasne.v1.CancelReservationResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.CancelReservationResponse";
+        }
+        ::buffa::impl_default_view_instance!(CancelReservationResponseView);
+        ::buffa::impl_view_reborrow!(CancelReservationResponseView);
+        /** Self-contained, `'static` owned view of a `CancelReservationResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CancelReservationResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CancelReservationResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CancelReservationResponseOwnedView(
+            ::buffa::OwnedView<CancelReservationResponseView<'static>>,
+        );
+        impl CancelReservationResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CancelReservationResponseOwnedView(
+                        ::buffa::OwnedView::decode(bytes)?,
+                    ),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CancelReservationResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CancelReservationResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CancelReservationResponseOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CancelReservationResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CancelReservationResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CancelReservationResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Returned only after a read-back confirms the selected entry is absent.
+            ///
+            /// Field 1: `reservation_id`
+            #[must_use]
+            pub fn reservation_id(&self) -> &'_ str {
+                self.0.reborrow().reservation_id
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CancelReservationResponseView<'static>>,
+        > for CancelReservationResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CancelReservationResponseView<'static>>,
+            ) -> Self {
+                CancelReservationResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CancelReservationResponseOwnedView>
+        for ::buffa::OwnedView<CancelReservationResponseView<'static>> {
+            fn from(wrapper: CancelReservationResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CancelReservationResponseView<'static>>,
+        > for CancelReservationResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CancelReservationResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CancelReservationResponse {
+            type View<'a> = CancelReservationResponseView<'a>;
+            type ViewHandle = CancelReservationResponseOwnedView;
+        }
+        impl ::serde::Serialize for CancelReservationResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
         pub struct ListStorageRequestView<'a> {
             /// Field 1: `device_id`
             pub device_id: &'a str,
@@ -12848,6 +15448,10 @@ pub mod __buffa {
         reg.register_json_any(super::__LIST_RESERVATIONS_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__GET_PROGRAM_GUIDE_REQUEST_JSON_ANY);
         reg.register_json_any(super::__GET_PROGRAM_GUIDE_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__CREATE_RESERVATION_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__CREATE_RESERVATION_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__CANCEL_RESERVATION_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__CANCEL_RESERVATION_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__LIST_STORAGE_REQUEST_JSON_ANY);
         reg.register_json_any(super::__LIST_STORAGE_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__STORAGE_JSON_ANY);
@@ -12928,6 +15532,22 @@ pub use self::__buffa::view::GetProgramGuideRequestOwnedView;
 pub use self::__buffa::view::GetProgramGuideResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::GetProgramGuideResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateReservationRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateReservationRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateReservationResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateReservationResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CancelReservationRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CancelReservationRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CancelReservationResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::CancelReservationResponseOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::ListStorageRequestView;
 #[doc(inline)]

@@ -1,12 +1,12 @@
 # Architecture and decisions
 
-This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. ProgramService adds channels, paged recordings/reservations, and a bounded binary EPG read. The five-screen Web application consumes these reads; MCP and Exporter remain planned. See [ADR 0002](adr/0002-read-only-api.md) and [ADR 0005](adr/0005-program-browsing.md).
+This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. ProgramService adds channels, paged recordings/reservations, and a bounded binary EPG read. ReservationService adds separately authorized, opt-in one-off reservation creation/cancellation with device conflict checks and read-back confirmation. The five-screen Web application consumes these operations; MCP and Exporter remain planned. See [ADR 0002](adr/0002-read-only-api.md) and [ADR 0005](adr/0005-program-browsing.md).
 
 ## Connections
 
 ```text
 AI ──MCP──> nasne-mcp ────────────RPC──┐
-Browser ──HTTP──> nasne-web ──Connect──┼──> nasne-api ──> nasne-sdk ──HTTP/JSON + binary EPG──> nasne
+Browser ──HTTP──> nasne-web ──Connect──┼──> nasne-api ──> nasne-sdk ──HTTP/JSON + binary EPG + SOAP──> nasne
 External client ──────────────gRPC───┘
 Prometheus ──scrape──> nasne-exporter ────────> nasne-sdk
 ```
@@ -17,7 +17,7 @@ For development, `dev:local` starts only the API container and runs Vite on the 
 
 ## Components
 
-The SDK, synthetic fixtures, generated contracts, authenticated read-only API, and local Web dashboard currently exist. Other paths below are planned locations; create them when the first functionality is ready.
+The SDK, synthetic fixtures, generated contracts, authenticated API with default read-only access, and local Web dashboard currently exist. Other paths below are planned locations; create them when the first functionality is ready.
 
 | Component | Planned path | Responsibility and first functionality |
 | --- | --- | --- |

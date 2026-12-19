@@ -1,12 +1,12 @@
 import process from "node:process";
 import { defineConfig, type Connect, type Plugin } from "vite";
-import { readMethods, rpcStatus, webConfig } from "./web-config";
+import { readMethods, writeMethods, rpcStatus, webConfig } from "./web-config";
 
 export default defineConfig(({ command, isPreview }) => {
   // Build artifacts never contain connection settings or credentials.
   if (command === "build" && !isPreview) return { envDir: false };
 
-  const { origin, token } = webConfig(process.env);
+  const { origin, token, writeToken } = webConfig(process.env);
 
   const guard: Connect.NextHandleFunction = (request, response, next) => {
     if (!request.url?.startsWith("/nasne.v1.")) return next();
@@ -17,6 +17,8 @@ export default defineConfig(({ command, isPreview }) => {
     }
     const denied = rpcStatus(request.method ?? "", request.url, headers, `http://127.0.0.1:${request.socket.localPort}`);
     if (denied) { response.writeHead(denied).end(); return; }
+    if (writeMethods.has(request.url) && writeToken === undefined) { response.writeHead(403).end(); return; }
+    if (writeMethods.has(request.url) && request.headers.authorization === undefined) request.headers.authorization = `Bearer ${writeToken}`;
     const isRead = readMethods.has(request.url);
     if (isRead && request.headers.authorization === undefined) {
       request.headers.authorization = `Bearer ${token}`;
@@ -25,7 +27,7 @@ export default defineConfig(({ command, isPreview }) => {
     next();
   };
   const access: Plugin = {
-    name: "local-read-access",
+    name: "local-rpc-access",
     configureServer(server) { server.middlewares.use(guard); },
     configurePreviewServer(server) { server.middlewares.use(guard); },
   };
@@ -38,7 +40,7 @@ export default defineConfig(({ command, isPreview }) => {
       strictPort: true,
       cors: false,
       proxy: {
-        "/nasne.v1.": { target: origin, proxyTimeout: 12_000, followRedirects: false },
+        "/nasne.v1.": { target: origin, proxyTimeout: 32_000, followRedirects: false },
       },
     },
     preview: { host: "127.0.0.1", port: 5173, strictPort: true, cors: false },
