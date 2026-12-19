@@ -4,7 +4,7 @@ Status: accepted, 2026-12-18. Bun behavior and separate Web/API container builds
 
 ## Decision
 
-Run Web, API, and the future MCP server in separate containers. The Rust API serves RPCs only. Web and MCP call the API independently; neither embeds it nor routes through the other. MCP implementation and its container remain a separate task.
+Run Web, API, and the future MCP server in separate containers. The Rust API serves RPCs only. Web and MCP call the API independently; neither embeds it nor routes through the other. MCP is implemented separately; see [ADR 0007](0007-read-only-mcp.md).
 
 Use the existing Bun runtime for a small Web server in `apps/web/server.mjs`. It serves Vite build output and forwards only the four existing Device/Storage read RPCs and the public Echo probe. No Web framework or runtime dependency is added. Vite remains the development server; its preview command remains a local build check.
 
