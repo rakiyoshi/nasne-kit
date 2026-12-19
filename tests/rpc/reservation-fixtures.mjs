@@ -10,7 +10,13 @@ export function reservationFixture() {
   const reset = (options = {}) => { items=JSON.parse(readFileSync(new URL('../fixtures/programs/reservations.json',import.meta.url))).item; update=0; writes=0; flags=options; };
   reset();
   const wrap = items => `<xsrs xmlns="${xsrs}">${items}</xsrs>`;
-  const itemXml = item => `<item id="${item.id}"><scheduledStartDateTime>${item.startDateTime}</scheduledStartDateTime><scheduledDuration>${item.duration}</scheduledDuration><scheduledConditionID>${flags.recurring ? 'w1' : '1'}</scheduledConditionID><scheduledChannelID broadcastingType="${item.broadcastingType}" channelType="2">0x${item.serviceId.toString(16)}</scheduledChannelID><desiredMatchingID type="SI_PROGRAMID">0x${(100+item.broadcastingType).toString(16)},0x${(10+item.broadcastingType).toString(16)},0x${item.serviceId.toString(16)},0x${item.eventId.toString(16)}</desiredMatchingID><desiredQualityMode>100</desiredQualityMode><recordDestinationID>HDD</recordDestinationID><recordingFlag>0</recordingFlag></item>`;
+  const itemXml = item => {
+    let xml = `<item id="${item.id}"><scheduledStartDateTime>${item.startDateTime}</scheduledStartDateTime><scheduledDuration>${item.duration}</scheduledDuration><scheduledConditionID>${flags.recurring ? 'w1' : '1'}</scheduledConditionID><scheduledChannelID broadcastingType="${item.broadcastingType}" channelType="2">0x${item.serviceId.toString(16)}</scheduledChannelID><desiredMatchingID type="SI_PROGRAMID">0x${(100+item.broadcastingType).toString(16)},0x${(10+item.broadcastingType).toString(16)},0x${item.serviceId.toString(16)},0x${item.eventId.toString(16)}</desiredMatchingID><desiredQualityMode>100</desiredQualityMode><recordDestinationID>HDD</recordDestinationID><recordingFlag>0</recordingFlag></item>`;
+    if (flags.unmatchedExisting && item.id === '9007199254740993') {
+      xml = xml.replace(/<desiredMatchingID[^>]*>[^<]*<\/desiredMatchingID>/, '').replace('<scheduledConditionID>1', '<scheduledConditionID>w1');
+    }
+    return xml;
+  };
   const response = (res, action, inner) => { res.writeHead(200,{'content-type':'text/xml'}); res.end(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:${action}Response xmlns:u="${soap}">${inner}</u:${action}Response></s:Body></s:Envelope>`); };
   return {
     items: () => items,
@@ -22,6 +28,7 @@ export function reservationFixture() {
       const chunks=[]; for await(const c of req) chunks.push(c);
       const text=Buffer.concat(chunks).toString();
       if(action === 'X_GetRecordScheduleList') {
+        if(flags.invalidSnapshot) { response(res,action,'<Result>invalid-synthetic-xml</Result><NumberReturned>0</NumberReturned><TotalMatches>0</TotalMatches><UpdateID>0</UpdateID>'); return true; }
         if(flags.readBackFailure && writes) { res.writeHead(503); res.end('private-synthetic-error'); return true; }
         const offset=Number(get(text,'StartingIndex')), count=Number(get(text,'RequestedCount'));
         const page=items.slice(offset,offset+count);

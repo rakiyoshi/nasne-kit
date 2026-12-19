@@ -111,6 +111,10 @@ impl WriteState {
         }
     }
 }
+fn checked(stage: &str, error: nasne_sdk::Error) -> ConnectError {
+    eprintln!("reservation_write stage={stage} error={error}");
+    sdk_error(error)
+}
 fn unknown() -> ConnectError {
     ConnectError::aborted(
         "write outcome unknown; refresh reservations before any new attempt; do not blindly retry",
@@ -138,7 +142,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
             let channels = client
                 .list_channels(candidate.broadcasting_type)
                 .await
-                .map_err(sdk_error)?;
+                .map_err(|e| checked("channels", e))?;
             let selected: Vec<_> = channels
                 .into_iter()
                 .filter(|ch| {
@@ -156,7 +160,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
             let guide = client
                 .get_program_guide(&selected)
                 .await
-                .map_err(sdk_error)?;
+                .map_err(|e| checked("guide", e))?;
             if !guide.iter().any(|p| {
                 p.event_id == Some(candidate.event_id)
                     && p.start_time == Some(candidate.start_time)
@@ -166,11 +170,14 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
                     "program changed; refresh the guide before reserving",
                 ));
             }
-            let before = client.reservation_snapshot().await.map_err(sdk_error)?;
-            if before.iter().any(|r| {
-                r.program.broadcasting_type == candidate.broadcasting_type
-                    && r.program.service_id == candidate.service_id
-                    && r.program.event_id == candidate.event_id
+            let before = client
+                .reservation_snapshot()
+                .await
+                .map_err(|e| checked("snapshot_before", e))?;
+            if before.iter().filter_map(|r| r.program.as_ref()).any(|p| {
+                p.broadcasting_type == candidate.broadcasting_type
+                    && p.service_id == candidate.service_id
+                    && p.event_id == candidate.event_id
             }) {
                 return Err(ConnectError::already_exists(
                     "the program is already reserved",
@@ -179,7 +186,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
             if client
                 .reservation_has_conflicts(&candidate)
                 .await
-                .map_err(sdk_error)?
+                .map_err(|e| checked("conflicts", e))?
             {
                 return Err(ConnectError::failed_precondition(
                     "the device reports a reservation conflict",
@@ -205,7 +212,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
                 .iter()
                 .filter(|r| {
                     !before.iter().any(|old| old.id == r.id)
-                        && r.program == candidate
+                        && r.program.as_ref() == Some(&candidate)
                         && r.condition_id == "1"
                         && r.quality == 100
                         && r.destination == "HDD"
@@ -225,16 +232,24 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
             event,
             duration,
         } => {
-            let before = client.reservation_snapshot().await.map_err(sdk_error)?;
+            let before = client
+                .reservation_snapshot()
+                .await
+                .map_err(|e| checked("snapshot_before", e))?;
             let current = before
                 .iter()
                 .find(|r| r.id == id)
                 .ok_or_else(|| ConnectError::not_found("reservation is no longer listed"))?;
-            if current.program.start_time != start
-                || current.program.broadcasting_type != band
-                || current.program.service_id != service
-                || current.program.event_id != u32::from(event)
-                || current.program.duration_seconds != duration
+            let program = current.program.as_ref().ok_or_else(|| {
+                ConnectError::failed_precondition(
+                    "reservation program identity is unavailable; cancellation was not sent",
+                )
+            })?;
+            if program.start_time != start
+                || program.broadcasting_type != band
+                || program.service_id != service
+                || program.event_id != u32::from(event)
+                || program.duration_seconds != duration
             {
                 return Err(ConnectError::failed_precondition(
                     "reservation changed; refresh before cancelling",

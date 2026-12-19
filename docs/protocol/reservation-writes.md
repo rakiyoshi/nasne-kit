@@ -1,6 +1,6 @@
 # Provisional reservation write contract
 
-Reviewed on 2026-12-19. **Synthetic verification only; no real-device write has been made.** These protocol facts do not establish compatibility with any particular firmware. No third-party source or captured device data was copied into the implementation or fixtures.
+Reviewed on 2026-12-19. **Writes remain synthetic-verified only. A read-only hardware diagnostic confirmed snapshot parsing, including entries without desiredMatchingID.** These protocol facts do not establish compatibility with any particular firmware. No third-party source or captured device data was copied into the implementation or fixtures.
 
 ## Evidence and selected transport
 
@@ -26,7 +26,7 @@ All four SOAP actions use HTTP POST, `Content-Type: text/xml; charset="utf-8"`, 
 
 Create Elements contains an XSRS item with empty `id`, scheduledStartDateTime as RFC 3339 with `+09:00`, scheduledDuration in seconds, empty scheduledConditionID, scheduledChannelID as hexadecimal service ID with broadcastingType and channelType 2, desiredQualityMode 100, desiredMatchingID type SI_PROGRAMID in `,,0xNETWORK,0xEVENT` form, reservationCreatorID 2000, priorityFlag 0, and recordDestinationID HDD. There is no title field. The application revalidates the selected EPG identity and preserves its event ID.
 
-List entries use the full network/transport/service/event matching tuple, a decimal string item ID, condition ID (`1` for a supported one-off), duration, quality, destination, and recording flag. Compact timezone offsets on listed dates are accepted. Recurrence placeholders can carry event ID 65536, which cannot be submitted as a new EPG reservation. Unsupported/missing state is never inferred to be safe to cancel.
+List entries use the full network/transport/service/event matching tuple, a decimal string item ID, condition ID (`1` for a supported one-off), duration, quality, destination, and recording flag. Compact timezone offsets on listed dates are accepted. Recurrence placeholders can carry event ID 65536, which cannot be submitted as a new EPG reservation. Some existing reservations omit desiredMatchingID or use an unsupported matching type. Preserve these entries with unknown program identity so they do not invalidate the whole snapshot; they cannot confirm a new program or be cancelled. Malformed supported identities still fail validation. Unsupported/missing state is never inferred to be safe to cancel.
 
 ## Bounds and error behavior
 

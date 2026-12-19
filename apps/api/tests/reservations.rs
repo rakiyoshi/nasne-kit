@@ -310,3 +310,14 @@ async fn rejects_inconsistent_snapshot_counts_and_soap_faults_without_retrying()
     assert!(!result.to_string().contains("private-synthetic-detail"));
     assert_eq!(f.requests.lock().unwrap().len(), 2);
 }
+
+#[tokio::test]
+async fn never_cancels_a_reservation_without_a_program_matching_identity() {
+    let response = snapshot(true).replace("&lt;desiredMatchingID type=&quot;SI_PROGRAMID&quot;&gt;0x66,0xc,0x65,0x123&lt;/desiredMatchingID&gt;", "");
+    let f = Fixture::start(vec![ok(response)], true).await;
+    assert_eq!(
+        f.call("CancelReservation", cancel(), WRITE).await.1["code"],
+        "failed_precondition"
+    );
+    assert_eq!(f.requests.lock().unwrap().len(), 1);
+}

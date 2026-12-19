@@ -37,7 +37,8 @@ impl ReservationCandidate {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reservation {
     pub id: String,
-    pub program: ReservationCandidate,
+    /// Absent for reservations without a supported program matching identity.
+    pub program: Option<ReservationCandidate>,
     pub condition_id: String,
     pub recording: Option<bool>,
     pub quality: u32,
@@ -71,10 +72,16 @@ fn document(value: &str) -> Result<Document<'_>, Error> {
 }
 
 fn child<'a, 'input>(parent: Node<'a, 'input>, name: &str) -> Result<Node<'a, 'input>, Error> {
+    optional_child(parent, name)?.ok_or_else(invalid)
+}
+fn optional_child<'a, 'input>(
+    parent: Node<'a, 'input>,
+    name: &str,
+) -> Result<Option<Node<'a, 'input>>, Error> {
     let mut matching = parent
         .children()
         .filter(|n| n.is_element() && n.tag_name().name() == name);
-    let node = matching.next().ok_or_else(invalid)?;
+    let node = matching.next();
     if matching.next().is_some() {
         return Err(invalid());
     }
@@ -137,15 +144,8 @@ fn parse_item(item: Node<'_, '_>) -> Result<Reservation, Error> {
         .map_err(|_| invalid())?
         .timestamp();
     let channel = child(item, "scheduledChannelID")?;
-    let matching = child(item, "desiredMatchingID")?;
-    if matching.attribute("type") != Some("SI_PROGRAMID") {
-        return Err(invalid());
-    }
-    let identity = value(item, "desiredMatchingID")?;
-    let pieces: Vec<_> = identity.split(',').map(hex).collect::<Result<_, _>>()?;
-    if pieces.len() != 4 || hex(channel.text().ok_or_else(invalid)?)? != pieces[2] {
-        return Err(invalid());
-    }
+    let service =
+        u16::try_from(hex(channel.text().ok_or_else(invalid)?)?).map_err(|_| invalid())?;
     let band: u32 = channel
         .attribute("broadcastingType")
         .ok_or_else(invalid)?
@@ -156,6 +156,25 @@ fn parse_item(item: Node<'_, '_>) -> Result<Reservation, Error> {
     if !(0..=253402214399).contains(&start) || duration > 86400 {
         return Err(invalid());
     }
+    let program = match optional_child(item, "desiredMatchingID")? {
+        Some(matching) if matching.attribute("type") == Some("SI_PROGRAMID") => {
+            let identity = value(item, "desiredMatchingID")?;
+            let pieces: Vec<_> = identity.split(',').map(hex).collect::<Result<_, _>>()?;
+            if pieces.len() != 4 || u32::from(service) != pieces[2] {
+                return Err(invalid());
+            }
+            Some(ReservationCandidate {
+                broadcasting_type: band,
+                network_id: u16::try_from(pieces[0]).map_err(|_| invalid())?,
+                transport_stream_id: u16::try_from(pieces[1]).map_err(|_| invalid())?,
+                service_id: service,
+                event_id: pieces[3],
+                start_time: start,
+                duration_seconds: duration,
+            })
+        }
+        _ => None,
+    };
     let recording = match child(item, "recordingFlag").ok().and_then(|n| n.text()) {
         Some("0") => Some(false),
         Some("1") => Some(true),
@@ -164,15 +183,7 @@ fn parse_item(item: Node<'_, '_>) -> Result<Reservation, Error> {
     };
     Ok(Reservation {
         id,
-        program: ReservationCandidate {
-            broadcasting_type: band,
-            network_id: u16::try_from(pieces[0]).map_err(|_| invalid())?,
-            transport_stream_id: u16::try_from(pieces[1]).map_err(|_| invalid())?,
-            service_id: u16::try_from(pieces[2]).map_err(|_| invalid())?,
-            event_id: pieces[3],
-            start_time: start,
-            duration_seconds: duration,
-        },
+        program,
         condition_id: value(item, "scheduledConditionID")?,
         recording,
         quality: number(item, "desiredQualityMode")?,
@@ -398,14 +409,31 @@ mod tests {
     fn parses_exact_ids_dates_and_program_identity() {
         let rows = parse_items(&row()).unwrap();
         assert_eq!(rows[0].id, "18446744073709551615");
-        assert_eq!(rows[0].program.start_time, 4102444800);
-        assert_eq!(rows[0].program.event_id, 0x123);
+        let program = rows[0].program.as_ref().unwrap();
+        assert_eq!(program.start_time, 4102444800);
+        assert_eq!(program.event_id, 0x123);
         assert_eq!(rows[0].recording, Some(false));
-        let payload = elements(&rows[0].program).unwrap();
+        let payload = elements(program).unwrap();
         assert!(payload.contains(">2100-01-01T09:00:00+09:00<"));
         assert!(payload.contains(">,,0x0066,0x0123<"));
         assert!(payload.contains("<priorityFlag>0</priorityFlag>"));
         assert!(!payload.contains("<title>"));
+    }
+    #[test]
+    fn preserves_reservations_without_a_supported_program_identity() {
+        let matching = "<desiredMatchingID type=\"SI_PROGRAMID\">0x0066,0x000c,0x0065,0x0123</desiredMatchingID>";
+        let missing = row()
+            .replace(matching, "")
+            .replace("<scheduledConditionID>1", "<scheduledConditionID>w1");
+        let rows = parse_items(&missing).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "18446744073709551615");
+        assert_eq!(rows[0].condition_id, "w1");
+        assert_eq!(rows[0].program, None);
+        let unsupported = row().replace("SI_PROGRAMID", "SI_SERIESID");
+        assert_eq!(parse_items(&unsupported).unwrap()[0].program, None);
+        let duplicate = row().replace(matching, &format!("{matching}{matching}"));
+        assert!(parse_items(&duplicate).is_err());
     }
     #[test]
     fn malformed_xml_counts_and_identity_are_not_guessed() {

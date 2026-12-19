@@ -46,6 +46,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
       const code = error instanceof ConnectError ? error.code : Code.Unknown;
       node("confirm-error").textContent = code === Code.Unauthenticated || code === Code.PermissionDenied
         ? "Reservation writes are unavailable. Check the write-token configuration on Web and API."
+        : code === Code.DataLoss ? "Device reservation data could not be verified. No reservation change was sent. Check the API logs and refresh."
         : code === Code.AlreadyExists ? "This program is already reserved, or the operation was already used. Refresh reservations."
         : code === Code.FailedPrecondition || code === Code.NotFound || code === Code.InvalidArgument ? "The reservation could not be changed. The program may have changed, started, or conflicted with another reservation. Refresh before making a new attempt."
         : "The result is unknown. Refresh reservations to check the device before making any new attempt. This operation will not be sent again automatically.";

@@ -56,6 +56,23 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.locator('#confirm-reservation-action')).toBeDisabled();
       expect((await (await request.get('http://127.0.0.1:64211/__test/state')).json()).writes).toBe(1);
     });
+    test('creates with an existing recurring reservation that has no program matching identity',async ({page,request}) => {
+      await request.post('http://127.0.0.1:64211/__test/reset',{data:{unmatchedExisting:true}});
+      await openFutureProgram(page);
+      await page.getByRole('button',{name:'Create reservation',exact:true}).click();
+      await expect(page.locator('#write-feedback')).toHaveText('Reservation created and confirmed.');
+      const state=await (await request.get('http://127.0.0.1:64211/__test/state')).json();
+      expect(state.writes).toBe(1);
+      expect(state.items.some((item:{id:string})=>item.id==='9007199254740993')).toBe(true);
+    });
+    test('reports invalid preflight data without claiming an unknown write result',async ({page,request}) => {
+      await request.post('http://127.0.0.1:64211/__test/reset',{data:{invalidSnapshot:true}});
+      await openFutureProgram(page);
+      await page.getByRole('button',{name:'Create reservation',exact:true}).click();
+      await expect(page.locator('#confirm-error')).toContainText('No reservation change was sent');
+      await expect(page.locator('#confirm-error')).not.toContainText('result is unknown');
+      expect((await (await request.get('http://127.0.0.1:64211/__test/state')).json()).writes).toBe(0);
+    });
     test('confirms a lost create response by reading back instead of resending',async ({page,request}) => {
       await request.post('http://127.0.0.1:64211/__test/reset',{data:{dropCreateResponse:true}});
       await openFutureProgram(page);

@@ -21,6 +21,8 @@ Web uses explicit confirmation, disables resubmission once sent, and presents sa
 
 ## Verification and limits
 
-Synthetic SDK/API tests cover XML/DTD bounds, ID precision, dates, malformed snapshots, authorization, input rejection, stale/recurring/recording safeguards, single-dispatch receipts, unknown outcomes, and read-back after the caller deadline. Twelve Chromium cases cover create/cancel, conflicts, failed read-back, and lost create responses across development, preview, and Bun servers. Existing read-only browser tests and Web proxy tests pass.
+Synthetic SDK/API tests cover XML/DTD bounds, ID precision, dates, malformed snapshots, authorization, input rejection, stale/recurring/recording safeguards, single-dispatch receipts, unknown outcomes, and read-back after the caller deadline. Eighteen Chromium cases cover create/cancel, conflicts, failed read-back, lost create responses, existing reservations without matching identities, and preflight parse-error messages across development, preview, and Bun servers. Existing read-only browser tests and Web proxy tests pass.
 
 No real-device write has been performed, and model/firmware compatibility remains unverified. Container rebuild/start was attempted for this increment but Docker Desktop was unavailable. Existing external authentication/TLS limitations still apply. Recurring creation/update, destination/quality selection, active recording cancellation, recording deletion, and persistent operation history remain out of scope.
+
+A read-only device diagnostic confirmed that some listed reservations omit desiredMatchingID. The SDK now preserves unknown identities, and cancellation/read-back still require a known matching program. Preflight data-loss errors are identified separately from unknown mutation outcomes; sanitized API logs identify the failing read stage. No create or cancel was sent during this diagnostic.
