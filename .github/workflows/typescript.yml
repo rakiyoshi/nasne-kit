@@ -16,7 +16,7 @@ jobs:
       - name: Install pinned development tools
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.6
+          version: 2026.12.7
       - name: Cache Bun downloads
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
