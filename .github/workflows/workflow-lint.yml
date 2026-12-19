@@ -1,0 +1,26 @@
+name: Workflow checks
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/**
+      - scripts/check-workflow-step-spacing.py
+      - tests/test_check_workflow_step_spacing.py
+
+permissions:
+  contents: read
+
+jobs:
+  step-spacing:
+    name: Check step spacing
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Require one blank line between workflow steps
+        run: python3 scripts/check-workflow-step-spacing.py
+
+      - name: Test the step spacing check
+        run: python3 -m unittest tests/test_check_workflow_step_spacing.py
