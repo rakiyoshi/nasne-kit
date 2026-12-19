@@ -4,23 +4,21 @@ use connectrpc::{
     Protocol,
     client::{ClientConfig, HttpClient},
 };
-use nasne_proto::nasne::v1::{ConnectivityServiceClient, EchoRequest};
+use nasne_proto::nasne::v1::{DeviceServiceClient, ListDevicesRequest};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let client = ConnectivityServiceClient::new(
+    let token = std::env::var("NASNE_API_TOKEN").map_err(|_| "set NASNE_API_TOKEN")?;
+    let client = DeviceServiceClient::new(
         HttpClient::plaintext_http2_only(),
         ClientConfig::new("http://127.0.0.1:8080".parse()?)
             .with_protocol(Protocol::Grpc)
-            .with_default_timeout(Duration::from_secs(5)),
+            .with_default_timeout(Duration::from_secs(10))
+            .with_default_header("authorization", format!("Bearer {token}")),
     );
-    let response = client
-        .echo(EchoRequest {
-            text: "Hello from Rust gRPC".into(),
-            ..Default::default()
-        })
-        .await?;
-    assert_eq!(response.view().text, "Hello from Rust gRPC");
-    println!("{}", response.view().text);
+    let response = client.list_devices(ListDevicesRequest::default()).await?;
+    for device in &response.view().devices {
+        println!("{}", device.id);
+    }
     Ok(())
 }

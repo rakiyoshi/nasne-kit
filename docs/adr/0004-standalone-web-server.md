@@ -6,7 +6,7 @@ Status: accepted, 2026-12-18. Bun behavior and separate Web/API container builds
 
 Run Web, API, and the future MCP server in separate containers. The Rust API serves RPCs only. Web and MCP call the API independently; neither embeds it nor routes through the other. MCP is implemented separately; see [ADR 0007](0007-read-only-mcp.md).
 
-Use the existing Bun runtime for a small Web server in `apps/web/server.mjs`. It serves Vite build output and forwards only the four existing Device/Storage read RPCs and the public Echo probe. No Web framework or runtime dependency is added. Vite remains the development server; its preview command remains a local build check.
+Use the existing Bun runtime for a small Web server in `apps/web/server.mjs`. It serves Vite build output and forwards only the four existing Device/Storage read RPCs. No Web framework or runtime dependency is added. Vite remains the development server; its preview command remains a local build check.
 
 Share API configuration validation and RPC access rules between Bun and Vite. Connection settings and the API token come from the Web process environment, never from browser inputs or built assets. The browser uses same-origin Connect; the Web server adds its token only when an allowed read request has no explicit authorization. It forwards only Connect request headers, not browser cookies. Response forwarding retains the status, content type, and body, sets `no-store`, and does not pass cookies, CORS, or redirect headers to the browser.
 
@@ -20,7 +20,7 @@ The Web image builds assets with pinned Bun and the frozen workspace lockfile. I
 
 ## Verification and limits
 
-Bun tests cover static files/HEAD, inaccessible private paths, binary forwarding, token injection, explicit credentials, public Echo, stripped cookies/CORS, rejected requests, redirects, API failure/recovery, oversized bodies, deadlines, and startup validation. Chromium runs the existing dashboard checks against development Vite, Vite preview, and Bun with the synthetic API. Separate Web/API images were built and run locally with a synthetic device ID and an unreachable device origin (`http://127.0.0.1:9` inside the API container). Container checks verify non-root Web execution, built assets, token injection, explicit credentials, Echo, rejected Origin, and inaccessible server files. CI builds both images.
+Bun tests cover static files/HEAD, inaccessible private paths, binary forwarding, token injection, explicit credentials, stripped cookies/CORS, rejected requests, redirects, API failure/recovery, oversized bodies, deadlines, and startup validation. Chromium runs the existing dashboard checks against development Vite, Vite preview, and Bun with the synthetic API. Separate Web/API images were built and run locally with a synthetic device ID and an unreachable device origin (`http://127.0.0.1:9` inside the API container). Container checks verify non-root Web execution, built assets, token injection, explicit credentials, rejected Origin, and inaccessible server files. CI builds both images.
 
 This provides independent Web packaging for local use. Hardware behavior, external access, browser user authentication, TLS, and MCP transport/security remain unverified. Container checks establish packaging and RPC forwarding, not end-to-end device reads in Compose. No actual device was contacted.
 

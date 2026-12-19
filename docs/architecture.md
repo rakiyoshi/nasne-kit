@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-This document describes the target architecture. The read-only SDK is implemented with mock verification, and Phase 0 unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. ProgramService adds channels, paged recordings/reservations, and a bounded binary EPG read. ReservationService adds separately authorized, opt-in one-off reservation creation/cancellation with device conflict checks and read-back confirmation. The five-screen Web application consumes these operations, and a read-only stdio MCP server exposes device status and storage; the Exporter remains planned. See [ADR 0002](adr/0002-read-only-api.md), [ADR 0005](adr/0005-program-browsing.md), and [ADR 0007](adr/0007-read-only-mcp.md).
+This document describes the target architecture. The read-only SDK is implemented with mock verification, and unary RPC connectivity is verified with Rust gRPC and browser Connect-ES clients. Device/Storage RPCs now expose those reads with shared-token authorization and mock verification. ProgramService adds channels, paged recordings/reservations, and a bounded binary EPG read. ReservationService adds separately authorized, opt-in one-off reservation creation/cancellation with device conflict checks and read-back confirmation. The five-screen Web application consumes these operations, and a read-only stdio MCP server exposes device status and storage; the Exporter remains planned. See [ADR 0002](adr/0002-read-only-api.md), [ADR 0005](adr/0005-program-browsing.md), and [ADR 0007](adr/0007-read-only-mcp.md).
 
 ## Connections
 
@@ -22,7 +22,7 @@ The SDK, synthetic fixtures, generated contracts, authenticated API with default
 | Component | Planned path | Responsibility and first functionality |
 | --- | --- | --- |
 | SDK | `crates/nasne-sdk/` | Hide nasne-specific communication, data formats, model differences, and errors. Provide typed device status, HDD capacity, channels, recording/reservation pages, and EPG results |
-| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Unary connectivity, Device, Storage, and Program services exist |
+| Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Device, Storage, Program, and Reservation services exist |
 | Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
 | API | `apps/api/` | Resolve a configured device ID, require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
 | MCP | `apps/mcp/` | Thin `rmcp` stdio adapter over gRPC in a separate container. Read-only `get_device_status` and `get_storage_info` tools; Streamable HTTP remains unverified |

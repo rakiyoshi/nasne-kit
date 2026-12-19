@@ -10,15 +10,13 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
-The first milestone is a read-only system that retrieves device status and HDD capacity from a mock with synthetic data and exposes them through the API, MCP, Web, and Exporter.
-
 ## Where to start
 
 1. Read the [architecture and decisions](docs/architecture.md) for component responsibilities and dependency direction.
-2. Start with Phase 0 in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
+2. Track remaining work in the [roadmap](docs/roadmap.md). Use its tasks and acceptance criteria to track progress.
 3. Record evidence and verification results in the [protocol investigation notes](docs/protocol/README.md) when implementing nasne communication.
 
-The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. For local browser verification, follow the setup below. The next integration work is the Phase 1 Exporter. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
+The SDK can be developed independently of the application API and does not depend on RPC types or frameworks. For local browser verification, follow the setup below. The next integration work is the Exporter. See the [API design](docs/adr/0002-read-only-api.md) for its contract and failure semantics.
 
 ## RPC development
 
@@ -159,7 +157,7 @@ A generated Rust client calls the API directly over gRPC/HTTP/2:
 mise exec -- cargo run --locked -p nasne-api --example grpc
 ```
 
-Expected output: `Hello from Rust gRPC`. The public Echo RPC remains available as a transport probe. It accepts up to 1024 UTF-8 bytes, including empty text, and accesses no device. Device/Storage/Program RPCs require the configured bearer token. There is no TLS or remote-user authentication; do not forward these listeners for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
+Run it with `NASNE_API_TOKEN` set to the API's read token. Expected output: the configured device ID. All RPCs require the configured bearer token. There is no TLS or remote-user authentication; do not forward these listeners for external access. See [ADR 0001](docs/adr/0001-rpc-connectivity.md) for transport decisions and [ADR 0002](docs/adr/0002-read-only-api.md) for the API contract.
 
 Run the browser checks after installing Chromium (on Linux, use `install --with-deps chromium` if system libraries are missing). Tests start and stop their own servers on ports 28080 (API), 25173 (development), 25174 (built preview), 25175 (Bun Web), and 64211 (synthetic device), separately from the normal Compose listeners:
 
@@ -193,16 +191,17 @@ Open Web at [http://127.0.0.1:5173](http://127.0.0.1:5173). The `nasne-web` cont
 
 `docker compose up -d` also builds missing images on the first start. Use `--build` after source changes to avoid reusing an older image. The Web container serves the five-screen application, with reservation writes disabled by default. The original [design prototype](docs/design-mock/README.md) remains a separate artifact; the live application uses API data.
 
-The API is available at `http://127.0.0.1:8080` over Connect and gRPC. Check the public Echo probe without contacting hardware:
+The API is available at `http://127.0.0.1:8080` over Connect and gRPC. List the configured device without contacting hardware:
 
 ```sh
-curl --fail-with-body http://127.0.0.1:8080/nasne.v1.ConnectivityService/Echo \
+curl --fail-with-body http://127.0.0.1:8080/nasne.v1.DeviceService/ListDevices \
   -H 'Content-Type: application/json' \
   -H 'Connect-Protocol-Version: 1' \
-  -d '{"text":"Hello from Docker"}'
+  -H "Authorization: Bearer $NASNE_API_TOKEN" \
+  -d '{}'
 ```
 
-Expected response: `{"text":"Hello from Docker"}`. Device/Storage/Program calls still require the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
+The response lists the configured device ID. Every RPC requires the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
 
 To start only the API, use `docker compose up --build -d nasne-api`. The development helper does this before starting host Vite.
 

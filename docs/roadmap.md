@@ -1,18 +1,6 @@
 # Roadmap
 
-Phase 0 RPC connectivity and the SDK/API/MCP/Web portions of Phase 1 are implemented. Regular verification uses loopback RPCs and synthetic mocks; a limited read-only text-display diagnostic was performed separately. Reservation writes remain mock-verified only. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
-
-## Phase 0 — RPC connectivity and development foundation
-
-This phase does not require a nasne device. See [ADR 0001](adr/0001-rpc-connectivity.md) for the verified paths and limitations, and the [README](../README.md#rpc-development) for reproducible setup and checks.
-
-- [x] Define a minimal unary RPC proto and generate Rust/TypeScript code with Buf. Commit generated files and pin tool/plugin versions and revisions.
-- [x] Call a minimal `connectrpc` server from a Rust gRPC client and a Chromium Connect-ES client. `ConnectivityService/Echo` exercises transport only and accesses no device.
-- [x] Record the proof-of-concept results in [ADR 0001](adr/0001-rpc-connectivity.md). The preferred runtime passes the required unary paths; tonic + tonic-web remains an unevaluated fallback.
-- [x] Add the Cargo/Bun workspaces, tool configuration, and lockfiles actually needed. Document setup, generation, and startup in the README.
-- [x] Add Rust fmt/clippy/test, Buf lint and generated-code drift checks, TypeScript typecheck/build, and browser RPC checks to CI. Run `buf breaking` when the PR base or previous push contains a Buf baseline; this initial schema establishes it.
-
-**Acceptance criteria:** Clients generated in both languages from the same proto can call the server. Generation and validation are reproducible from a clean checkout. The chosen RPC implementation and its limitations are documented.
+RPC connectivity, CI, and the SDK/API/MCP/Web portions of Phase 1 are implemented. Regular verification uses loopback RPCs and synthetic mocks; a limited read-only text-display diagnostic was performed separately. Reservation writes remain mock-verified only. Check tasks off after implementation and verification, distinguishing mock checks from device checks. Add configuration, dependencies, and CI as each phase needs them.
 
 ## Phase 1 — Device status and storage through every component
 

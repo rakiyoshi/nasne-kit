@@ -359,14 +359,13 @@ async fn auth_and_validation_reject_before_any_device_request() {
         "permission_denied"
     );
     assert_eq!(
-        api.connect(
-            "nasne.v1.ConnectivityService/Echo",
-            json!({"text":"probe"}),
-            None
+        api.read(
+            "nasne.v1.StorageService/GetStorageInfo",
+            json!({"deviceId":"a".repeat(17 * 1024),"storageId":0})
         )
         .await
-        .1["text"],
-        "probe"
+        .1["code"],
+        "resource_exhausted"
     );
     assert_eq!(
         api.read("nasne.v1.DeviceService/ListDevices", json!({}))
