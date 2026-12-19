@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { Code, ConnectError } from "@nasne-kit/api-client";
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
@@ -19,9 +20,9 @@ export function fields(entries: [string, string][]) {
 export function showError(container: HTMLElement, error: unknown) {
   const message = error instanceof ConnectError
     ? error.code === Code.Unauthenticated
-      ? "Authentication failed. Check NASNE_API_TOKEN on the API and Web servers."
-      : `Read failed (${Code[error.code]}). Check the API and device, then refresh.`
-    : "Unable to read data. Check the local servers, then refresh.";
+      ? t("Authentication failed. Check NASNE_API_TOKEN on the API and Web servers.")
+      : t("Read failed ({code}). Check the API and device, then refresh.", { code: Code[error.code] })
+    : t("Unable to read data. Check the local servers, then refresh.");
   const text = element("p", message);
   text.className = "error";
   text.setAttribute("role", "alert");

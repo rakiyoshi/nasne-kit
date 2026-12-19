@@ -82,3 +82,45 @@ for (const port of [devPort, previewPort, bunPort]) {
     });
   });
 }
+
+test.describe("Japanese reservation controls", () => {
+  test.use({ locale: "ja-JP" });
+  test.beforeEach(async ({ request }) => {
+    await request.post("http://127.0.0.1:64211/__test/reset", { data: {} });
+  });
+  test.afterEach(async ({ request }) => {
+    await request.post("http://127.0.0.1:64211/__test/reset", { data: {} });
+  });
+
+  test("creates and cancels using translated confirmations and feedback", async ({ page }) => {
+    await page.goto("/#guide");
+    await expect(page.locator("#status")).toHaveText("すべての読み込みが完了しました。");
+    const date = page.getByLabel("日付 · 日本標準時", { exact: true });
+    const tomorrow = new Date(`${await date.inputValue()}T12:00:00Z`);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    await date.fill(tomorrow.toISOString().slice(0, 10));
+    await page.getByRole("combobox", { name: "時刻 · 日本標準時", exact: true }).selectOption("0");
+    await expect(page.locator("#status")).toHaveText("すべての読み込みが完了しました。");
+    await page.getByRole("button", { name: "番組: Guide program 00 1", exact: true }).click();
+    await page.getByRole("button", { name: "録画予約する", exact: true }).click();
+    await expect(page.locator("#confirm-title")).toHaveText("録画予約を作成しますか？");
+    await expect(page.locator("#confirm-summary")).toContainText("内蔵 HDD");
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/nasne.v1.ReservationService/CreateReservation", async route => {
+      await pending;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "録画予約を作成", exact: true }).click();
+    await expect(page.locator("#language")).toBeDisabled();
+    release();
+    await expect(page.locator("#write-feedback")).toHaveText("録画予約を作成し、結果を確認しました。");
+    await expect(page.locator("#language")).toBeEnabled();
+    await page.getByRole("navigation").getByRole("link", { name: "録画予約", exact: true }).click();
+    await page.getByRole("button", { name: "録画予約: Guide program 00 1", exact: true }).click();
+    await page.locator("#reservation-action").click();
+    await expect(page.locator("#confirm-title")).toHaveText("録画予約を取り消しますか？");
+    await page.locator("#confirm-reservation-action").click();
+    await expect(page.locator("#write-feedback")).toHaveText("録画予約を取り消し、結果を確認しました。");
+  });
+});

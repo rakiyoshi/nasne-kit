@@ -197,3 +197,8 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
 #write-feedback { padding:12px; background:#e7efff; border:1px solid #cbdcf8; border-radius:6px; }
 #confirm-error { color:#a12f3a; }
 #confirm-program { overflow-wrap:anywhere; }
+
+@media(max-width:650px) {
+  .topbar { height:auto; min-height:48px; flex-wrap:wrap; padding-block:8px; }
+  #language { min-height:30px; padding:4px; font-size:10px; }
+}

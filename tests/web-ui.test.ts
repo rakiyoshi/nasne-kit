@@ -52,3 +52,40 @@ test("current-time marker follows the displayed window and hides outside it", ()
   expect(guideNowPosition(199n, 100n, 200n)).toBe(99);
   expect(guideNowPosition(200n, 100n, 200n)).toBeUndefined();
 });
+
+test("locale selection uses a saved supported locale, browser language, then English", async () => {
+  const { resolveLocale } = await import("../apps/web/src/i18n");
+  expect(resolveLocale("en", ["ja-JP"])).toBe("en");
+  expect(resolveLocale("ja", ["en-US"])).toBe("ja");
+  expect(resolveLocale(null, ["ja-JP", "en"])).toBe("ja");
+  expect(resolveLocale("fr", ["JA-jp"])).toBe("ja");
+  expect(resolveLocale(null, ["fr-FR", "ja"])).toBe("en");
+  expect(resolveLocale(null, [])).toBe("en");
+});
+
+test("translations preserve substitutions as text and format dates in JST", async () => {
+  const { setLocale, t } = await import("../apps/web/src/i18n");
+  const { time } = await import("../apps/web/src/format");
+  try {
+    setLocale("ja");
+    expect(t("Reading {view}…", { view: "<img>{time}" })).toBe("<img>{time}を読み込み中…");
+    expect(t("{seconds} seconds", { seconds: 123n })).toBe("123秒");
+    expect(time(undefined)).toBe("時刻不明");
+    expect(time(0n)).toBe("1970/01/01 9:00 JST");
+    setLocale("en");
+    expect(t("Refresh")).toBe("Refresh");
+    expect(time(0n)).toBe("1 Jan 1970, 09:00 JST");
+  } finally { setLocale("en"); }
+});
+
+test("static translation keys exist and Japanese messages preserve placeholders", async () => {
+  const { japanese } = await import("../apps/web/src/messages");
+  const markup = await Bun.file(new URL("../apps/web/index.html", import.meta.url)).text();
+  for (const match of markup.matchAll(/data-i18n(?:-aria-label|-placeholder)?="([^"]+)"/g)) {
+    const key = match[1]!.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+    expect(Object.hasOwn(japanese, key)).toBe(true);
+  }
+  for (const [english, translation] of Object.entries(japanese)) {
+    expect(translation.match(/\{\w+\}/g)?.sort() ?? []).toEqual(english.match(/\{\w+\}/g)?.sort() ?? []);
+  }
+});
