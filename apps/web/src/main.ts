@@ -2,7 +2,7 @@ import { createNasneClient, type Program, type Channel } from "@nasne-kit/api-cl
 import { reservationControls } from "./reservations";
 import { readDevice } from "./device";
 import { element, empty, fields, showError } from "./dom";
-import { time, shortTime, today, guideWindow, guidePosition, capacityPercent, programText } from "./format";
+import { time, shortTime, today, guideWindow, guidePosition, guideNowPosition, capacityPercent, programText } from "./format";
 import "./style.css";
 
 const client = createNasneClient(location.origin);
@@ -91,15 +91,23 @@ function renderGuide() {
   const query = byId<HTMLInputElement>("guide-search").value.trim().toLocaleLowerCase();
   const heading = element("div");
   heading.className = "timeline-heading";
-  heading.append(element("span", "Channel"), ...[0, 1, 2, 3].map(hour => element("span", shortTime(guideStart + BigInt(hour * 3600)))));
-  grid.append(heading);
+  heading.append(element("span", "Time · JST"));
+  const body = element("div");
+  body.className = "timeline-body";
+  const axis = element("div");
+  axis.className = "timeline-axis";
+  for (const hour of [0, 1, 2, 3]) {
+    const label = element("span", shortTime(guideStart + BigInt(hour * 3600)));
+    label.style.top = `${hour * 25}%`;
+    axis.append(label);
+  }
+  body.append(axis);
+  grid.append(heading, body);
   const unknown: Program[] = [];
   for (const channel of guideChannels) {
     const items = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId &&
       programText(`${program.title ?? ""} ${channel.name ?? ""}`).toLocaleLowerCase().includes(query));
     if (query && !items.length) continue;
-    const row = element("div");
-    row.className = "timeline-row";
     const name = element("div", programText(channel.name ?? "Unknown channel"));
     name.className = "timeline-channel";
     name.append(element("small", channel.channelNumber === undefined ? `Service ${channel.serviceId}` : String(channel.channelNumber)));
@@ -116,21 +124,48 @@ function renderGuide() {
       button.type = "button";
       button.className = "timeline-program";
       button.setAttribute("aria-label", `Program: ${title(program)}`);
-      button.style.left = `${position.left}%`;
-      button.style.width = `${position.width}%`;
-      button.style.top = `${lane * 88}px`;
+      button.style.top = `${position.top}%`;
+      button.style.height = `${position.height}%`;
+      button.dataset.lane = String(lane);
       button.append(element("small", `${shortTime(program.startTime)}–${shortTime(program.startTime! + BigInt(program.durationSeconds!))}`), element("strong", title(program)));
       button.addEventListener("click", () => showDetails(program, "Program"));
       track.append(button);
     }
-    track.style.height = `${Math.max(1, lanes.length) * 88 + 7}px`;
+    for (const button of track.querySelectorAll<HTMLButtonElement>(".timeline-program")) {
+      button.style.left = `${Number(button.dataset.lane) / lanes.length * 100}%`;
+      button.style.width = `${100 / lanes.length}%`;
+    }
     if (!items.length) { const note = element("p", "No programs reported for this window."); note.className = "empty-channel"; track.append(note); }
-    row.append(name, track);
-    grid.append(row);
+    heading.append(name);
+    body.append(track);
   }
-  if (!guideChannels.length) empty(grid, "No channels reported for this broadcast type.");
+  grid.style.setProperty("--channel-count", String(Math.max(1, body.children.length - 1)));
+  if (body.children.length > 1) {
+    const now = element("div");
+    now.id = "guide-now";
+    now.className = "timeline-now";
+    now.append(element("span"));
+    body.append(now);
+    updateGuideNow();
+  } else {
+    grid.replaceChildren();
+    empty(grid, guideChannels.length ? "No programs match this window's search." : "No channels reported for this broadcast type.");
+  }
   if (unknown.length) renderPrograms(byId("guide-unknown"), unknown, "Time or duration unknown", "");
 }
+
+function updateGuideNow() {
+  const line = document.getElementById("guide-now");
+  if (!line) return;
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  const position = guideNowPosition(now, guideStart, guideEnd);
+  line.hidden = position === undefined;
+  if (position === undefined) return;
+  line.style.top = `${position}%`;
+  line.firstElementChild!.textContent = `Now ${shortTime(now)}`;
+  line.setAttribute("aria-label", `Current time: ${shortTime(now)} JST`);
+}
+setInterval(updateGuideNow, 15_000);
 
 async function readSection<T>(container: HTMLElement, signal: AbortSignal, work: () => Promise<T>): Promise<T | undefined> {
   try { const result = await work(); signal.throwIfAborted(); return result; }
