@@ -2,6 +2,17 @@ name: Web screenshots
 
 on:
   pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/api-client/**"
+      - "package.json"
+      - "bun.lock"
+      - "tests/rpc/screenshots.ts"
+      - "tests/rpc/screenshots.config.ts"
+      - ".github/workflows/web-screenshots.yml"
+      - ".github/workflows/publish-web-screenshots.yml"
+      - "scripts/prepare-screenshot-pages.py"
+      - "tests/test_prepare_screenshot_pages.py"
   workflow_dispatch:
 
 permissions:
@@ -27,8 +38,17 @@ jobs:
       - run: bun run screenshots
 
       - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
         with:
           name: nasne-web-screenshots
-          path: test-results/screenshots/**/*.png
+          path: playwright-report/screenshots/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Link the PR screenshot report
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PAGES_ROOT: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          echo "[Screenshots for PR #${PR_NUMBER}](${PAGES_ROOT}/pr/${PR_NUMBER}/) (updated after the publishing workflow succeeds)." >> "$GITHUB_STEP_SUMMARY"

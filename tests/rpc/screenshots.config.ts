@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: ".",
   testMatch: "screenshots.ts",
   outputDir: "../../test-results/screenshots",
+  reporter: [["list"], ["html", { outputFolder: "../../playwright-report/screenshots", open: "never" }]],
   workers: 1,
   webServer: mockServers,
   use: {
