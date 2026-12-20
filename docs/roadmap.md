@@ -19,6 +19,7 @@ RPC connectivity, CI, and the SDK/API/MCP/Web portions of Phase 1 are implemente
 
 - [x] Add channels, paged recordings/reservations, and program details from SDK through ProgramService to Web. Public implementation evidence and synthetic verification are recorded in [program protocol notes](protocol/programs.md). **Real-device compatibility remains unverified.**
 - [x] Implement a bounded binary EPG reader and a terrestrial/BS/CS Web guide with JST date/window selection. Verify token generation, EIT checksums, decompression limits, malformed data, and browser behavior with synthetic fixtures. See [ADR 0005](adr/0005-program-browsing.md).
+- [x] Cache full program guides in API memory per device and broadcast band for 24 hours, with background revalidation on cached reads, deduplicated fetches, and live reservation preflight. Verify reuse, changes, failures, expiry, and isolation with synthetic tests.
 - [ ] Confirm program endpoints, EPG variants, Japanese text, dates, and pagination against an authorized real device.
 - [ ] Implement device-wide program search with `SearchPrograms`; current Web search only filters loaded data. Verify timestamps, time zones, search filters, and pagination.
 - [ ] Investigate the availability and meaning of conflicts and recording failures. Expose only verified functionality.
@@ -46,6 +47,6 @@ RPC connectivity, CI, and the SDK/API/MCP/Web portions of Phase 1 are implemente
 
 ## Future and open questions
 
-Design an automatic recording Controller (including missed-recording prevention for schedule changes and specials), persistent recording rules, cross-device aggregation and per-device credentials on top of the existing multiple-device support ([ADR 0008](adr/0008-multiple-devices.md)), a shared EPG cache, standalone MCP, and a CLI when needed. Do not introduce a database or event infrastructure in advance.
+Design an automatic recording Controller (including missed-recording prevention for schedule changes and specials), persistent recording rules, cross-device aggregation and per-device credentials on top of the existing multiple-device support ([ADR 0008](adr/0008-multiple-devices.md)), standalone MCP, and a CLI when needed. Do not introduce a database or event infrastructure in advance.
 
 External authentication and user-specific authorization, remote MCP compatibility, tunneled protocols, private API model differences, and terms of use remain unverified. Investigate them when implementing the relevant functionality and update the decisions and investigation notes.
