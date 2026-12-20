@@ -42,12 +42,12 @@ export function today(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
-export function guideWindow(day: string, hour: number) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(hour) || hour < 0 || hour > 20) throw new Error("Invalid guide date or hour");
-  const value = new Date(`${day}T${String(hour).padStart(2, "0")}:00:00+09:00`);
+export function guideWindow(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Invalid guide date");
+  const value = new Date(`${day}T00:00:00+09:00`);
   if (!Number.isFinite(value.getTime()) || today(value) !== day) throw new Error("Invalid guide date");
   const start = BigInt(value.getTime() / 1000);
-  return { start, end: start + 14400n };
+  return { start, end: start + 86400n };
 }
 
 export function guidePosition(start: bigint | undefined, duration: number | undefined, from: bigint, to: bigint) {

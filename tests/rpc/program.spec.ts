@@ -1,3 +1,4 @@
+import { guideRequest, guideResponse } from "../../packages/api-client/tests/guide-fixture";
 import { expect, test } from "@playwright/test";
 import { reservationRequest, reservationResponse } from "../../packages/api-client/tests/reservation-fixture";
 import { devPort, previewPort, bunPort } from "./ports";
@@ -148,7 +149,15 @@ for (const port of [devPort, previewPort, bunPort]) {
       await page.goto("/#guide");
       await expect(page.getByRole("status")).toHaveText("All reads completed.");
       await expect(page.locator(".timeline-channel")).toHaveCount(2);
-      await expect(page.locator(".timeline-program")).toHaveCount(8);
+      await expect(page.locator(".timeline-program")).toHaveCount(48);
+      await expect(page.locator("#guide-hour")).toHaveCount(0);
+      await expect(page.locator(".timeline-axis > span")).toHaveCount(24);
+      const schedule = page.getByRole("region", { name: "Program schedule, scroll to explore channels and times" });
+      expect(await schedule.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+      await page.getByRole("button", { name: "Program: Guide program 23 1", exact: true }).scrollIntoViewIfNeeded();
+      await expect(page.getByRole("button", { name: "Program: Guide program 23 1", exact: true })).toBeInViewport();
+      await page.getByRole("button", { name: "Program: Guide program 00 1", exact: true }).scrollIntoViewIfNeeded();
+      await expect(page.getByRole("button", { name: "Program: Guide program 00 1", exact: true })).toBeInViewport();
       const tracks = page.locator(".timeline-track");
       const firstTrack = await tracks.nth(0).boundingBox();
       const secondTrack = await tracks.nth(1).boundingBox();
@@ -161,31 +170,78 @@ for (const port of [devPort, previewPort, bunPort]) {
       const marker = page.locator("#guide-now");
       await expect(marker).toBeVisible();
       await expect(marker).toContainText("Now 13:30");
-      expect(await marker.evaluate(node => parseFloat(node.style.top))).toBeCloseTo(37.5, 1);
+      expect(await marker.evaluate(node => parseFloat(node.style.top))).toBeCloseTo(56.25, 2);
       await page.clock.fastForward(60_000);
       await expect(marker).toContainText("Now 13:31");
-      expect(await marker.evaluate(node => parseFloat(node.style.top))).toBeCloseTo(37.9167, 1);
+      expect(await marker.evaluate(node => parseFloat(node.style.top))).toBeCloseTo(56.3194, 2);
       await page.locator(".timeline-program").first().click();
       await expect(page.getByRole("dialog")).toContainText("Synthetic guide description.");
       await expect(page.getByRole("dialog")).toContainText("3600 seconds");
       await page.keyboard.press("Escape");
-      await page.getByLabel("Search this time window").fill("missing-program");
+      await page.getByLabel("Search this day").fill("missing-program");
       await expect(page.locator(".timeline-program")).toHaveCount(0);
-      await expect(page.locator("#guide-grid")).toContainText("No programs match this window's search.");
+      await expect(page.locator("#guide-grid")).toContainText("No programs match this day's search.");
       await expect(page.locator(".timeline-body")).toHaveCount(0);
-      await page.getByLabel("Search this time window").fill("");
+      await page.getByLabel("Search this day").fill("");
       await page.getByRole("combobox", { name: "Broadcast", exact: true }).selectOption("4");
       await expect(page.getByRole("status")).toHaveText("All reads completed.");
-      await expect(page.locator(".timeline-program")).toHaveCount(8);
+      await expect(page.locator(".timeline-program")).toHaveCount(48);
       const day = await page.getByLabel("Date · JST", { exact: true }).inputValue();
       const next = new Date(day + "T12:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);
       await page.getByLabel("Date · JST", { exact: true }).fill(next.toISOString().slice(0, 10));
       await expect(page.getByRole("status")).toHaveText("All reads completed.");
-      await expect(page.locator(".timeline-program")).toHaveCount(8);
+      await expect(page.locator(".timeline-program")).toHaveCount(48);
       await expect(marker).toBeHidden();
       await page.setViewportSize({ width: 375, height: 812 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect(await page.locator(".guide-scroll").evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+    });
+
+    test("combines guide windows, deduplicates boundary programs, and reports truncation", async ({ page }) => {
+      const starts: bigint[] = [];
+      await page.route("**/nasne.v1.ProgramService/GetProgramGuide", route => {
+        const request = guideRequest(route.request().postDataBuffer()!);
+        const start = request.startTime!;
+        starts.push(start);
+        expect(request.endTime! - start).toBe(14400n);
+        const channel = { networkId: 1, transportStreamId: 1, serviceId: 1, name: "Test channel" };
+        const programs = [
+          { ...channel, id: `program-${start}`, title: `Window ${starts.length}`, startTime: start + 3600n, durationSeconds: 1800 },
+          { ...channel, id: "unknown", title: "Unknown time" },
+        ];
+        if (starts.length <= 2) programs.push({ ...channel, id: "boundary", title: "Across boundary", startTime: starts[0]! + 12600n, durationSeconds: 3600 });
+        return route.fulfill({ contentType: "application/proto", body: guideResponse({
+          channels: [channel], programs, truncated: starts.length === 2,
+        }) });
+      });
+      await page.goto("/#guide");
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      expect(starts).toHaveLength(6);
+      expect(starts.map(start => start - starts[0]!)).toEqual([0n, 14400n, 28800n, 43200n, 57600n, 72000n]);
+      await expect(page.locator(".timeline-program")).toHaveCount(7);
+      await expect(page.getByRole("button", { name: "Program: Across boundary", exact: true })).toHaveCount(1);
+      await expect(page.locator("#guide-unknown article")).toHaveCount(1);
+      await expect(page.locator("#guide-notice")).toContainText("Some programs in this day are omitted");
+      await page.getByRole("button", { name: "Program: Window 6", exact: true }).scrollIntoViewIfNeeded();
+      await expect(page.getByRole("button", { name: "Program: Window 6", exact: true })).toBeInViewport();
+    });
+
+    test("clears an incomplete guide day and recovers on refresh", async ({ page }) => {
+      let reads = 0;
+      await page.route("**/nasne.v1.ProgramService/GetProgramGuide", route => {
+        if (++reads === 2) return route.fulfill({ status: 503, contentType: "application/json", body: '{"code":"unavailable","message":"unavailable"}' });
+        return route.continue();
+      });
+      await page.goto("/#guide");
+      await expect(page.getByRole("status")).toContainText("Some reads failed");
+      expect(reads).toBe(2);
+      await expect(page.locator(".timeline-program")).toHaveCount(0);
+      await expect(page.locator("#updated")).toBeEmpty();
+      await page.unrouteAll();
+      await page.getByRole("button", { name: "Refresh", exact: true }).click();
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await expect(page.locator(".timeline-program")).toHaveCount(48);
+      await expect(page.locator("#guide-notice")).toBeEmpty();
     });
 
     test("clears failed catalog data and recovers without retaining an error", async ({ page }) => {

@@ -12,12 +12,12 @@ test("storage capacities use decimal GB rounded to two places", () => {
 
 test("guide dates use JST, cross UTC midnight, and reject normalized invalid dates", () => {
   expect(today(new Date("2026-12-18T15:00:00Z"))).toBe("2026-12-19");
-  const window = guideWindow("2026-12-19", 0);
+  const window = guideWindow("2026-12-19");
   expect(window.start).toBe(BigInt(Date.parse("2026-12-18T15:00:00Z") / 1000));
-  expect(window.end - window.start).toBe(14400n);
-  expect(() => guideWindow("2026-02-30", 0)).toThrow();
-  expect(() => guideWindow("", 0)).toThrow();
-  expect(() => guideWindow("2026-12-19", 21)).toThrow();
+  expect(window.end - window.start).toBe(86400n);
+  expect(() => guideWindow("2026-02-30")).toThrow();
+  expect(() => guideWindow("")).toThrow();
+  expect(window.end).toBe(BigInt(Date.parse("2026-12-19T15:00:00Z") / 1000));
 });
 
 test("guide tiles clip overnight programs and preserve gaps and unknown duration", () => {

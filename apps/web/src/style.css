@@ -161,10 +161,10 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
 .timeline-heading > span { position:sticky; left:0; z-index:1; background:#edf2fa; padding:15px 6px; color:var(--muted); }
 .timeline-channel { padding:15px; border-left:1px solid var(--line); font-size:12px; overflow-wrap:anywhere; }
 .timeline-channel small { display:block; color:var(--muted); margin-top:5px; }
-.timeline-body { position:relative; height:960px; }
+.timeline-body { position:relative; height:5760px; }
 .timeline-axis { position:sticky; left:0; z-index:2; background:#edf2fa; font-size:11px; color:var(--muted); }
 .timeline-axis > span { position:absolute; left:0; right:0; padding:6px; border-top:1px solid var(--line); }
-.timeline-track { position:relative; border-left:1px solid var(--line); background:repeating-linear-gradient(180deg,transparent 0,transparent calc(25% - 1px),#eaf0f8 calc(25% - 1px),#eaf0f8 25%); }
+.timeline-track { position:relative; border-left:1px solid var(--line); background:repeating-linear-gradient(180deg,transparent 0,transparent 239px,#eaf0f8 239px,#eaf0f8 240px); }
 .timeline-program { position:absolute; display:flex; flex-direction:column; align-items:flex-start; overflow:hidden; text-align:left; border:1px solid #ccdbf1; background:#edf3ff; border-radius:5px; padding:6px; min-width:0; }
 .timeline-program:hover { background:#dce9ff; border-color:#8eacdc; }
 .timeline-program:focus-visible { z-index:1; }
