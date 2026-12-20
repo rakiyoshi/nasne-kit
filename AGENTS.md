@@ -22,6 +22,13 @@ Find full-page PNGs under `test-results/screenshots/` before the next run.
 The HTML report at `playwright-report/screenshots/index.html` includes each PNG
 as a test attachment. Run `mise exec -- bun x playwright show-report playwright-report/screenshots`
 to browse it locally. Static hosting must include the entire report directory.
+After a successful PR capture, `Publish web screenshots` publishes the report at
+`https://rakiyoshi.github.io/nasne-kit/pr/<number>/` and links it in the job summary.
+The trusted publisher must first be merged into `main`; it never executes PR code.
+GitHub Pages must use the GitHub Actions publishing source. Reports are stored on
+`gh-pages`, with the latest successful report retained for each PR, including closed PRs.
+Outdated runs are skipped. To retry a deployment, manually run `Publish web screenshots`
+on `main` with the successful capture's run ID while the PR is still open and current.
 To capture one view, append `--project=mobile --grep guide` to the last command.
 For interactive inspection, append `--debug` on a desktop with a display.
 Keep ports 64211, 28080 and 25173 free. The guide uses today's JST date.
