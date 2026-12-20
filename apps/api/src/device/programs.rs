@@ -1,4 +1,76 @@
 use super::*;
+use std::{sync::Arc, time::Duration};
+use tokio::{sync::Mutex, time::Instant};
+
+const GUIDE_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+
+#[derive(Default)]
+pub(crate) struct GuideCache {
+    entries: [Arc<GuideSlot>; 3],
+}
+
+#[derive(Default)]
+struct GuideSlot {
+    entry: Mutex<Option<Arc<CachedGuide>>>,
+    refresh: Arc<Mutex<()>>,
+}
+
+struct CachedGuide {
+    fetched_at: Instant,
+    channels: Vec<nasne_sdk::Channel>,
+    programs: Vec<nasne_sdk::Program>,
+}
+
+impl GuideSlot {
+    async fn cached(&self) -> Option<Arc<CachedGuide>> {
+        self.entry
+            .lock()
+            .await
+            .as_ref()
+            .filter(|guide| guide.fetched_at.elapsed() < GUIDE_CACHE_TTL)
+            .cloned()
+    }
+}
+
+impl GuideCache {
+    async fn get(&self, client: &NasneClient, band: u32) -> Result<Arc<CachedGuide>, ConnectError> {
+        let slot = self.entries[(band - 2) as usize].clone();
+        if let Some(guide) = slot.cached().await {
+            if let Ok(refresh) = slot.refresh.clone().try_lock_owned() {
+                let client = client.clone();
+                tokio::spawn(async move {
+                    let _refresh = refresh;
+                    if let Ok(guide) = fetch_guide(&client, band).await {
+                        *slot.entry.lock().await = Some(Arc::new(guide));
+                    }
+                });
+            }
+            return Ok(guide);
+        }
+
+        let _refresh = slot.refresh.lock().await;
+        if let Some(guide) = slot.cached().await {
+            return Ok(guide);
+        }
+        let guide = Arc::new(fetch_guide(client, band).await?);
+        *slot.entry.lock().await = Some(guide.clone());
+        Ok(guide)
+    }
+}
+
+async fn fetch_guide(client: &NasneClient, band: u32) -> Result<CachedGuide, ConnectError> {
+    let channels = client.list_channels(band).await.map_err(sdk_error)?;
+    let mut programs = client
+        .get_program_guide(&channels)
+        .await
+        .map_err(sdk_error)?;
+    programs.sort_by_key(|p| (p.start_time.unwrap_or(i64::MAX), p.service_id, p.id.clone()));
+    Ok(CachedGuide {
+        fetched_at: Instant::now(),
+        channels,
+        programs,
+    })
+}
 
 fn page_size(offset: u32, size: u32) -> Result<u32, ConnectError> {
     if offset > 1_000_000 || size > 64 {
@@ -126,31 +198,81 @@ impl ProgramService for DeviceApi {
                 "guide interval must be at most 24 hours",
             ));
         }
-        let channels = device
-            .client
-            .list_channels(request.broadcasting_type)
-            .await
-            .map_err(sdk_error)?;
-        let mut programs = device
-            .client
-            .get_program_guide(&channels)
-            .await
-            .map_err(sdk_error)?;
-        programs.retain(|p| {
-            p.start_time.is_none_or(|time| {
-                time < end
-                    && time.saturating_add(i64::from(p.duration_seconds.unwrap_or(0)).max(1))
-                        > start
+        let guide = device
+            .guide_cache
+            .get(&device.client, request.broadcasting_type)
+            .await?;
+        let mut programs: Vec<_> = guide
+            .programs
+            .iter()
+            .filter(|p| {
+                p.start_time.is_none_or(|time| {
+                    time < end
+                        && time.saturating_add(i64::from(p.duration_seconds.unwrap_or(0)).max(1))
+                            > start
+                })
             })
-        });
-        programs.sort_by_key(|p| (p.start_time.unwrap_or(i64::MAX), p.service_id, p.id.clone()));
+            .take(257)
+            .cloned()
+            .collect();
         let truncated = programs.len() > 256;
         programs.truncate(256);
         Response::ok(GetProgramGuideResponse {
-            channels: channels.into_iter().map(channel).collect(),
+            channels: guide.channels.iter().cloned().map(channel).collect(),
             programs: programs.into_iter().map(program).collect(),
             truncated,
             ..Default::default()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+
+    #[tokio::test]
+    async fn a_day_old_entry_requires_a_successful_refresh_and_failures_are_not_cached() {
+        let cache = GuideCache::default();
+        let slot = &cache.entries[0];
+        *slot.entry.lock().await = Some(Arc::new(CachedGuide {
+            fetched_at: Instant::now() - (GUIDE_CACHE_TTL - Duration::from_secs(1)),
+            channels: Vec::new(),
+            programs: Vec::new(),
+        }));
+        assert!(slot.cached().await.is_some());
+        *slot.entry.lock().await = Some(Arc::new(CachedGuide {
+            fetched_at: Instant::now() - GUIDE_CACHE_TTL,
+            channels: Vec::new(),
+            programs: Vec::new(),
+        }));
+        assert!(slot.cached().await.is_none());
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let client =
+            NasneClient::new(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+        let task = tokio::spawn(async move {
+            for status in [503, 200] {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut headers = Vec::new();
+                while !headers.ends_with(b"\r\n\r\n") {
+                    headers.push(stream.read_u8().await.unwrap());
+                }
+                let body = r#"{"errorcode":0,"channel":[]}"#;
+                stream.write_all(format!(
+                    "HTTP/1.1 {status} Mock\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()
+                ).as_bytes()).await.unwrap();
+            }
+        });
+        assert!(
+            matches!(cache.get(&client, 2).await, Err(e) if e.code == connectrpc::ErrorCode::Unavailable)
+        );
+        assert!(slot.cached().await.is_none());
+        assert!(cache.get(&client, 2).await.unwrap().programs.is_empty());
+        assert!(slot.cached().await.is_some());
+        task.await.unwrap();
     }
 }

@@ -225,6 +225,7 @@ pub fn service(config: Config) -> ConnectRpcService {
                 id: d.id,
                 client: d.client,
                 requests: Semaphore::new(4),
+                guide_cache: Default::default(),
                 writes: Arc::new(device::reservations::WriteState::new(writes)),
             })
             .collect(),

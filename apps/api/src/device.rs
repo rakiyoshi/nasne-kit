@@ -11,6 +11,7 @@ pub(crate) struct Configured {
     pub id: String,
     pub client: NasneClient,
     pub requests: Semaphore,
+    pub guide_cache: programs::GuideCache,
     pub writes: std::sync::Arc<reservations::WriteState>,
 }
 
