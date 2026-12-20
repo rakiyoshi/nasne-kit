@@ -361,9 +361,13 @@ mise exec -- python3 scripts/confirm-status-contract.py --confirm-read-only http
 
 # Inspect the same device using SDK parsing; output may contain private names.
 mise exec -- cargo run --locked -p nasne-sdk --example inspect -- --confirm-read-only http://HOST:64210
+
+# Time terrestrial guide retrieval with a 30-second per-request deadline.
+# Output contains only elapsed times, counts, and sanitized SDK errors.
+mise exec -- cargo run --locked -p nasne-sdk --example inspect-guide -- --confirm-read-only http://HOST:64210
 ```
 
-The capture script requests all four endpoints, including one explicitly selected disk. The SDK example requests capacity for each listed disk. Do not publish raw captures or inspection output. Neither command writes device settings or retries failed requests.
+The capture script requests all four endpoints, including one explicitly selected disk. The SDK `inspect` example requests capacity for each listed disk. Do not publish raw captures or inspection output. The `inspect-guide` example queries terrestrial channels and the stored guide, prints counts and elapsed times even when a read fails, and allows 30 seconds per HTTP request without changing application defaults. Run it from a machine that can reach the device; it bypasses the API, Web, and cluster network path. None of these commands writes device settings or retries failed requests.
 
 ## Development approach
 
