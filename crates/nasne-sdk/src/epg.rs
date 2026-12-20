@@ -57,6 +57,7 @@ impl NasneClient {
             .bytes(
                 self.http
                     .post(url)
+                    .timeout(self.guide_timeout)
                     .header("Content-Type", "application/binary")
                     .header("X-DTVToken", token)
                     .body(body),
@@ -393,6 +394,50 @@ fn parse_descriptors(mut bytes: &[u8], event: &mut Event) -> Result<(), Error> {
 mod tests {
     use super::*;
     use std::io::Write;
+    use std::time::Duration;
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+
+    #[tokio::test]
+    async fn explicit_deadline_still_bounds_a_stalled_epg_read() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let client = NasneClient::with_timeout(
+            &format!("http://{}", listener.local_addr().unwrap()),
+            Duration::from_millis(100),
+        )
+        .unwrap();
+        let task =
+            tokio::spawn(async move {
+                let replies: [&[u8]; 3] = [
+                    include_bytes!("../../../tests/fixtures/programs/synthetic-version.bin"),
+                    br#"{"errorcode":0,"macAddr":"02:00:00:12:34:56"}"#,
+                    b"",
+                ];
+                for (index, body) in replies.into_iter().enumerate() {
+                    let (mut stream, _) = listener.accept().await.unwrap();
+                    let mut headers = Vec::new();
+                    while !headers.ends_with(b"\r\n\r\n") {
+                        headers.push(stream.read_u8().await.unwrap());
+                    }
+                    if index == 2 {
+                        assert!(headers.starts_with(b"POST /chEpg/EPGGet "));
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                    }
+                    stream.write_all(format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                ).as_bytes()).await.unwrap();
+                    stream.write_all(body).await.unwrap();
+                }
+            });
+        assert!(matches!(
+            client.get_program_guide(&channels()).await,
+            Err(Error::Timeout)
+        ));
+        task.abort();
+    }
 
     fn encode(plain: &[u8]) -> Vec<u8> {
         let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());

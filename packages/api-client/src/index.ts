@@ -15,7 +15,7 @@ export { Code, ConnectError } from "@connectrpc/connect";
 export function createNasneClient(baseUrl: string, token?: string) {
   const transport = createConnectTransport({
     baseUrl,
-    defaultTimeoutMs: 10_000,
+    defaultTimeoutMs: 30_000,
     useBinaryFormat: true,
     interceptors: [(next) => async (request) => {
       if (token !== undefined) request.header.set("Authorization", `Bearer ${token}`);

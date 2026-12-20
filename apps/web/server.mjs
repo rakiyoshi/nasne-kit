@@ -34,7 +34,7 @@ export async function startWebServer(env = process.env, directory = new URL("./d
         try {
           const response = await fetch(origin + path, {
             method: "POST", headers, body: await request.arrayBuffer(), redirect: "error",
-            signal: AbortSignal.any([request.signal, AbortSignal.timeout(writeMethods.has(path) ? 32_000 : 12_000)]),
+            signal: AbortSignal.any([request.signal, AbortSignal.timeout(32_000)]),
           });
           return new Response(response.body, {
             status: response.status,
