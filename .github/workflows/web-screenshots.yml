@@ -27,8 +27,9 @@ jobs:
       - run: bun run screenshots
 
       - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
         with:
           name: nasne-web-screenshots
-          path: test-results/screenshots/**/*.png
+          path: playwright-report/screenshots/
           if-no-files-found: error
           retention-days: 14

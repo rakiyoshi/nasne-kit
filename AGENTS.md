@@ -19,6 +19,9 @@ mise exec -- bun run screenshots
 ```
 
 Find full-page PNGs under `test-results/screenshots/` before the next run.
+The HTML report at `playwright-report/screenshots/index.html` includes each PNG
+as a test attachment. Run `mise exec -- bun x playwright show-report playwright-report/screenshots`
+to browse it locally. Static hosting must include the entire report directory.
 To capture one view, append `--project=mobile --grep guide` to the last command.
 For interactive inspection, append `--debug` on a desktop with a display.
 Keep ports 64211, 28080 and 25173 free. The guide uses today's JST date.

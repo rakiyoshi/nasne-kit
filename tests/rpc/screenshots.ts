@@ -16,10 +16,11 @@ for (const [view, selector] of Object.entries(screens)) {
     await page.goto("/#" + view);
     await expect(page.getByRole("status")).toHaveText("All reads completed.");
     await expect(page.locator(selector).first()).toBeVisible();
-    await page.screenshot({
+    const screenshot = await page.screenshot({
       path: info.outputPath(`${info.project.name}-${view}.png`),
       animations: "disabled",
       fullPage: true,
     });
+    await info.attach(`${info.project.name}-${view}`, { body: screenshot, contentType: "image/png" });
   });
 }
