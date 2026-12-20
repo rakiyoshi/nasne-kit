@@ -24,8 +24,8 @@ The SDK, synthetic fixtures, generated contracts, authenticated API with default
 | SDK | `crates/nasne-sdk/` | Hide nasne-specific communication, data formats, model differences, and errors. Provide typed device status, HDD capacity, channels, recording/reservation pages, and EPG results |
 | Protobuf contract | `proto/nasne/v1/` | Single source of truth for the external API. Device, Storage, Program, and Reservation services exist |
 | Generated Rust types | `crates/nasne-proto/` | Types and service definitions generated from proto. Never edit by hand |
-| API | `apps/api/` | Resolve a configured device ID, require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
-| MCP | `apps/mcp/` | Thin `rmcp` stdio adapter over gRPC in a separate container. Read-only `get_device_status` and `get_storage_info` tools; Streamable HTTP remains unverified |
+| API | `apps/api/` | Resolve one of up to 16 configured device IDs ([ADR 0008](adr/0008-multiple-devices.md)), require shared-token read access, validate inputs, and map SDK results/errors to RPC types |
+| MCP | `apps/mcp/` | Thin `rmcp` stdio adapter over gRPC in a separate container. Read-only `list_devices`, `get_device_status`, and `get_storage_info` tools; Streamable HTTP remains unverified |
 | Web | `apps/web/` | TypeScript dashboard plus a thin Bun server for static assets and same-origin Connect forwarding. Separate image and Compose service; server-held credentials. Vite provides development/preview |
 | TypeScript client | `packages/api-client/` | Generated proto types, RPC connection settings, and caller-supplied bearer authentication |
 | Exporter | `apps/exporter/` | Prometheus `/metrics` backed directly by the SDK. Expose device reachability and capacity |

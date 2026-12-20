@@ -65,6 +65,6 @@ These checks do not establish hardware compatibility, remote security, tunnel su
 
 ## Alternatives and follow-up
 
-A generic SDK proxy would expose private wire details and allow consumers to choose origins. An aggregate capacity RPC would add hidden fan-out and partial-failure policy before consumers need it. Neither is included. Multiple devices, token scopes, persistence, device writes, MCP tools, and a device dashboard are separate increments. The stable ID and per-disk contracts allow those callers to grow without depending on private device URLs.
+A generic SDK proxy would expose private wire details and allow consumers to choose origins. An aggregate capacity RPC would add hidden fan-out and partial-failure policy before consumers need it. Neither is included. Token scopes, persistence, device writes, MCP tools, and a device dashboard are separate increments. The stable ID and per-disk contracts allow those callers to grow without depending on private device URLs. Multiple devices were later added without contract changes; see [ADR 0008](0008-multiple-devices.md).
 
 Sources: [ADR 0001](0001-rpc-connectivity.md), [SDK protocol contract](../protocol/status-storage.md), [connectrpc interceptor API](https://docs.rs/connectrpc/0.10.0/connectrpc/interceptor/trait.Interceptor.html), [deadline policy](https://docs.rs/connectrpc/0.10.0/connectrpc/struct.DeadlinePolicy.html), [subtle comparison API](https://docs.rs/subtle/2.6.1/subtle/trait.ConstantTimeEq.html).

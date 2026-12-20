@@ -1,43 +1,58 @@
 use connectrpc::Server;
-use nasne_api::Config;
+use nasne_api::{Config, DeviceConfig};
 use std::net::SocketAddr;
 
 fn required_env(name: &str) -> Result<String, String> {
     std::env::var(name).map_err(|_| format!("{name} must be set to valid Unicode"))
 }
 
+/// A set, non-empty variable as Unicode; unset and empty both mean absent.
+fn optional_env(name: &str) -> Result<Option<String>, String> {
+    match std::env::var_os(name) {
+        Some(value) if !value.is_empty() => value
+            .into_string()
+            .map(Some)
+            .map_err(|_| format!("{name} must be valid Unicode")),
+        _ => Ok(None),
+    }
+}
+
+const SINGLE_DEVICE: [&str; 4] = [
+    "NASNE_DEVICE_ID",
+    "NASNE_ORIGIN",
+    "NASNE_MEDIA_ORIGIN",
+    "NASNE_SCHEDULE_ORIGIN",
+];
+
+fn devices() -> Result<Vec<DeviceConfig>, Box<dyn std::error::Error + Send + Sync>> {
+    if let Some(json) = optional_env("NASNE_DEVICES")? {
+        for name in SINGLE_DEVICE {
+            if optional_env(name)?.is_some() {
+                return Err(format!("{name} cannot be combined with NASNE_DEVICES").into());
+            }
+        }
+        return Ok(nasne_api::devices_from_json(&json)?);
+    }
+    let mut device = DeviceConfig::new(
+        &required_env("NASNE_DEVICE_ID")?,
+        &required_env("NASNE_ORIGIN")?,
+    )?;
+    if let Some(origin) = optional_env("NASNE_MEDIA_ORIGIN")? {
+        device = device.with_media_origin(&origin)?;
+    }
+    if let Some(origin) = optional_env("NASNE_SCHEDULE_ORIGIN")? {
+        device = device.with_schedule_origin(&origin)?;
+    }
+    Ok(vec![device])
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let device_id = required_env("NASNE_DEVICE_ID")?;
-    let origin = required_env("NASNE_ORIGIN")?;
+    let devices = devices()?;
     let token = required_env("NASNE_API_TOKEN")?;
-    let mut config = Config::new(&device_id, &origin, &token)?;
-    if let Some(media) = std::env::var_os("NASNE_MEDIA_ORIGIN")
-        && !media.is_empty()
-    {
-        config = config.with_media_origin(
-            media
-                .to_str()
-                .ok_or("NASNE_MEDIA_ORIGIN must be valid Unicode")?,
-        )?;
-    }
-    for (name, apply) in [
-        (
-            "NASNE_SCHEDULE_ORIGIN",
-            Config::with_schedule_origin as fn(Config, &str) -> Result<Config, &'static str>,
-        ),
-        ("NASNE_API_WRITE_TOKEN", Config::with_write_token),
-    ] {
-        if let Some(value) = std::env::var_os(name)
-            && !value.is_empty()
-        {
-            config = apply(
-                config,
-                value
-                    .to_str()
-                    .ok_or("optional API configuration must be valid Unicode")?,
-            )?;
-        }
+    let mut config = Config::from_devices(devices, &token)?;
+    if let Some(write) = optional_env("NASNE_API_WRITE_TOKEN")? {
+        config = config.with_write_token(&write)?;
     }
     let address = bind_address(std::env::var("NASNE_API_BIND"))?;
     let server = Server::bind(address).await?;

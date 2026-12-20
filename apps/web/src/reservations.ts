@@ -31,7 +31,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
   confirm.addEventListener("click", async () => {
     if (!pending || busy || confirm.disabled) return;
     busy = true;
-    node<HTMLSelectElement>("language").disabled = true;
+    for (const id of ["language", "device-select"]) node<HTMLSelectElement>(id).disabled = true;
     confirm.disabled = true;
     dismiss.disabled = true;
     dialog.setAttribute("aria-busy", "true");
@@ -55,7 +55,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
       node("confirm-error").hidden = false;
     } finally {
       busy = false;
-      node<HTMLSelectElement>("language").disabled = false;
+      for (const id of ["language", "device-select"]) node<HTMLSelectElement>(id).disabled = false;
       dismiss.disabled = false;
       dialog.setAttribute("aria-busy", "false");
     }

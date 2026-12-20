@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. A read-only stdio MCP server exposes device status and storage tools through the API. Playback and Exporter remain unimplemented.
+**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and select terrestrial/BS/CS schedules by date and four-hour JST window. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. A read-only stdio MCP server exposes device listing, status, and storage tools through the API. One API can serve up to 16 devices; Web switches between them with a header selector. Playback and Exporter remain unimplemented.
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
@@ -102,6 +102,7 @@ The Web workflow uses these process environment variables for connection and aut
 | Variable | Process | Meaning |
 | --- | --- | --- |
 | `NASNE_DEVICE_ID` | API | Stable public device ID |
+| `NASNE_DEVICES` | API | Optional JSON array for several devices; replaces the four single-device variables. See [Multiple devices](#multiple-devices) |
 | `NASNE_ORIGIN` | API | Device HTTP origin, including its status port |
 | `NASNE_MEDIA_ORIGIN` | API | Optional HTTP origin for recording/reservation reads; empty or unset selects the status host on port 64220 |
 | `NASNE_SCHEDULE_ORIGIN` | API | Optional SOAP HTTP origin; empty or unset selects the status host on port 64230 and fixed `/XSRS` path |
@@ -165,6 +166,7 @@ Run the browser checks after installing Chromium (on Linux, use `install --with-
 mise exec -- bun x playwright install chromium
 mise exec -- bun run --no-env-file test:web-server
 mise exec -- bun run --no-env-file test:rpc
+mise exec -- bun run --no-env-file test:multi-device
 ```
 
 CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, Bun server tests, Chromium RPC tests, and the separate Web/API/MCP image builds. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
@@ -201,7 +203,7 @@ curl --fail-with-body http://127.0.0.1:8080/nasne.v1.DeviceService/ListDevices \
   -d '{}'
 ```
 
-The response lists the configured device ID. Every RPC requires the configured bearer token. Compose requires all three configuration values and reads them from `.env` or the shell. Stop any native API process using port 8080 first.
+The response lists the configured device IDs. Every RPC requires the configured bearer token. Compose requires the token plus either `NASNE_DEVICE_ID`/`NASNE_ORIGIN` or `NASNE_DEVICES`, read from `.env` or the shell; the API rejects missing or ambiguous device configuration at startup. Stop any native API process using port 8080 first.
 
 To start only the API, use `docker compose up --build -d nasne-api`. The development helper does this before starting host Vite.
 
@@ -240,10 +242,11 @@ A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `late
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
+| `list_devices` | none | Configured device IDs, without contacting hardware |
 | `get_device_status` | optional `device_id` | Device name and raw tuning status |
 | `get_storage_info` | optional `device_id`, optional `storage_id` | Name, capacities, and raw flags for every listed HDD, or one selected HDD |
 
-`device_id` may be omitted while the API has one configured device. Results are structured JSON; `null` means unknown, and 64-bit values are decimal strings. Any failed read fails the whole call with a fixed message such as `the device or the API is unavailable (unavailable)`. Both tools carry read-only, non-destructive, idempotent annotations; the API enforces read-only access. See [ADR 0007](docs/adr/0007-read-only-mcp.md).
+`device_id` may be omitted while the API has one configured device; with several, call `list_devices` and pass one of its IDs. Results are structured JSON; `null` means unknown, and 64-bit values are decimal strings. Any failed read fails the whole call with a fixed message such as `the device or the API is unavailable (unavailable)`. All tools carry read-only, non-destructive, idempotent annotations; the API enforces read-only access. See [ADR 0007](docs/adr/0007-read-only-mcp.md).
 
 Configuration: `NASNE_API_TOKEN` (required, the API's read token) and `NASNE_API_ORIGIN` (default `http://127.0.0.1:8080`, `http://host[:port]` only). Standard output carries only JSON-RPC; logs go to stderr. Closing stdin stops the server.
 
@@ -287,7 +290,7 @@ The container reads `NASNE_API_TOKEN` from `.env` and reaches `http://nasne-api:
 
 ## Device/Storage API
 
-The API requires `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, and `NASNE_API_TOKEN` before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set both `NASNE_ORIGIN` and `NASNE_MEDIA_ORIGIN` to `http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints device origins or tokens. The binary defaults to `127.0.0.1:8080`; `NASNE_API_BIND` accepts an IP address and port to override it, as the Docker image does. It handles Ctrl-C with graceful shutdown. Restart to rotate the token.
+The API requires `NASNE_API_TOKEN` and either `NASNE_DEVICE_ID` with `NASNE_ORIGIN` or `NASNE_DEVICES` (see [Multiple devices](#multiple-devices)) before startup. Device IDs use 1-64 ASCII letters, digits, underscores or hyphens. Origins use the SDK validation below. Tokens use 32-128 ASCII bearer-token characters; generate a random secret as shown above. For mock-only development, run `mise exec -- node tests/rpc/mock-nasne.mjs` in a separate terminal and set both `NASNE_ORIGIN` and `NASNE_MEDIA_ORIGIN` to `http://127.0.0.1:64211`. Startup validates configuration without contacting the device and never prints device origins or tokens. The binary defaults to `127.0.0.1:8080`; `NASNE_API_BIND` accepts an IP address and port to override it, as the Docker image does. It handles Ctrl-C with graceful shutdown. Restart to rotate the token.
 
 Authenticated RPCs use `Authorization: Bearer <token>`. The token grants read access to `DeviceService/ListDevices`, `DeviceService/GetDeviceStatus`, `StorageService/ListStorage`, and `StorageService/GetStorageInfo`. `ListDevices` returns configured IDs even if the device is offline. Obtain HDD IDs from `ListStorage`, then explicitly supply `storage_id` (including zero) to `GetStorageInfo`. The same credential also grants `ProgramService/ListChannels`, `ListRecordings`, `ListReservations`, and `GetProgramGuide`; see [program limits and protocol evidence](docs/protocol/programs.md). Status reads name and tuning status sequentially; any failure fails the whole RPC. Missing fields remain unknown, raw state codes are preserved, and capacities are provisionally bytes.
 
@@ -311,7 +314,19 @@ if (storage.length > 0) {
 
 Use the generated `DeviceServiceClient` and `StorageServiceClient` for Rust, following the transport setup in [the gRPC example](apps/api/examples/grpc.rs) and adding `ClientConfig::with_default_header("authorization", format!("Bearer {token}"))` with a ten-second default timeout. The Web proxies forward only the explicitly allowed RPC paths unchanged.
 
-The server caps inbound bodies at 16 KiB and RPC messages at 4 MiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four. RPC deadlines default to ten seconds and cannot exceed thirty seconds; SDK operations retain five-second deadlines including queue wait. Reads have no automatic retries or cached successes. Reservation writes keep bounded process-local operation receipts to prevent resending the same operation. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
+The server caps inbound bodies at 16 KiB and RPC messages at 4 MiB, names at 1024 UTF-8 bytes, HDD lists at 64 entries, and active hardware RPCs at four per device. RPC deadlines default to ten seconds and cannot exceed thirty seconds; SDK operations retain five-second deadlines including queue wait. Reads have no automatic retries or cached successes. Reservation writes keep bounded process-local operation receipts to prevent resending the same operation. Authentication/input failures never initiate device requests. Device failures produce sanitized RPC errors; see [ADR 0002](docs/adr/0002-read-only-api.md) for the mapping and limitations.
+
+### Multiple devices
+
+One API process serves 1-16 devices. Leave `NASNE_DEVICE_ID`, `NASNE_ORIGIN`, `NASNE_MEDIA_ORIGIN`, and `NASNE_SCHEDULE_ORIGIN` empty and set `NASNE_DEVICES` to a JSON array instead, for example in `.env`:
+
+```sh
+NASNE_DEVICES='[{"id":"living","origin":"http://HOST1:64210"},{"id":"bedroom","origin":"http://HOST2:64210"}]'
+```
+
+Each entry requires `id` (the same 1-64 character rule) and `origin`, and may set `media_origin` and `schedule_origin`; omitted or empty values select the status host on ports 64220 and 64230. IDs must be unique. Setting both `NASNE_DEVICES` and a single-device variable fails at startup. For `dev:local`, export `NASNE_DEVICES` instead of `NASNE_DEVICE_ID`/`NASNE_ORIGIN`.
+
+`ListDevices` returns the IDs in this order. Every other RPC reads only the device named by its `device_id`. Each device has its own request queue, four-request admission budget, and reservation write serialization, so one slow or offline device does not block the others. The read and write tokens apply to every device. Web shows a device selector in the header when more than one device is configured and remembers the choice in browser storage. MCP clients can call `list_devices`. See [ADR 0008](docs/adr/0008-multiple-devices.md).
 
 ## SDK development
 

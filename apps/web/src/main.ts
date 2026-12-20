@@ -22,6 +22,10 @@ let guideChannels: Channel[] = [];
 let recordingOffsets = [0], reservationOffsets = [0];
 let nextRecording: number | undefined, nextReservation: number | undefined;
 let guideStart = 0n, guideEnd = 0n;
+const deviceSelect = byId<HTMLSelectElement>("device-select");
+const deviceKey = "nasne-kit.device";
+let selectedDevice = "";
+try { selectedDevice = localStorage.getItem(deviceKey) ?? ""; } catch { /* Storage may be disabled. */ }
 const number = { format: (value: number) => value.toLocaleString(locale) };
 const title = (program: Program) => programText(program.title ?? "").trim() || t("Untitled program");
 const duration = (value: number | undefined) => value === undefined ? t("Unknown duration") : t("{seconds} seconds", { seconds: value });
@@ -230,8 +234,15 @@ async function load() {
       status.textContent = t("No devices configured.");
       return;
     }
-    const deviceId = devices.devices[0].id;
-    reservation.configure(deviceId, devices.devices[0].reservationWritesEnabled);
+    // Keep the saved selection while it is still configured; otherwise use the first device.
+    const device = devices.devices.find(d => d.id === selectedDevice) ?? devices.devices[0];
+    const deviceId = device.id;
+    selectedDevice = deviceId;
+    deviceSelect.replaceChildren(...devices.devices.map(d => new Option(d.id, d.id)));
+    deviceSelect.value = deviceId;
+    deviceSelect.hidden = devices.devices.length < 2;
+    if (devices.devices.length > 1) byId("connected-device").textContent = deviceId;
+    reservation.configure(deviceId, device.reservationWritesEnabled);
     if (active === "devices" || active === "overview") {
       const result = await readDevice(client, deviceId, options);
       complete = result.complete;
@@ -349,6 +360,14 @@ for (const kind of ["recording", "reservation"] as const) {
   byId(`${kind}-prev`).addEventListener("click", () => { const offsets = kind === "recording" ? recordingOffsets : reservationOffsets; if (offsets.length > 1) { offsets.pop(); void load(); } });
 }
 refresh.addEventListener("click", () => { void load(); });
+deviceSelect.addEventListener("change", () => {
+  selectedDevice = deviceSelect.value;
+  try { localStorage.setItem(deviceKey, selectedDevice); } catch { /* Keep the selection for this session. */ }
+  recordingOffsets = [0]; reservationOffsets = [0];
+  for (const modal of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) modal.close();
+  byId("write-feedback").hidden = true;
+  void load();
+});
 byId("close-detail").addEventListener("click", () => dialog.close());
 addEventListener("hashchange", () => route(true));
 const language = byId<HTMLSelectElement>("language");
