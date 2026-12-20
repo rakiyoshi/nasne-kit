@@ -2,6 +2,14 @@ name: Web screenshots
 
 on:
   pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/api-client/**"
+      - "package.json"
+      - "bun.lock"
+      - "tests/rpc/screenshots.ts"
+      - "tests/rpc/screenshots.config.ts"
+      - ".github/workflows/web-screenshots.yml"
   workflow_dispatch:
 
 permissions:
