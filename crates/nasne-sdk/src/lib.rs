@@ -50,17 +50,21 @@ pub struct NasneClient {
     media_origin: Url,
     schedule_origin: Url,
     timeout: Duration,
+    guide_timeout: Duration,
     request_lock: Arc<Mutex<()>>,
 }
 
 impl NasneClient {
     /// Use an HTTP origin, e.g. `http://nasne.example:64210`.
     /// Include port 64210 for hardware. No request is sent during construction.
+    /// Requests allow five seconds, or twenty seconds for the binary EPG read.
     pub fn new(origin: &str) -> Result<Self, Error> {
-        Self::with_timeout(origin, Duration::from_secs(5))
+        let mut client = Self::with_timeout(origin, Duration::from_secs(5))?;
+        client.guide_timeout = Duration::from_secs(20);
+        Ok(client)
     }
 
-    /// The deadline includes waiting for another request and reading the body.
+    /// Override all HTTP deadlines, including EPG. Includes queue and body reads.
     pub fn with_timeout(origin: &str, timeout: Duration) -> Result<Self, Error> {
         if timeout.is_zero() || timeout > Duration::from_secs(60) {
             return Err(Error::InvalidConfiguration("timeout must be in (0, 60s]"));
@@ -88,6 +92,7 @@ impl NasneClient {
             media_origin,
             schedule_origin,
             timeout,
+            guide_timeout: timeout,
             request_lock: Arc::new(Mutex::new(())),
         })
     }
@@ -193,9 +198,11 @@ impl NasneClient {
         limit: usize,
         allow_soap_fault: bool,
     ) -> Result<(u16, Vec<u8>), Error> {
-        tokio::time::timeout(self.timeout, async {
+        let request = request.build().map_err(transport_error)?;
+        let timeout = request.timeout().copied().unwrap_or(self.timeout);
+        tokio::time::timeout(timeout, async {
             let _guard = self.request_lock.lock().await;
-            let mut response = request.send().await.map_err(transport_error)?;
+            let mut response = self.http.execute(request).await.map_err(transport_error)?;
             let status = response.status().as_u16();
             if !response.status().is_success() && !(allow_soap_fault && status == 500) {
                 return Err(Error::HttpStatus(response.status().as_u16()));

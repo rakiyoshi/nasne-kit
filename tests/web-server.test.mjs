@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { startWebServer } from "../apps/web/server.mjs";
+import { createNasneClient } from "../packages/api-client/src/index.ts";
 
 const token = "synthetic-test-token-00000000000000";
 const path = "/nasne.v1.DeviceService/ListDevices";
@@ -17,7 +18,7 @@ beforeEach(async () => {
   await writeFile(join(directory, "private.txt"), "private-fixture");
   requests = [];
   reply = () => Response.json({ devices: [{ id: "synthetic" }] });
-  upstream = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+  upstream = Bun.serve({ hostname: "127.0.0.1", port: 0, idleTimeout: 35, async fetch(request) {
     requests.push({ url: request.url, headers: request.headers, body: await request.text() });
     return reply();
   } });
@@ -143,12 +144,26 @@ test("configuration errors do not disclose values and missing assets fail startu
   await expect(startWebServer(env, root)).rejects.toThrow("Web assets are missing");
 });
 
+test("allows guide reads beyond the former browser and proxy deadlines", async () => {
+  reply = async () => {
+    await Bun.sleep(13_000);
+    return new Response(new Uint8Array(), { headers: { "Content-Type": "application/proto" } });
+  };
+  const client = createNasneClient(web.url.origin);
+  const result = await client.program.getProgramGuide({ deviceId: "synthetic", broadcastingType: 2, startTime: 1n, endTime: 2n });
+  expect(result.programs).toEqual([]);
+  expect(requests).toHaveLength(1);
+  const remaining = Number(requests[0].headers.get("connect-timeout-ms"));
+  expect(remaining).toBeGreaterThan(25_000);
+  expect(remaining).toBeLessThanOrEqual(30_000);
+}, 20_000);
+
 test("bounds upstream request time and returns a sanitized error", async () => {
   reply = () => new Promise(() => {});
   const response = await call();
   expect(response.status).toBe(502);
   expect(await response.json()).toEqual({ code: "unavailable", message: "API request failed." });
-}, 15_000);
+}, 35_000);
 
 test("write forwarding is opt-in, requires Origin, and uses a separate credential", async () => {
   const writePath = "/nasne.v1.ReservationService/CreateReservation";

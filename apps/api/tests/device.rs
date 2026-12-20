@@ -143,6 +143,77 @@ impl Drop for Api {
 }
 
 #[tokio::test]
+async fn guide_reads_allow_slow_epg_responses_beyond_the_old_sdk_and_rpc_deadlines() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let channels = json!({"errorcode":0,"channel":[
+        {"networkId":102,"transportStreamId":12,"serviceId":101,"serviceType":1},
+        {"networkId":102,"transportStreamId":12,"serviceId":102,"serviceType":1}
+    ]})
+    .to_string();
+    let task = tokio::spawn(async move {
+        let replies: [(&str, &[u8]); 4] = [
+            (
+                "GET /status/channelListGet?broadcastingType=2 HTTP/1.1",
+                channels.as_bytes(),
+            ),
+            (
+                "GET /status/EPGVersionInfoGet?broadcastingType=2 HTTP/1.1",
+                include_bytes!("../../../tests/fixtures/programs/synthetic-version.bin"),
+            ),
+            (
+                "GET /status/networkIfInfoGet HTTP/1.1",
+                br#"{"errorcode":0,"macAddr":"02:00:00:12:34:56"}"#,
+            ),
+            (
+                "POST /chEpg/EPGGet HTTP/1.1",
+                include_bytes!("../../../tests/fixtures/programs/synthetic-guide.bin"),
+            ),
+        ];
+        for (path, body) in replies {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            assert_eq!(read_request(&mut stream).await, path);
+            if path.starts_with("POST") {
+                let mut request_body = [0; 56];
+                stream.read_exact(&mut request_body).await.unwrap();
+                tokio::time::sleep(Duration::from_secs(13)).await;
+            }
+            stream
+                .write_all(
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    )
+                    .as_bytes(),
+                )
+                .await
+                .unwrap();
+            stream.write_all(body).await.unwrap();
+        }
+    });
+    let api = Api::start(&origin).await;
+    let response = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .unwrap()
+        .post(format!(
+            "{}/nasne.v1.ProgramService/GetProgramGuide",
+            api.origin
+        ))
+        .header("connect-protocol-version", "1")
+        .bearer_auth(TOKEN)
+        .timeout(Duration::from_secs(18))
+        .json(&json!({"deviceId":"synthetic","broadcastingType":2,"startTime":"1","endTime":"2"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status().as_u16(), 200);
+    let body: Value = response.json().await.unwrap();
+    assert_eq!(body["channels"].as_array().unwrap().len(), 2);
+    task.await.unwrap();
+}
+
+#[tokio::test]
 async fn generated_grpc_clients_read_configuration_status_and_storage() {
     let mut mock = Mock::start(vec![reply(NAME), reply(STATUS), reply(HDDS), reply(INFO)]).await;
     let api = Api::start(&mock.origin).await;

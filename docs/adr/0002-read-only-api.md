@@ -41,7 +41,7 @@ There are no device write routes. Shared-token access is deliberately a single-r
 
 - Inbound bodies and decoded messages: 16 KiB. Device/HDD names: 1024 UTF-8 bytes. HDD lists: at most 64 entries; exceeding a limit fails explicitly rather than truncating results.
 - At most four active Device/Storage read RPCs, including SDK queue wait, across both services. Further reads fail immediately with `ResourceExhausted`. Configuration listing remains available. The SDK serializes device HTTP requests and limits each response to 1 MiB.
-- RPC default and maximum deadline: ten seconds, including both reads for status. Shorter client deadlines are honored; expiration drops handler work and releases the SDK queue and admission permit. Each SDK operation retains its five-second deadline including queue time. The TypeScript client defaults to ten seconds. No read outcome is retried automatically.
+- RPC default and maximum deadline: thirty seconds, including both reads for status. Shorter client deadlines are honored; expiration drops handler work and releases the SDK queue and admission permit. Each SDK operation retains its five-second deadline including queue time, except the binary EPG read, which allows twenty seconds. The TypeScript client defaults to thirty seconds. No read outcome is retried automatically.
 - Ctrl-C stops admission and drains active RPCs through the runtime's graceful shutdown API. SIGTERM retains the OS default behavior. Transport-wide connection limits and production load testing remain future work; the bounds above target personal homelab use.
 
 | SDK failure | RPC code | Public message |

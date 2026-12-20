@@ -243,7 +243,7 @@ pub fn service(config: Config) -> ConnectRpcService {
     )
     .with_deadline_policy(
         DeadlinePolicy::new()
-            .with_default_timeout(Duration::from_secs(10))
+            .with_default_timeout(Duration::from_secs(30))
             .with_max(Duration::from_secs(30)),
     )
     .with_interceptor(Access {
