@@ -66,8 +66,6 @@ test("forwards Connect bytes and server-held authentication without leaking head
   expect(requests[0].headers.has("cookie")).toBe(false);
   await call(path, { headers: { Authorization: "Bearer explicit-client-token" } });
   expect(requests[1].headers.get("authorization")).toBe("Bearer explicit-client-token");
-  await call("/nasne.v1.ConnectivityService/Echo");
-  expect(requests[2].headers.has("authorization")).toBe(false);
 });
 
 test("redirects localhost pages to the default RPC origin without relaxing RPC checks", async () => {

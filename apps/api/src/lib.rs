@@ -3,36 +3,12 @@ mod device;
 use std::{sync::Arc, time::Duration};
 
 use connectrpc::{
-    ConnectError, ConnectRpcService, DeadlinePolicy, Limits, RequestContext, Response, Router,
-    ServiceRequest, ServiceResult,
+    ConnectError, ConnectRpcService, DeadlinePolicy, Limits, Router,
     interceptor::{Interceptor, RequestHead},
 };
-use nasne_proto::nasne::v1::{ConnectivityService, EchoRequest, EchoResponse};
-
 use nasne_sdk::NasneClient;
 use subtle::ConstantTimeEq;
 use tokio::sync::Semaphore;
-
-struct Connectivity;
-
-#[allow(refining_impl_trait)]
-impl ConnectivityService for Connectivity {
-    async fn echo(
-        &self,
-        _ctx: RequestContext,
-        request: ServiceRequest<'_, EchoRequest>,
-    ) -> ServiceResult<EchoResponse> {
-        if request.text.len() > 1024 {
-            return Err(ConnectError::invalid_argument(
-                "text exceeds 1024 UTF-8 bytes",
-            ));
-        }
-        Response::ok(EchoResponse {
-            text: request.text.to_string(),
-            ..Default::default()
-        })
-    }
-}
 
 /// Maximum number of configured devices. Each device has its own request budget.
 pub const MAX_DEVICES: usize = 16;
@@ -188,9 +164,6 @@ struct Access {
 #[connectrpc::async_trait]
 impl Interceptor for Access {
     async fn intercept_head(&self, head: &mut RequestHead<'_>) -> Result<(), ConnectError> {
-        if head.path() == "/nasne.v1.ConnectivityService/Echo" {
-            return Ok(());
-        }
         let mut values = head.headers().get_all("authorization").iter();
         let supplied = values
             .next()
@@ -240,7 +213,7 @@ impl Interceptor for Access {
     }
 }
 
-/// Device/Storage/Program/Reservation RPCs for every configured device, plus the public, device-independent Echo probe.
+/// Device/Storage/Program/Reservation RPCs for every configured device.
 /// The caller must limit access to the local host; remote deployment needs TLS.
 pub fn service(config: Config) -> ConnectRpcService {
     let writes = config.write_token.is_some();
@@ -258,7 +231,6 @@ pub fn service(config: Config) -> ConnectRpcService {
     });
     ConnectRpcService::new(
         Router::new()
-            .add_service(Arc::new(Connectivity))
             .add_service::<_, nasne_proto::nasne::v1::DeviceServiceRegisterMarker>(device.clone())
             .add_service::<_, nasne_proto::nasne::v1::StorageServiceRegisterMarker>(device.clone())
             .add_service::<_, nasne_proto::nasne::v1::ProgramServiceRegisterMarker>(device.clone())

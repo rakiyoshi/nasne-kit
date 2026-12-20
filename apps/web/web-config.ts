@@ -44,6 +44,6 @@ export function rpcStatus(method: string, path: string, headers: Headers, origin
       (headers.has("origin") && headers.get("origin") !== origin) ||
       (site !== null && site !== "same-origin" && site !== "none")) return 403;
   if (writeMethods.has(path) && headers.get("origin") !== origin) return 403;
-  if (method !== "POST" || (!writeMethods.has(path) && !readMethods.has(path) && path !== "/nasne.v1.ConnectivityService/Echo")) return 404;
+  if (method !== "POST" || (!writeMethods.has(path) && !readMethods.has(path))) return 404;
   return 0;
 }
