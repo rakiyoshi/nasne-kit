@@ -32,3 +32,26 @@ jobs:
           path: test-results/screenshots/**/*.png
           if-no-files-found: error
           retention-days: 14
+
+  gallery:
+    if: github.event.pull_request.number == 38
+    permissions:
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the ten synthetic screenshots from run 50594220396
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/rakiyoshi/nasne-kit/actions/artifacts/17353077731/zip > screens.zip
+          python3 - <<'PY'
+          import zipfile, base64, re
+          z = zipfile.ZipFile("screens.zip")
+          for path in z.namelist():
+              name = path.split("/")[-1]
+              if re.fullmatch(r"(desktop|mobile)-(overview|library|guide|reservations|devices)\.png", name):
+                  data = z.read(path)
+                  assert data.startswith(b"\x89PNG")
+                  for i in range(0,len(data),3000):
+                      print("GALLERY", name, i, base64.b64encode(data[i:i+3000]).decode())
+          PY
