@@ -142,7 +142,9 @@ for (const port of [devPort, previewPort, bunPort]) {
     });
 
     test("reads the binary guide, changes dates and bands, filters and opens program details", async ({ page }) => {
-      await page.clock.install({ time: new Date("2026-12-19T04:30:00Z") });
+      // The mock builds guide data from the real current JST date, so pin 13:30 JST on that date.
+      const todayJst = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+      await page.clock.install({ time: new Date(`${todayJst}T04:30:00Z`) });
       await page.goto("/#guide");
       await expect(page.getByRole("status")).toHaveText("All reads completed.");
       await expect(page.locator(".timeline-channel")).toHaveCount(2);
