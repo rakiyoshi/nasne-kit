@@ -1,0 +1,54 @@
+name: Protobuf checks
+
+on:
+  pull_request:
+    paths:
+      - proto/**
+      - buf.yaml
+      - buf.gen.yaml
+      - crates/nasne-proto/src/gen/**
+      - packages/api-client/src/gen/**
+      - scripts/check-generated.py
+      - package.json
+      - bun.lock
+      - mise.toml
+      - .github/workflows/protobuf.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  protobuf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned development tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.7
+          install_args: bun node python
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run lint:proto
+
+      - run: bun run check:generated
+
+      - name: Check schema compatibility when a baseline exists
+        env:
+          GIT_DEFAULT_HASH: sha256
+          BUF_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BUF_BASE:buf.yaml" 2>/dev/null; then
+            bun x buf breaking --against ".git#ref=$BUF_BASE"
+          else
+            echo "No Buf baseline exists yet; compatibility checks start with the next schema change."
+          fi

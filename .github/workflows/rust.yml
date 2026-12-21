@@ -2,9 +2,24 @@ name: Rust checks
 
 on:
   pull_request:
+    paths:
+      - apps/api/**
+      - apps/mcp/**
+      - crates/**
+      - tests/fixtures/**
+      - Cargo.toml
+      - Cargo.lock
+      - Dockerfile
+      - .dockerignore
+      - mise.toml
+      - .github/workflows/rust.yml
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   rust:
@@ -14,10 +29,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install pinned development tools
+      - name: Install pinned Rust
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.7
+          install_args: rust
 
       - name: Cache Cargo dependencies and build outputs
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2

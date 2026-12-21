@@ -171,7 +171,7 @@ mise exec -- bun run --no-env-file test:rpc
 mise exec -- bun run --no-env-file test:multi-device
 ```
 
-CI runs the Rust/Python checks below plus Buf lint, generated-code drift checks, TypeScript typecheck/build, Bun server tests, Chromium RPC tests, and the separate Web/API/MCP image builds. `buf breaking` compares against the PR base or previous push when that commit contains `buf.yaml`; the initial schema establishes the first baseline.
+CI runs only the workflows affected by a pull request's changed paths. Rust checks include the API/MCP image builds; TypeScript checks include the Web image and Chromium RPC tests. Python scripts and Protobuf contracts have separate workflows. `buf breaking` compares against the PR base when that commit contains `buf.yaml`; the initial schema establishes the first baseline. See [CI scope and repository layout](docs/ci.md) for triggers and dependency boundaries.
 
 ## Run Web and API in separate containers
 

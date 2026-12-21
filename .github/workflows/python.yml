@@ -1,0 +1,33 @@
+name: Python checks
+
+on:
+  pull_request:
+    paths:
+      - scripts/**
+      - tests/test_*.py
+      - mise.toml
+      - .github/workflows/python.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Python
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.7
+          install_args: python
+
+      - name: Test development scripts with synthetic inputs and loopback mocks
+        run: python3 -m unittest discover -s tests -p 'test_*.py'

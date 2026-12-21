@@ -5,10 +5,25 @@ on:
     paths:
       - "apps/web/**"
       - "packages/api-client/**"
+      # Captures use the Rust API and the shared synthetic device.
+      - "apps/api/**"
+      - "apps/mcp/Cargo.toml"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
       - "package.json"
       - "bun.lock"
+      - "tsconfig.json"
+      - "mise.toml"
       - "tests/rpc/screenshots.ts"
       - "tests/rpc/screenshots.config.ts"
+      - "tests/rpc/mock-servers.ts"
+      - "tests/rpc/mock-nasne.mjs"
+      - "tests/rpc/program-fixtures.mjs"
+      - "tests/rpc/reservation-fixtures.mjs"
+      - "tests/rpc/ports.ts"
+      - "tests/rpc/tsconfig.json"
+      - "tests/fixtures/**"
       - ".github/workflows/web-screenshots.yml"
       - ".github/workflows/publish-web-screenshots.yml"
       - "scripts/prepare-screenshot-pages.py"
@@ -17,6 +32,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   capture:
@@ -30,6 +49,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.7
+          install_args: rust bun node
 
       - run: bun install --frozen-lockfile
 
