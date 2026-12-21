@@ -226,6 +226,48 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.getByRole("button", { name: "Program: Window 6", exact: true })).toBeInViewport();
     });
 
+    test("hides only guide columns whose whole day has no displayed titles", async ({ page }) => {
+      let allUntitled = false;
+      let window = 0;
+      const channels = [1, 2, 3, 4].map(serviceId => ({
+        networkId: 1, transportStreamId: 1, serviceId, name: "Shared station", channelNumber: serviceId,
+      }));
+      await page.route("**/nasne.v1.ProgramService/GetProgramGuide", route => {
+        const { startTime } = guideRequest(route.request().postDataBuffer()!);
+        const index = window++ % 6;
+        const blankTitles = [undefined, "", " \t　", "\ue0fe", "🈑", "[字]"];
+        const programs = channels.slice(0, 3).map(channel => ({
+          ...channel, id: `${channel.serviceId}-${startTime}`,
+          title: allUntitled || channel.serviceId === 2 || (channel.serviceId === 3 && index < 5)
+            ? blankTitles[index] : `Named program ${channel.serviceId}`,
+          startTime, durationSeconds: 3600,
+        }));
+        return route.fulfill({ contentType: "application/proto", body: guideResponse({
+          channels: allUntitled ? channels.slice(0, 3) : channels, programs,
+        }) });
+      });
+      await page.goto("/#guide");
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await expect(page.locator(".timeline-channel small")).toHaveText(["1", "3", "4"]);
+      await expect(page.locator(".timeline-track").nth(1).locator(".timeline-program")).toHaveCount(6);
+      await expect(page.locator(".empty-channel")).toHaveText("No programs reported for this day.");
+      await page.getByLabel("Search this day").fill("Shared station");
+      await expect(page.locator(".timeline-channel small")).toHaveText(["1", "3"]);
+      await page.getByLabel("Search this day").fill("Named program 3");
+      await expect(page.locator(".timeline-channel small")).toHaveText(["3"]);
+      await expect(page.locator(".timeline-program strong")).toHaveText(["Named program 3"]);
+      await page.getByLabel("Search this day").fill("");
+      allUntitled = true;
+      await page.getByRole("button", { name: "Refresh", exact: true }).click();
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await expect(page.locator(".timeline-channel")).toHaveCount(0);
+      await expect(page.locator("#guide-grid")).toHaveText("No programs reported for this day.");
+      allUntitled = false;
+      await page.getByRole("button", { name: "Refresh", exact: true }).click();
+      await expect(page.getByRole("status")).toHaveText("All reads completed.");
+      await expect(page.locator(".timeline-channel small")).toHaveText(["1", "3", "4"]);
+    });
+
     test("clears an incomplete guide day and recovers on refresh", async ({ page }) => {
       let reads = 0;
       await page.route("**/nasne.v1.ProgramService/GetProgramGuide", route => {

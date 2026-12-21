@@ -126,7 +126,9 @@ function renderGuide() {
   grid.append(heading, body);
   const unknown: Program[] = [];
   for (const channel of guideChannels) {
-    const items = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId &&
+    const programs = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId);
+    if (programs.length && !programs.some(program => programText(program.title ?? "").trim())) continue;
+    const items = programs.filter(program =>
       programText(`${program.title ?? ""} ${channel.name ?? ""}`).toLocaleLowerCase().includes(query));
     if (query && !items.length) continue;
     const name = element("div", programText(channel.name ?? t("Unknown channel")));
@@ -170,7 +172,7 @@ function renderGuide() {
     updateGuideNow();
   } else {
     grid.replaceChildren();
-    empty(grid, guideChannels.length ? t("No programs match this day's search.") : t("No channels reported for this broadcast type."));
+    empty(grid, guideChannels.length ? t(query ? "No programs match this day's search." : "No programs reported for this day.") : t("No channels reported for this broadcast type."));
   }
   scroll.scrollTop = scrollTop;
   scroll.scrollLeft = scrollLeft;
