@@ -46,7 +46,7 @@ jobs:
 
       - name: Restore previously published reports
         run: |
-          git init site
+          git init --object-format="$(git rev-parse --show-object-format)" site
           git -C site remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           gh auth setup-git
           if git -C site ls-remote --exit-code origin refs/heads/gh-pages; then
