@@ -127,7 +127,7 @@ function renderGuide() {
   const unknown: Program[] = [];
   for (const channel of guideChannels) {
     const programs = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId);
-    if (programs.length && !programs.some(program => programText(program.title ?? "").trim())) continue;
+    if (!programs.some(program => programText(program.title ?? "").trim())) continue;
     const items = programs.filter(program =>
       programText(`${program.title ?? ""} ${channel.name ?? ""}`).toLocaleLowerCase().includes(query));
     if (query && !items.length) continue;
@@ -158,7 +158,6 @@ function renderGuide() {
       button.style.left = `${Number(button.dataset.lane) / lanes.length * 100}%`;
       button.style.width = `${100 / lanes.length}%`;
     }
-    if (!items.length) { const note = element("p", t("No programs reported for this day.")); note.className = "empty-channel"; track.append(note); }
     heading.append(name);
     body.append(track);
   }
