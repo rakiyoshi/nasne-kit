@@ -89,3 +89,46 @@ test("static translation keys exist and Japanese messages preserve placeholders"
     expect(translation.match(/\{\w+\}/g)?.sort() ?? []).toEqual(english.match(/\{\w+\}/g)?.sort() ?? []);
   }
 });
+
+test("guide aggregation merges matching airings and retains each device's write identity", async () => {
+  const { channelKey, mergeGuide } = await import("../apps/web/src/programs");
+  const program = {
+    $typeName: "nasne.v1.Program" as const, id: "first-id", genres: [],
+    broadcastingType: 2, networkId: 1, transportStreamId: 1, serviceId: 1,
+    eventId: 7, startTime: 100n, durationSeconds: 60,
+  };
+  const channel = { ...program, $typeName: "nasne.v1.Channel" as const, name: "Shared name" };
+  expect(channelKey({ ...channel, broadcastingType: 0 })).toBe(channelKey({ ...program, broadcastingType: undefined }));
+  const otherChannel = { ...channel, serviceId: 2 };
+  const other = { ...program, id: "second-id", title: "Other metadata" };
+  const result = mergeGuide([
+    { deviceId: "first", channels: [channel], programs: [program] },
+    { deviceId: "second", channels: [channel, otherChannel], programs: [other, { ...other, serviceId: 2 }] },
+  ]);
+  expect(result.channels).toHaveLength(2);
+  expect(result.programs).toHaveLength(2);
+  expect(result.programs[0]!.sources).toEqual([
+    { deviceId: "first", program }, { deviceId: "second", program: other },
+  ]);
+  const recovered = mergeGuide([
+    { deviceId: "first", channels: [channel], programs: [{ ...program, title: "[字]" }] },
+    { deviceId: "second", channels: [{ ...channel, name: undefined }], programs: [other, other] },
+  ]);
+  expect(recovered.programs[0]!.title).toBe("Other metadata");
+  expect(recovered.programs[0]!.sources).toHaveLength(2);
+  expect(recovered.channels[0]!.name).toBe("Shared name");
+  for (const change of [{ startTime: 101n }, { durationSeconds: 61 }, { eventId: 8 }, { networkId: 2 }, { broadcastingType: 3 }, { durationSeconds: undefined }]) {
+    expect(mergeGuide([
+      { deviceId: "first", channels: [], programs: [program] },
+      { deviceId: "second", channels: [], programs: [{ ...other, ...change }] },
+    ]).programs).toHaveLength(2);
+  }
+});
+
+test("merged program ordering preserves bigint precision and puts unknown times last", async () => {
+  const { sortPrograms } = await import("../apps/web/src/programs");
+  const base = { $typeName: "nasne.v1.Program" as const, id: "id", genres: [], deviceId: "device" };
+  const unknown = { ...base }, first = { ...base, startTime: 9007199254740992n }, last = { ...base, startTime: 9007199254740993n };
+  expect(sortPrograms([unknown, last, first])).toEqual([first, last, unknown]);
+  expect(sortPrograms([unknown, first, last], true)).toEqual([last, first, unknown]);
+});

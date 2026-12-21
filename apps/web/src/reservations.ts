@@ -1,5 +1,6 @@
 import { t } from "./i18n";
-import { createNasneClient, Code, ConnectError, type Program } from "@nasne-kit/api-client";
+import { createNasneClient, Code, ConnectError, type Program, type Device } from "@nasne-kit/api-client";
+import type { LocatedProgram, ProgramSource } from "./programs";
 import { programText, time } from "./format";
 
 export function reservationControls(client: ReturnType<typeof createNasneClient>, refresh: () => void) {
@@ -9,15 +10,19 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
   const action = node<HTMLButtonElement>("reservation-action");
   const confirm = node<HTMLButtonElement>("confirm-reservation-action");
   const dismiss = node<HTMLButtonElement>("dismiss-reservation");
-  let enabled = false, deviceId = "", busy = false;
-  let selected: { program: Program; kind: "create" | "cancel" } | undefined;
+  const target = node<HTMLSelectElement>("recording-device");
+  let devices: Device[] = [], busy = false;
+  let selected: { sources: ProgramSource[]; kind: "create" | "cancel" } | undefined;
   let pending: { program: Program; kind: "create" | "cancel"; deviceId: string; operationId: string } | undefined;
 
   action.addEventListener("click", () => {
-    if (!enabled || !selected || busy) return;
-    pending = { ...selected, deviceId, operationId: crypto.randomUUID() };
+    if (!selected || busy) return;
+    const source = selected.sources.find(source => source.deviceId === target.value);
+    if (!source) return;
+    pending = { ...source, kind: selected.kind, operationId: crypto.randomUUID() };
     node("confirm-title").textContent = pending.kind === "create" ? t("Create reservation?") : t("Cancel reservation?");
     node("confirm-program").textContent = `${programText(pending.program.title ?? "").trim() || t("Untitled program")} · ${time(pending.program.startTime)}`;
+    node("confirm-device").textContent = `${t("Device")}: ${pending.deviceId}`;
     node("confirm-summary").textContent = pending.kind === "create" ? t("One time · DR · Internal HDD. The current guide and reservation conflicts will be checked before creating.") : t("This removes the selected one-off reservation. The current reservation will be checked before cancelling.");
     node("confirm-error").hidden = true;
     confirm.disabled = false;
@@ -31,7 +36,7 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
   confirm.addEventListener("click", async () => {
     if (!pending || busy || confirm.disabled) return;
     busy = true;
-    for (const id of ["language", "device-select"]) node<HTMLSelectElement>(id).disabled = true;
+    for (const id of ["language", "recording-device"]) node<HTMLSelectElement>(id).disabled = true;
     confirm.disabled = true;
     dismiss.disabled = true;
     dialog.setAttribute("aria-busy", "true");
@@ -55,25 +60,32 @@ export function reservationControls(client: ReturnType<typeof createNasneClient>
       node("confirm-error").hidden = false;
     } finally {
       busy = false;
-      for (const id of ["language", "device-select"]) node<HTMLSelectElement>(id).disabled = false;
+      for (const id of ["language", "recording-device"]) node<HTMLSelectElement>(id).disabled = false;
       dismiss.disabled = false;
       dialog.setAttribute("aria-busy", "false");
     }
   });
   return {
-    configure(id: string, writable: boolean) {
-      deviceId = id; enabled = writable;
+    configure(configured: Device[]) {
+      devices = configured;
+      selected = undefined;
+      const enabled = devices.some(device => device.reservationWritesEnabled);
+      node("recording-device-field").hidden = true;
+      action.hidden = true;
       node("access-note").textContent = enabled ? t("Manual refresh · Reservations enabled") : t("Manual refresh · Read only");
       node("reservation-note").textContent = enabled ? t("Create from Program guide. Only future one-off reservations can be cancelled. Warnings use device-reported event and conflict codes.") : t("Reservation creation and cancellation are not available. Warnings use device-reported event and conflict codes.");
-      if (!enabled) action.hidden = true;
     },
-    offer(program: Program, label: string) {
+    offer(program: LocatedProgram, label: string) {
       const future = program.startTime !== undefined && program.startTime > BigInt(Math.floor(Date.now() / 1000));
       const kind = label === "Program" ? "create" : label === "Reservation" ? "cancel" : undefined;
       const known = program.broadcastingType !== undefined && program.serviceId !== undefined && program.eventId !== undefined && program.durationSeconds !== undefined;
       const canCreate = program.networkId !== undefined && program.transportStreamId !== undefined && program.eventId !== 0 && (program.durationSeconds ?? 0) > 0;
-      selected = kind ? { program, kind } : undefined;
-      action.hidden = !(enabled && future && known && kind && (kind === "cancel" || canCreate));
+      const sources = (program.sources ?? [{ deviceId: program.deviceId, program }])
+        .filter(source => devices.some(device => device.id === source.deviceId && device.reservationWritesEnabled));
+      selected = kind ? { sources, kind } : undefined;
+      target.replaceChildren(...sources.map(source => new Option(source.deviceId, source.deviceId)));
+      action.hidden = !(sources.length && future && known && kind && (kind === "cancel" || canCreate));
+      node("recording-device-field").hidden = action.hidden || kind !== "create";
       action.textContent = kind === "create" ? t("Reserve program") : t("Cancel reservation");
     },
   };

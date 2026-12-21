@@ -5,18 +5,14 @@ import { capacity } from "./format";
 
 const value = (input: bigint | number | undefined) => input === undefined ? t("Unknown") : input.toString();
 
-export async function readDevice(client: ReturnType<typeof createNasneClient>, deviceId: string, options: { signal: AbortSignal }) {
-  const device = document.querySelector<HTMLElement>("#device")!;
-  const storage = document.querySelector<HTMLElement>("#storage")!;
+export async function readDevice(client: ReturnType<typeof createNasneClient>, deviceId: string, options: { signal: AbortSignal }, device: HTMLElement, storage: HTMLElement) {
   device.replaceChildren(fields([[t("Device ID"), deviceId]]));
   storage.replaceChildren();
   let complete = true;
-  let name: string | undefined;
   const infos: StorageInfo[] = [];
   try {
     const result = await client.device.getDeviceStatus({ deviceId }, options);
     options.signal.throwIfAborted();
-    name = result.name;
     device.append(fields([
       [t("Name"), result.name], [t("Tuning status (raw)"), value(result.tuningStatus?.status)],
       [t("Network ID"), value(result.tuningStatus?.networkId)],
@@ -58,5 +54,5 @@ export async function readDevice(client: ReturnType<typeof createNasneClient>, d
     showError(storage, error);
     complete = false;
   }
-  return { name, infos, complete };
+  return { infos, complete };
 }

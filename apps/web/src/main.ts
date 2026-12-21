@@ -1,7 +1,8 @@
 import { t, locale, setLocale, translatePage, type Message } from "./i18n";
-import { createNasneClient, type Program, type Channel } from "@nasne-kit/api-client";
+import { createNasneClient, type Program, type Channel, type StorageInfo } from "@nasne-kit/api-client";
 import { reservationControls } from "./reservations";
 import { readDevice } from "./device";
+import { channelKey, mergeGuide, sortPrograms, type LocatedProgram } from "./programs";
 import { element, empty, fields, showError } from "./dom";
 import { time, shortTime, today, guideWindow, guidePosition, guideNowPosition, capacityPercent, capacity, programText } from "./format";
 import "./style.css";
@@ -16,16 +17,13 @@ const status = byId("status");
 const dialog = byId<HTMLDialogElement>("detail");
 let view: View = "overview";
 let reading: AbortController | undefined;
-let recordings: Program[] = [];
-let guidePrograms: Program[] = [];
+let recordings: LocatedProgram[] = [];
+let guidePrograms: LocatedProgram[] = [];
 let guideChannels: Channel[] = [];
-let recordingOffsets = [0], reservationOffsets = [0];
-let nextRecording: number | undefined, nextReservation: number | undefined;
+type Offsets = Record<string, number>;
+let recordingOffsets: Offsets[] = [{}], reservationOffsets: Offsets[] = [{}];
+let nextRecording: Offsets | undefined, nextReservation: Offsets | undefined;
 let guideStart = 0n, guideEnd = 0n;
-const deviceSelect = byId<HTMLSelectElement>("device-select");
-const deviceKey = "nasne-kit.device";
-let selectedDevice = "";
-try { selectedDevice = localStorage.getItem(deviceKey) ?? ""; } catch { /* Storage may be disabled. */ }
 const number = { format: (value: number) => value.toLocaleString(locale) };
 const title = (program: Program) => programText(program.title ?? "").trim() || t("Untitled program");
 const duration = (value: number | undefined) => value === undefined ? t("Unknown duration") : t("{seconds} seconds", { seconds: value });
@@ -37,12 +35,13 @@ function reservationWarnings(program: Program) {
   return warnings;
 }
 
-function showDetails(program: Program, label: Message) {
+function showDetails(program: LocatedProgram, label: Message) {
   byId("detail-label").textContent = t(label);
   byId("detail-title").textContent = title(program);
   byId("detail-meta").textContent = `${programText(program.channelName ?? t("Unknown channel"))} · ${time(program.startTime)}`;
   byId("detail-description").textContent = programText(program.description ?? t("No description reported."));
   byId("detail-fields").replaceChildren(fields([
+    [t("Device"), program.sources?.map(source => source.deviceId).join(", ") ?? program.deviceId],
     [t("ID"), program.id], [t("Duration"), duration(program.durationSeconds)],
     [t("Storage ID"), program.storageId?.toString() ?? t("Unknown")],
     [t("Broadcasting type"), program.broadcastingType?.toString() ?? t("Unknown")],
@@ -57,7 +56,7 @@ function showDetails(program: Program, label: Message) {
   dialog.showModal();
 }
 
-function programRow(program: Program, label: Message) {
+function programRow(program: LocatedProgram, label: Message) {
   const article = element("article");
   article.className = "recording-card";
   const button = element("button");
@@ -68,7 +67,7 @@ function programRow(program: Program, label: Message) {
   const channel = element("span", programText(program.channelName ?? t("Unknown channel")));
   channel.className = "recording-channel";
   const text = element("div");
-  text.append(element("h3", title(program)), element("p", `${time(program.startTime)} · ${duration(program.durationSeconds)}`));
+  text.append(element("h3", title(program)), element("p", `${time(program.startTime)} · ${duration(program.durationSeconds)}`), element("p", program.deviceId));
   if (label === "Reservation") for (const warning of reservationWarnings(program)) {
     const note = element("p", warning); note.className = "reservation-warning"; text.append(note);
   }
@@ -83,9 +82,9 @@ function programRow(program: Program, label: Message) {
   return article;
 }
 
-function renderPrograms(container: HTMLElement, programs: Program[], label: Message, message: string) {
-  container.replaceChildren();
-  if (!programs.length) empty(container, message);
+function renderPrograms(container: HTMLElement, programs: LocatedProgram[], label: Message, message: string) {
+  container.querySelectorAll(":scope > article, :scope > .empty").forEach(node => node.remove());
+  if (!programs.length && !container.childElementCount) empty(container, message);
   else container.append(...programs.map(program => programRow(program, label)));
 }
 
@@ -97,8 +96,8 @@ function renderRecordings() {
   renderPrograms(byId("recordings"), visible, "Recording", recordings.length ? t("No recordings match this page's filters.") : t("No recordings reported."));
 }
 
-function pager(kind: "recording" | "reservation", count: number, total: number, offset: number) {
-  byId(`${kind}-page`).textContent = count ? t("{first}–{last} of {total}", { first: number.format(offset + 1), last: number.format(offset + count), total: number.format(total) }) : t("0 on this page · {total} total", { total: number.format(total) });
+function pager(kind: "recording" | "reservation", count: number, total: number | undefined, offset: number) {
+  byId(`${kind}-page`).textContent = total === undefined ? t("{count} on this page · Some devices unavailable", { count: number.format(count) }) : count ? t("{first}–{last} of {total}", { first: number.format(offset + 1), last: number.format(offset + count), total: number.format(total) }) : t("0 on this page · {total} total", { total: number.format(total) });
   byId<HTMLButtonElement>(`${kind}-prev`).disabled = (kind === "recording" ? recordingOffsets : reservationOffsets).length < 2;
   byId<HTMLButtonElement>(`${kind}-next`).disabled = (kind === "recording" ? nextRecording : nextReservation) === undefined;
 }
@@ -124,9 +123,9 @@ function renderGuide() {
   }
   body.append(axis);
   grid.append(heading, body);
-  const unknown: Program[] = [];
+  const unknown: LocatedProgram[] = [];
   for (const channel of guideChannels) {
-    const programs = guidePrograms.filter(program => program.networkId === channel.networkId && program.transportStreamId === channel.transportStreamId && program.serviceId === channel.serviceId);
+    const programs = guidePrograms.filter(program => channelKey(program) === channelKey(channel));
     if (!programs.some(program => programText(program.title ?? "").trim())) continue;
     const items = programs.filter(program =>
       programText(`${program.title ?? ""} ${channel.name ?? ""}`).toLocaleLowerCase().includes(query));
@@ -191,9 +190,13 @@ function updateGuideNow() {
 }
 setInterval(updateGuideNow, 15_000);
 
-async function readSection<T>(container: HTMLElement, signal: AbortSignal, work: () => Promise<T>): Promise<T | undefined> {
+async function readSection<T>(container: HTMLElement, signal: AbortSignal, work: () => Promise<T>, deviceId?: string): Promise<T | undefined> {
   try { const result = await work(); signal.throwIfAborted(); return result; }
-  catch (error) { signal.throwIfAborted(); showError(container, error); return undefined; }
+  catch (error) {
+    signal.throwIfAborted(); showError(container, error);
+    if (deviceId) container.lastElementChild!.textContent = `${deviceId}: ${container.lastElementChild!.textContent}`;
+    return undefined;
+  }
 }
 
 function clearView(active: View) {
@@ -219,11 +222,11 @@ async function load() {
   const options = { signal: controller.signal };
   const active = view;
   clearView(active);
-  reservation.configure("", false);
+  reservation.configure([]);
   refresh.disabled = true;
   byId("results").setAttribute("aria-busy", "true");
   byId("updated").textContent = "";
-  byId("connected-device").textContent = t("Configured device");
+  byId("connected-device").textContent = t("All devices");
   status.textContent = active === "devices" ? t("Reading device and storage…") : t("Reading {view}…", { view: locale === "en" ? views[active].toLowerCase() : t(views[active]) });
   let complete = true;
   try {
@@ -239,112 +242,142 @@ async function load() {
       status.textContent = t("No devices configured.");
       return;
     }
-    // Keep the saved selection while it is still configured; otherwise use the first device.
-    const device = devices.devices.find(d => d.id === selectedDevice) ?? devices.devices[0];
-    const deviceId = device.id;
-    selectedDevice = deviceId;
-    deviceSelect.replaceChildren(...devices.devices.map(d => new Option(d.id, d.id)));
-    deviceSelect.value = deviceId;
-    deviceSelect.hidden = devices.devices.length < 2;
-    if (devices.devices.length > 1) byId("connected-device").textContent = deviceId;
-    reservation.configure(deviceId, device.reservationWritesEnabled);
+    const configured = devices.devices;
+    byId("connected-device").textContent = configured.length === 1 ? configured[0]!.id : t("{count} devices", { count: configured.length });
+    reservation.configure(configured);
     if (active === "devices" || active === "overview") {
-      const result = await readDevice(client, deviceId, options);
-      complete = result.complete;
-      if (result.name !== undefined) byId("connected-device").textContent = result.name;
+      const results = await Promise.all(configured.map(async ({ id }) => {
+        const device = element("article"), storage = element("article");
+        device.className = storage.className = "device-group";
+        if (active === "devices") {
+          const statusBody = element("div"), storageBody = element("div");
+          device.append(element("h3", id), statusBody); storage.append(element("h3", id), storageBody);
+          byId("device").append(device); byId("storage").append(storage);
+          return readDevice(client, id, options, statusBody, storageBody);
+        }
+        return readDevice(client, id, options, device, storage);
+      }));
+      options.signal.throwIfAborted();
+      const storageComplete = results.every(result => result.complete);
+      complete &&= storageComplete;
       if (active === "overview") {
         const summary = byId("storage-summary");
-        if (!complete) empty(summary, t("Storage summary unavailable. Check device details."));
-        else if (!result.infos.length) empty(summary, t("No HDDs reported by the device."));
+        if (!storageComplete) empty(summary, t("Storage summary unavailable. Check device details."));
         else {
-          const sum = (field: "freeBytes" | "usedBytes" | "totalBytes") => result.infos.every(info => info[field] !== undefined) ? result.infos.reduce((total, info) => total + info[field]!, 0n) : undefined;
-          const free = sum("freeBytes"), used = sum("usedBytes"), total = sum("totalBytes");
-          byId("storage-free").textContent = capacity(free);
-          summary.append(fields([[t("Used"), capacity(used)], [t("Total"), capacity(total)]]));
-          const percent = capacityPercent(used, total);
-          if (percent !== undefined) {
-            const meter = element("div"); meter.className = "capacity-bar"; meter.setAttribute("role", "meter");
-            for (const [key, value] of Object.entries({ "aria-label": t("Total storage used"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(percent) })) meter.setAttribute(key, value);
-            const fill = element("span"); fill.className = "used"; fill.style.width = `${percent}%`; meter.append(fill); summary.append(meter);
+          const infos: StorageInfo[] = results.flatMap(result => result.infos);
+          if (!infos.length) empty(summary, t("No HDDs reported by the device."));
+          else {
+            const sum = (field: "freeBytes" | "usedBytes" | "totalBytes") => infos.every(info => info[field] !== undefined) ? infos.reduce((total, info) => total + info[field]!, 0n) : undefined;
+            const free = sum("freeBytes"), used = sum("usedBytes"), total = sum("totalBytes");
+            byId("storage-free").textContent = capacity(free);
+            summary.append(fields([[t("Used"), capacity(used)], [t("Total"), capacity(total)]]));
+            const percent = capacityPercent(used, total);
+            if (percent !== undefined) {
+              const meter = element("div"); meter.className = "capacity-bar"; meter.setAttribute("role", "meter");
+              for (const [key, value] of Object.entries({ "aria-label": t("Total storage used"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(percent) })) meter.setAttribute(key, value);
+              const fill = element("span"); fill.className = "used"; fill.style.width = `${percent}%`; meter.append(fill); summary.append(meter);
+            }
           }
         }
       }
     }
     if (active === "overview" || active === "library") {
-      const offset = active === "library" ? recordingOffsets.at(-1)! : 0;
+      const offsets = active === "library" ? recordingOffsets.at(-1)! : {};
       const container = byId(active === "library" ? "recordings" : "recent-recordings");
-      const result = await readSection(container, options.signal, () => client.program.listRecordings({ deviceId, offset, pageSize: active === "overview" ? 4 : 32 }, options));
-      if (!result) complete = false;
-      else if (active === "overview") { byId("recording-total").textContent = number.format(result.totalCount); renderPrograms(container, result.recordings, "Recording", t("No recordings reported.")); }
-      else {
-        recordings = result.recordings;
-        nextRecording = result.nextOffset;
+      const pages = await Promise.all(configured.map(async ({ id }) => {
+        const offset = Object.hasOwn(offsets, id) ? offsets[id]! : 0;
+        const result = await readSection(container, options.signal, () => client.program.listRecordings({ deviceId: id, offset, pageSize: active === "overview" ? 4 : 32 }, options), id);
+        return { id, offset, result };
+      }));
+      const allRead = pages.every(page => page.result !== undefined);
+      complete &&= allRead;
+      const programs = sortPrograms(pages.flatMap(({ id, result }) => result?.recordings.map(program => ({ ...program, deviceId: id })) ?? []), true);
+      const total = allRead ? pages.reduce((sum, page) => sum + page.result!.totalCount, 0) : undefined;
+      if (active === "overview") {
+        byId("recording-total").textContent = total === undefined ? t("Unknown") : number.format(total);
+        renderPrograms(container, programs.slice(0, 4), "Recording", t("No recordings reported."));
+      } else {
+        recordings = programs;
+        nextRecording = pages.some(page => page.result?.nextOffset !== undefined)
+          ? Object.fromEntries(pages.map(({ id, offset, result }) => [id, result?.nextOffset ?? offset + (result?.recordings.length ?? 0)])) : undefined;
         const select = byId<HTMLSelectElement>("genre");
         const selected = select.value;
         select.replaceChildren(new Option(t("All genre codes"), ""), ...[...new Set(recordings.flatMap(p => p.genres))].sort((a, b) => a - b).map(code => new Option(t("Genre {code}", { code }), String(code))));
         select.value = [...select.options].some(o => o.value === selected) ? selected : "";
-        renderRecordings(); pager("recording", recordings.length, result.totalCount, offset);
+        renderRecordings(); pager("recording", recordings.length, total, pages.reduce((sum, page) => sum + Math.min(page.offset, page.result?.totalCount ?? page.offset), 0));
       }
     }
     if (active === "overview" || active === "reservations") {
-      const offset = active === "reservations" ? reservationOffsets.at(-1)! : 0;
+      const offsets = active === "reservations" ? reservationOffsets.at(-1)! : {};
       const container = byId(active === "reservations" ? "reservation-list" : "upcoming-reservations");
       const warningList = byId("warning-reservations");
-      const result = await readSection(active === "overview" ? warningList : container, options.signal, () => client.program.listReservations({ deviceId, offset, pageSize: active === "overview" ? 64 : 32 }, options));
-      if (!result) {
-        complete = false;
-        if (active === "overview") byId("warnings-note").textContent = t("Reservation warnings could not be checked. Refresh to try again.");
-      }
-      else {
-        renderPrograms(container, active === "overview" ? result.reservations.slice(0, 4) : result.reservations, "Reservation", t("No reservations reported."));
-        if (active === "overview") {
-          byId("reservation-total").textContent = number.format(result.totalCount);
-          byId("warnings-note").textContent = t("Checking reservations…");
-          const appendWarnings = (programs: Program[]) => warningList.append(...programs.filter(program => reservationWarnings(program).length).map(program => programRow(program, "Reservation")));
+      const pages = await Promise.all(configured.map(async ({ id }) => {
+        const offset = Object.hasOwn(offsets, id) ? offsets[id]! : 0;
+        const result = await readSection(active === "overview" ? warningList : container, options.signal, () => client.program.listReservations({ deviceId: id, offset, pageSize: active === "overview" ? 64 : 32 }, options), id);
+        let checked = result !== undefined;
+        if (active === "overview" && result) {
+          const appendWarnings = (programs: Program[]) => warningList.append(...programs.filter(program => reservationWarnings(program).length).map(program => programRow({ ...program, deviceId: id }, "Reservation")));
           appendWarnings(result.reservations);
           let next = result.nextOffset;
-          // shortcut: Check at most 16 pages per refresh; raise this if devices need larger reservation lists.
-          for (let pages = 1; next !== undefined && pages < 16; pages++) {
-            const page = await readSection(warningList, options.signal, () => client.program.listReservations({ deviceId, offset: next, pageSize: 64 }, options));
+          // shortcut: Check at most 16 pages per device per refresh; raise this if devices need larger reservation lists.
+          for (let count = 1; next !== undefined && count < 16; count++) {
+            const page = await readSection(warningList, options.signal, () => client.program.listReservations({ deviceId: id, offset: next, pageSize: 64 }, options), id);
             if (!page) break;
             appendWarnings(page.reservations);
             next = page.nextOffset;
           }
-          const checked = next === undefined;
-          if (!checked) complete = false;
-          byId("warnings-note").textContent = checked ? t("{count} reservations need attention.", { count: number.format(warningList.childElementCount) }) : t("Reservation check incomplete. Some warnings may be missing. Refresh to check again.");
-          byId("reservation-warnings").hidden = checked && !warningList.childElementCount;
+          checked = next === undefined;
         }
-        else { nextReservation = result.nextOffset; pager("reservation", result.reservations.length, result.totalCount, offset); }
+        return { id, offset, result, checked };
+      }));
+      const allRead = pages.every(page => page.result !== undefined);
+      complete &&= pages.every(page => page.checked);
+      const programs = sortPrograms(pages.flatMap(({ id, result }) => result?.reservations.map(program => ({ ...program, deviceId: id })) ?? []));
+      const total = allRead ? pages.reduce((sum, page) => sum + page.result!.totalCount, 0) : undefined;
+      renderPrograms(container, active === "overview" ? programs.slice(0, 4) : programs, "Reservation", t("No reservations reported."));
+      if (active === "overview") {
+        byId("reservation-total").textContent = total === undefined ? t("Unknown") : number.format(total);
+        const checked = pages.every(page => page.checked);
+        const count = warningList.querySelectorAll("article").length;
+        byId("warnings-note").textContent = checked ? t("{count} reservations need attention.", { count: number.format(count) })
+          : !pages.some(page => page.result) ? t("Reservation warnings could not be checked. Refresh to try again.")
+          : t("Reservation check incomplete. Some warnings may be missing. Refresh to check again.");
+        byId("reservation-warnings").hidden = checked && !count;
+      } else {
+        nextReservation = pages.some(page => page.result?.nextOffset !== undefined)
+          ? Object.fromEntries(pages.map(({ id, offset, result }) => [id, result?.nextOffset ?? offset + (result?.reservations.length ?? 0)])) : undefined;
+        pager("reservation", programs.length, total, pages.reduce((sum, page) => sum + Math.min(page.offset, page.result?.totalCount ?? page.offset), 0));
       }
     }
     if (active === "guide") {
       const window = guideWindow(byId<HTMLInputElement>("guide-date").value);
       guideStart = window.start; guideEnd = window.end;
       const broadcastingType = Number(byId<HTMLSelectElement>("guide-band").value);
-      const result = await readSection(byId("guide-notice"), options.signal, async () => {
-        const programs = new Map<string, Program>();
-        let channels: Channel[] = [];
-        let truncated = false;
-        // Read four hours at a time to avoid applying the 256-program cap to the whole day.
-        for (let start = window.start; start < window.end; start += 14400n) {
-          const part = await client.program.getProgramGuide({ deviceId, broadcastingType, startTime: start, endTime: start + 14400n }, options);
-          options.signal.throwIfAborted();
-          channels = part.channels;
-          truncated ||= part.truncated;
-          for (const program of part.programs) programs.set(program.id, program);
-        }
-        return { programs: [...programs.values()], channels, truncated };
-      });
-      if (!result) complete = false;
-      else {
-        guidePrograms = result.programs; guideChannels = result.channels;
-        if (result.truncated) { const note = element("p", t("Some programs in this day are omitted because a time window exceeded 256 programs.")); note.className = "error"; byId("guide-notice").append(note); }
-        renderGuide();
-        const now = BigInt(Math.floor(Date.now() / 1000));
-        const position = guideNowPosition(now, guideStart, guideEnd);
-        byId("guide-grid").parentElement!.scrollTop = position === undefined ? 0 : Math.floor(Number(now - guideStart) / 3600) * 240;
-      }
+      const results = await Promise.all(configured.map(async ({ id }) => {
+        const result = await readSection(byId("guide-notice"), options.signal, async () => {
+          const programs = new Map<string, Program>();
+          const channels = new Map<string, Channel>();
+          let truncated = false;
+          // Read four hours at a time to avoid applying the 256-program cap to the whole day.
+          for (let start = window.start; start < window.end; start += 14400n) {
+            const part = await client.program.getProgramGuide({ deviceId: id, broadcastingType, startTime: start, endTime: start + 14400n }, options);
+            options.signal.throwIfAborted();
+            for (const channel of part.channels) channels.set(channelKey(channel), channel);
+            truncated ||= part.truncated;
+            for (const program of part.programs) programs.set(program.id, program);
+          }
+          return { deviceId: id, programs: [...programs.values()], channels: [...channels.values()], truncated };
+        }, id);
+        if (result?.truncated) { const note = element("p", `${id}: ${t("Some programs in this day are omitted because a time window exceeded 256 programs.")}`); note.className = "error"; byId("guide-notice").append(note); }
+        return result;
+      }));
+      complete &&= results.every(result => result !== undefined);
+      const guide = mergeGuide(results.filter(result => result !== undefined));
+      guidePrograms = guide.programs; guideChannels = guide.channels;
+      renderGuide();
+      const now = BigInt(Math.floor(Date.now() / 1000));
+      const position = guideNowPosition(now, guideStart, guideEnd);
+      byId("guide-grid").parentElement!.scrollTop = position === undefined ? 0 : Math.floor(Number(now - guideStart) / 3600) * 240;
     }
     status.textContent = complete ? t("All reads completed.") : t("Some reads failed. Refresh to try again.");
     if (complete) byId("updated").textContent = t("Last successful read: {time}", { time: time(BigInt(Math.floor(Date.now() / 1000))) });
@@ -358,7 +391,7 @@ async function load() {
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const next: View = Object.hasOwn(views, hash) ? hash as View : "overview";
-  if (next !== view) { recordingOffsets = [0]; reservationOffsets = [0]; }
+  if (next !== view) { recordingOffsets = [{}]; reservationOffsets = [{}]; }
   view = next;
   for (const key of Object.keys(views) as View[]) {
     byId(key).hidden = key !== view;
@@ -379,14 +412,6 @@ for (const kind of ["recording", "reservation"] as const) {
   byId(`${kind}-prev`).addEventListener("click", () => { const offsets = kind === "recording" ? recordingOffsets : reservationOffsets; if (offsets.length > 1) { offsets.pop(); void load(); } });
 }
 refresh.addEventListener("click", () => { void load(); });
-deviceSelect.addEventListener("change", () => {
-  selectedDevice = deviceSelect.value;
-  try { localStorage.setItem(deviceKey, selectedDevice); } catch { /* Keep the selection for this session. */ }
-  recordingOffsets = [0]; reservationOffsets = [0];
-  for (const modal of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) modal.close();
-  byId("write-feedback").hidden = true;
-  void load();
-});
 byId("close-detail").addEventListener("click", () => dialog.close());
 addEventListener("hashchange", () => route(true));
 const language = byId<HTMLSelectElement>("language");
