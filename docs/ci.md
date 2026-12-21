@@ -18,6 +18,8 @@ install development tools also watch `mise.toml`. Browser tests and screenshots
 watch `apps/mcp/Cargo.toml` because Cargo loads every workspace member's manifest;
 MCP source-only changes run Rust checks without starting browser tests.
 Each workflow installs only the development tools it uses.
+Browser tests and screenshot captures use `ubuntu-24.04` to avoid unexpected OS
+changes from `ubuntu-latest` affecting browser dependency installation.
 
 Protobuf checks verify both generated outputs, even when only a generated file
 is edited. Normal Rust and Web builds use committed generated files. A contract
