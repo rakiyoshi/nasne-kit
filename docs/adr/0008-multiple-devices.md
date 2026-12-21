@@ -30,13 +30,13 @@ JSON in one variable fits Compose and `.env` files without a per-device variable
 
 ### Consumers
 
-- **Web** adds a device selector to the header. It is hidden while only one device is configured. The selection is saved in browser storage and falls back to the first device when the saved ID is no longer configured. Changing devices resets pagination, closes open dialogs, and reloads the current view. The selector is disabled while a reservation write is in progress. The Web proxy is unchanged: it never learns device origins.
+- **Web** combines all configured devices in Overview, Recordings, Reservations, and Program guide. The Devices page groups status and storage by device. Recording and reservation rows keep their source device, including when device-local IDs collide. Each combined page reads at most 32 items per device using independent cursors and sorts only the loaded page. Guide channels use broadcast/network/transport/service identity; matching airings, including their start time and duration, are displayed once with the source program retained for each device. Guide details allow choosing among writable devices that reported that airing. Confirmation names the destination; cancellation always targets the source device. A failed read preserves other devices' data and displays a scoped error. Incomplete aggregate totals and storage remain Unknown. The Web proxy is unchanged and never learns device origins.
 - **MCP** adds a read-only `list_devices` tool that returns configured IDs. `get_device_status` and `get_storage_info` still accept an optional `device_id`; when it is omitted and several devices are configured, the error points to `list_devices`.
 
 ## Verification
 
 - API tests run two or three devices against separate loopback mocks: listing order, routing of each ID to only its own mock, `NotFound`/`InvalidArgument` without device requests, per-device admission (one device saturated while another answers and a closed port maps to `Unavailable`), device-list validation, JSON parsing without echoing values, and binary startup failures for ambiguous or invalid lists.
 - MCP tests list two devices through the real API, require `device_id` for the read tools, and read the selected device.
-- Chromium (`bun run test:multi-device`) runs the API with a synthetic device and a closed port: the selector lists both, switching reads only the selected device, the choice survives a reload, and a removed saved ID falls back to the first device. The existing single-device suite checks that the selector stays hidden.
+- Chromium (`bun run test:multi-device`) runs two device IDs against the synthetic mock and a third against a closed port. It checks combined device details, recordings, reservations, Overview totals, independent pagination, partial failures, guide deduplication and channel union, recording-device choices, and create/cancel RPC target IDs. The existing single-device suite covers all three Web servers and read-only behavior.
 
 These checks do not establish hardware compatibility or behavior with several real devices on one network.
