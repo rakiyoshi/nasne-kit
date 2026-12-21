@@ -170,7 +170,6 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
 .timeline-program:focus-visible { z-index:1; }
 .timeline-program small { display:block; font-size:9px; color:var(--muted); }
 .timeline-program strong { display:block; font-size:11px; font-weight:550; margin:6px 0 0; overflow-wrap:anywhere; }
-.timeline-track .empty-channel { padding:25px 13px; color:var(--muted); font-size:11px; }
 .timeline-now { position:absolute; left:0; right:0; z-index:3; border-top:2px solid #ce3348; pointer-events:none; }
 .timeline-now > span { position:sticky; left:0; display:block; width:72px; padding:3px 2px; background:#ce3348; color:white; font-size:10px; text-align:center; }
 .pager { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-top:20px; font-size:11px; color:var(--muted); }
