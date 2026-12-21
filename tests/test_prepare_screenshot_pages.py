@@ -5,6 +5,7 @@ import io
 import os
 from pathlib import Path
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -59,6 +60,31 @@ class ScreenshotPagesTest(unittest.TestCase):
     def prepare(self):
         with patch.object(SCRIPT, "api", side_effect=self.api):
             return SCRIPT.prepare("100", self.site)
+
+    def test_publisher_can_restore_reports_with_either_git_object_format(self):
+        workflow = (Path(__file__).resolve().parents[1]
+                    / ".github/workflows/publish-web-screenshots.yml").read_text()
+        initialize = next(line.strip() for line in workflow.splitlines()
+                          if line.strip().startswith("git init "))
+        for object_format in ["sha1", "sha256"]:
+            with self.subTest(object_format=object_format):
+                checkout = self.site / object_format
+                checkout.mkdir()
+                env = os.environ | {"GIT_DEFAULT_HASH": "sha256" if object_format == "sha1" else "sha1"}
+
+                def run(*args):
+                    return subprocess.run(args, cwd=checkout, env=env, check=True,
+                                          capture_output=True, text=True).stdout.strip()
+
+                run("git", "init", f"--object-format={object_format}", ".")
+                run("git", "-c", "commit.gpgsign=false", "-c", "user.name=Test",
+                    "-c", "user.email=test@example.com", "commit", "--allow-empty", "-m", "Report")
+                run("bash", "-c", initialize)
+                self.assertEqual(run("git", "-C", "site", "rev-parse", "--show-object-format"), object_format)
+                run("git", "-C", "site", "fetch", "--depth=1", "..", "HEAD")
+                run("git", "-C", "site", "checkout", "-b", "gh-pages", "FETCH_HEAD")
+                self.assertEqual(run("git", "-C", "site", "rev-parse", "HEAD"),
+                                 run("git", "rev-parse", "HEAD"))
 
     def test_replaces_only_this_pr_and_preserves_other_reports(self):
         old = self.site / "pr/43/data/old.png"
