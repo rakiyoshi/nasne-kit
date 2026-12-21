@@ -7,7 +7,6 @@ async function openFutureProgram(page: Page) {
   const day=await page.getByLabel('Date · JST', { exact:true }).inputValue();
   const next=new Date(day+'T12:00:00Z'); next.setUTCDate(next.getUTCDate()+1);
   await page.getByLabel('Date · JST', { exact:true }).fill(next.toISOString().slice(0,10));
-  await page.getByRole('combobox', {name:'Time · JST',exact:true}).selectOption('0');
   await expect(page.locator('#status')).toHaveText('All reads completed.');
   await page.getByRole('button',{name:'Program: Guide program 00 1',exact:true}).click();
   await page.getByRole('button',{name:'Reserve program',exact:true}).click();
@@ -99,7 +98,6 @@ test.describe("Japanese reservation controls", () => {
     const tomorrow = new Date(`${await date.inputValue()}T12:00:00Z`);
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     await date.fill(tomorrow.toISOString().slice(0, 10));
-    await page.getByRole("combobox", { name: "時刻 · 日本標準時", exact: true }).selectOption("0");
     await expect(page.locator("#status")).toHaveText("すべての読み込みが完了しました。");
     await page.getByRole("button", { name: "番組: Guide program 00 1", exact: true }).click();
     await page.getByRole("button", { name: "録画予約する", exact: true }).click();

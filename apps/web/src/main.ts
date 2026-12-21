@@ -105,6 +105,8 @@ function pager(kind: "recording" | "reservation", count: number, total: number, 
 
 function renderGuide() {
   const grid = byId("guide-grid");
+  const scroll = grid.parentElement!;
+  const { scrollTop, scrollLeft } = scroll;
   grid.replaceChildren();
   byId("guide-unknown").replaceChildren();
   const query = byId<HTMLInputElement>("guide-search").value.trim().toLocaleLowerCase();
@@ -115,9 +117,9 @@ function renderGuide() {
   body.className = "timeline-body";
   const axis = element("div");
   axis.className = "timeline-axis";
-  for (const hour of [0, 1, 2, 3]) {
+  for (let hour = 0; hour < 24; hour++) {
     const label = element("span", shortTime(guideStart + BigInt(hour * 3600)));
-    label.style.top = `${hour * 25}%`;
+    label.style.top = `${hour / 24 * 100}%`;
     axis.append(label);
   }
   body.append(axis);
@@ -154,7 +156,7 @@ function renderGuide() {
       button.style.left = `${Number(button.dataset.lane) / lanes.length * 100}%`;
       button.style.width = `${100 / lanes.length}%`;
     }
-    if (!items.length) { const note = element("p", t("No programs reported for this window.")); note.className = "empty-channel"; track.append(note); }
+    if (!items.length) { const note = element("p", t("No programs reported for this day.")); note.className = "empty-channel"; track.append(note); }
     heading.append(name);
     body.append(track);
   }
@@ -168,8 +170,10 @@ function renderGuide() {
     updateGuideNow();
   } else {
     grid.replaceChildren();
-    empty(grid, guideChannels.length ? t("No programs match this window's search.") : t("No channels reported for this broadcast type."));
+    empty(grid, guideChannels.length ? t("No programs match this day's search.") : t("No channels reported for this broadcast type."));
   }
+  scroll.scrollTop = scrollTop;
+  scroll.scrollLeft = scrollLeft;
   if (unknown.length) renderPrograms(byId("guide-unknown"), unknown, "Time or duration unknown", "");
 }
 
@@ -314,14 +318,31 @@ async function load() {
       }
     }
     if (active === "guide") {
-      const window = guideWindow(byId<HTMLInputElement>("guide-date").value, Number(byId<HTMLSelectElement>("guide-hour").value));
+      const window = guideWindow(byId<HTMLInputElement>("guide-date").value);
       guideStart = window.start; guideEnd = window.end;
-      const result = await readSection(byId("guide-notice"), options.signal, () => client.program.getProgramGuide({ deviceId, broadcastingType: Number(byId<HTMLSelectElement>("guide-band").value), startTime: guideStart, endTime: guideEnd }, options));
+      const broadcastingType = Number(byId<HTMLSelectElement>("guide-band").value);
+      const result = await readSection(byId("guide-notice"), options.signal, async () => {
+        const programs = new Map<string, Program>();
+        let channels: Channel[] = [];
+        let truncated = false;
+        // Read four hours at a time to avoid applying the 256-program cap to the whole day.
+        for (let start = window.start; start < window.end; start += 14400n) {
+          const part = await client.program.getProgramGuide({ deviceId, broadcastingType, startTime: start, endTime: start + 14400n }, options);
+          options.signal.throwIfAborted();
+          channels = part.channels;
+          truncated ||= part.truncated;
+          for (const program of part.programs) programs.set(program.id, program);
+        }
+        return { programs: [...programs.values()], channels, truncated };
+      });
       if (!result) complete = false;
       else {
         guidePrograms = result.programs; guideChannels = result.channels;
-        if (result.truncated) { const note = element("p", t("Showing the first 256 programs. Some programs in this window are omitted.")); note.className = "error"; byId("guide-notice").append(note); }
+        if (result.truncated) { const note = element("p", t("Some programs in this day are omitted because a time window exceeded 256 programs.")); note.className = "error"; byId("guide-notice").append(note); }
         renderGuide();
+        const now = BigInt(Math.floor(Date.now() / 1000));
+        const position = guideNowPosition(now, guideStart, guideEnd);
+        byId("guide-grid").parentElement!.scrollTop = position === undefined ? 0 : Math.floor(Number(now - guideStart) / 3600) * 240;
       }
     }
     status.textContent = complete ? t("All reads completed.") : t("Some reads failed. Refresh to try again.");
@@ -349,10 +370,7 @@ function route(focus = false) {
 }
 
 byId<HTMLInputElement>("guide-date").value = today();
-const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
-byId<HTMLSelectElement>("guide-hour").replaceChildren(...[0, 4, 8, 12, 16, 20].map(value => new Option(`${String(value).padStart(2, "0")}:00–${String(value + 4).padStart(2, "0")}:00`, String(value))));
-byId<HTMLSelectElement>("guide-hour").value = String(Math.floor(hour / 4) * 4);
-for (const id of ["guide-date", "guide-band", "guide-hour"]) byId(id).addEventListener("change", () => { void load(); });
+for (const id of ["guide-date", "guide-band"]) byId(id).addEventListener("change", () => { void load(); });
 byId("guide-search").addEventListener("input", renderGuide);
 byId("search").addEventListener("input", renderRecordings); byId("genre").addEventListener("change", renderRecordings);
 for (const kind of ["recording", "reservation"] as const) {
