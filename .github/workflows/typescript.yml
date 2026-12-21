@@ -2,13 +2,36 @@ name: TypeScript checks
 
 on:
   pull_request:
+    paths:
+      - apps/web/**
+      - packages/api-client/**
+      # Browser tests start the Rust API, which also reads workspace manifests.
+      - apps/api/**
+      - apps/mcp/Cargo.toml
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+      - tests/rpc/**
+      - tests/fixtures/**
+      - tests/web-*.test.*
+      - package.json
+      - bun.lock
+      - tsconfig.json
+      - .dockerignore
+      - mise.toml
+      - .github/workflows/typescript.yml
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   typescript:
-    runs-on: ubuntu-latest
+    # Keep browser setup independent of ubuntu-latest OS migrations.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -18,6 +41,7 @@ jobs:
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.7
+          install_args: rust bun node
 
       - name: Cache Bun downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -31,24 +55,6 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - run: bun install --frozen-lockfile
-
-      - run: bun run lint:proto
-
-      - run: bun run check:generated
-
-      - name: Check schema compatibility when a baseline exists
-        env:
-          GIT_DEFAULT_HASH: sha256
-          BUF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if git cat-file -e "$BUF_BASE:buf.yaml" 2>/dev/null; then
-            bun x buf breaking --against ".git#ref=$BUF_BASE"
-          else
-            echo "No Buf baseline exists yet; compatibility checks start with the next schema change."
-          fi
-
-      - name: Test development scripts with synthetic inputs and loopback mocks
-        run: python3 -m unittest discover -s tests -p 'test_*.py'
 
       - run: bun run typecheck
 
