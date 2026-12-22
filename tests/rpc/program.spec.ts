@@ -124,7 +124,7 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.locator("#recordings article")).toHaveCount(1);
       await page.getByRole("button", { name: "Recording: After hours in Tokyo", exact: true }).click();
       await expect(page.getByRole("dialog")).toContainText("18446744073709551614");
-      await expect(page.getByRole("dialog")).toContainText("0 seconds");
+      await expect(page.getByRole("dialog").getByText("0 sec", { exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await page.getByRole("searchbox", { name: "Search loaded recordings" }).fill("missing-program");
       await expect(page.locator("#recordings")).toContainText("No recordings match");
@@ -176,7 +176,7 @@ for (const port of [devPort, previewPort, bunPort]) {
       expect(await marker.evaluate(node => parseFloat(node.style.top))).toBeCloseTo(56.3194, 2);
       await page.locator(".timeline-program").first().click();
       await expect(page.getByRole("dialog")).toContainText("Synthetic guide description.");
-      await expect(page.getByRole("dialog")).toContainText("3600 seconds");
+      await expect(page.getByRole("dialog").getByText("1 hr", { exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await page.getByLabel("Search this day").fill("missing-program");
       await expect(page.locator(".timeline-program")).toHaveCount(0);
