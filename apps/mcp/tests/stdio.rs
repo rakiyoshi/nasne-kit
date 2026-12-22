@@ -11,6 +11,7 @@ use tokio::{
     process::Command,
 };
 
+const WRITE: &str = "synthetic-write-token-00000000000000";
 const TOKEN: &str = "synthetic-test-token-00000000000000";
 
 async fn closed_origin() -> String {
@@ -33,6 +34,11 @@ fn command() -> Command {
 
 #[tokio::test]
 async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
+    check_stdio("", 7).await;
+    check_stdio(WRITE, 9).await;
+}
+
+async fn check_stdio(write_token: &str, tool_count: usize) {
     // The API is up; its configured device is unreachable.
     let server = Server::bind("127.0.0.1:0").await.unwrap();
     let api = format!("http://{}", server.local_addr().unwrap());
@@ -42,6 +48,7 @@ async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
     let mut child = command()
         .env("NASNE_API_ORIGIN", &api)
         .env("NASNE_API_TOKEN", TOKEN)
+        .env("NASNE_API_WRITE_TOKEN", write_token)
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
@@ -78,7 +85,10 @@ async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
         replies.push(reply);
     }
     assert_eq!(replies[0]["result"]["serverInfo"]["name"], "nasne-mcp");
-    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 3);
+    assert_eq!(
+        replies[1]["result"]["tools"].as_array().unwrap().len(),
+        tool_count
+    );
     let call = &replies[2]["result"];
     assert_eq!(call["isError"], true);
     assert!(
@@ -104,12 +114,10 @@ async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
         .read_to_string(&mut stderr)
         .await
         .unwrap();
-    assert!(
-        stderr.contains("serving read-only tools over stdio"),
-        "{stderr}"
-    );
-    assert!(stderr.contains("API read failed"), "{stderr}");
+    assert!(stderr.contains("serving tools over stdio"), "{stderr}");
+    assert!(stderr.contains("API request failed"), "{stderr}");
     assert!(!stderr.contains(TOKEN));
+    assert!(!stderr.contains(WRITE));
     task.abort();
 }
 
@@ -122,6 +130,11 @@ async fn invalid_configuration_exits_without_output_or_secrets() {
         vec![
             ("NASNE_API_TOKEN", TOKEN),
             ("NASNE_API_ORIGIN", "http://user:hunter2@127.0.0.1:8080"),
+        ],
+        vec![("NASNE_API_TOKEN", TOKEN), ("NASNE_API_WRITE_TOKEN", TOKEN)],
+        vec![
+            ("NASNE_API_TOKEN", TOKEN),
+            ("NASNE_API_WRITE_TOKEN", secret),
         ],
     ] {
         let output = command().envs(env).output().await.unwrap();

@@ -16,8 +16,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     };
     let token = std::env::var("NASNE_API_TOKEN")
         .map_err(|_| "NASNE_API_TOKEN must be set to valid Unicode")?;
-    let config = Config::new(&origin, &token)?;
-    tracing::info!("nasne-mcp serving read-only tools over stdio");
+    let mut config = Config::new(&origin, &token)?;
+    match std::env::var("NASNE_API_WRITE_TOKEN") {
+        Ok(value) if !value.is_empty() => config = config.with_write_token(&value)?,
+        Ok(_) | Err(std::env::VarError::NotPresent) => {}
+        Err(_) => return Err("NASNE_API_WRITE_TOKEN must be valid Unicode".into()),
+    }
+    tracing::info!("nasne-mcp serving tools over stdio");
     let service = NasneMcp::new(config).serve(stdio()).await?;
     tokio::select! {
         result = service.waiting() => { result?; }

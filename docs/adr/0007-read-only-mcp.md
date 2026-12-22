@@ -2,6 +2,8 @@
 
 Status: accepted, 2026-12-19. Verified with synthetic mocks, in-process MCP clients, the built binary, and separate API/MCP containers. No real device was contacted.
 
+**Extended by [ADR 0009](0009-mcp-programs-and-reservations.md):** program browsing and opt-in reservation writes. The decision below records the original three-tool, read-only scope.
+
 ## Context
 
 Phase 1 needs AI clients to read device status and HDD capacity. [ADR 0004](0004-standalone-web-server.md) places MCP in its own container, calling the API directly rather than embedding it or routing through Web. The architecture names the official Rust SDK `rmcp` as the candidate and requires stdio logs on stderr, device text treated as data, and no remote Streamable HTTP until authentication, Origin checks, and sessions are verified.
