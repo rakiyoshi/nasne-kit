@@ -26,7 +26,17 @@ let nextRecording: Offsets | undefined, nextReservation: Offsets | undefined;
 let guideStart = 0n, guideEnd = 0n;
 const number = { format: (value: number) => value.toLocaleString(locale) };
 const title = (program: Program) => programText(program.title ?? "").trim() || t("Untitled program");
-const duration = (value: number | undefined) => value === undefined ? t("Unknown duration") : t("{seconds} seconds", { seconds: value });
+function duration(value: number | undefined) {
+  if (value === undefined) return t("Unknown duration");
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor(value / 60) % 60;
+  const seconds = value % 60;
+  const parts = [];
+  if (hours) parts.push(t("{hours} hr", { hours }));
+  if (minutes) parts.push(t("{minutes} min", { minutes }));
+  if (seconds || value === 0) parts.push(t("{seconds} sec", { seconds }));
+  return parts.join(locale === "ja" ? "" : " ");
+}
 
 function reservationWarnings(program: Program) {
   const warnings: string[] = [];
