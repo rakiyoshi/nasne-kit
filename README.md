@@ -236,7 +236,7 @@ docker pull ghcr.io/rakiyoshi/nasne-kit/web:0.0.1
 docker pull ghcr.io/rakiyoshi/nasne-kit/mcp:0.0.1
 ```
 
-A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `latest` tags; a prerelease publishes only its exact version. Images are built for `linux/amd64`. To add another image, create `.github/release-drafter/<image>.yml`, add the image to the matrix in `.github/workflows/release-drafter.yml`, and map it to its Dockerfile in `.github/workflows/publish-image.yml`.
+A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `latest` tags; a prerelease publishes only its exact version. New API, Web, and MCP releases support both `linux/amd64` and `linux/arm64` under the same tags. Docker automatically selects the matching image for your host. To add another image, create `.github/release-drafter/<image>.yml`, add the image to the matrix in `.github/workflows/release-drafter.yml`, and map it to its Dockerfile in `.github/workflows/publish-image.yml`.
 
 ## MCP server
 
