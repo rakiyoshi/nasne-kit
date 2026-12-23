@@ -11,8 +11,11 @@ permissions:
 jobs:
   resolve:
     name: Resolve release tag
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
+      annotations: ${{ steps.meta.outputs.annotations }}
       image: ${{ steps.tag.outputs.image }}
       version: ${{ steps.tag.outputs.version }}
       dockerfile: ${{ steps.tag.outputs.dockerfile }}
@@ -44,16 +47,41 @@ jobs:
             echo "dockerfile=$dockerfile"
           } >> "$GITHUB_OUTPUT"
 
-  publish:
-    name: Publish ${{ needs.resolve.outputs.image }} ${{ needs.resolve.outputs.version }}
+      - name: Compute image tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ steps.tag.outputs.image }}
+          # Prereleases get only their exact version; metadata-action skips
+          # {{major}} for 0.x versions.
+          flavor: |
+            latest=${{ !github.event.release.prerelease }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ steps.tag.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.tag.outputs.version }},enable=${{ !github.event.release.prerelease }}
+            type=semver,pattern={{major}},value=${{ steps.tag.outputs.version }},enable=${{ !github.event.release.prerelease }}
+            type=sha,format=long
+          labels: |
+            org.opencontainers.image.title=nasne-kit ${{ steps.tag.outputs.image }}
+            org.opencontainers.image.version=${{ steps.tag.outputs.version }}
+
+  build:
+    name: Build ${{ matrix.arch }} ${{ needs.resolve.outputs.image }} ${{ needs.resolve.outputs.version }}
     needs: resolve
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    outputs:
+      amd64: ${{ steps.digest.outputs.amd64 }}
+      arm64: ${{ steps.digest.outputs.arm64 }}
     permissions:
       contents: read
       packages: write
-    concurrency:
-      group: publish-image-${{ needs.resolve.outputs.image }}
-      cancel-in-progress: false
     env:
       IMAGE: ghcr.io/${{ github.repository }}/${{ needs.resolve.outputs.image }}
     steps:
@@ -72,30 +100,55 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compute image tags and labels
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.IMAGE }}
-          # Prereleases get only their exact version; metadata-action skips
-          # {{major}} for 0.x versions.
-          flavor: |
-            latest=${{ !github.event.release.prerelease }}
-          tags: |
-            type=semver,pattern={{version}},value=${{ needs.resolve.outputs.version }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ needs.resolve.outputs.version }},enable=${{ !github.event.release.prerelease }}
-            type=semver,pattern={{major}},value=${{ needs.resolve.outputs.version }},enable=${{ !github.event.release.prerelease }}
-            type=sha,format=long
-          labels: |
-            org.opencontainers.image.title=nasne-kit ${{ needs.resolve.outputs.image }}
-            org.opencontainers.image.version=${{ needs.resolve.outputs.version }}
-
       - name: Build and push
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: ${{ needs.resolve.outputs.dockerfile }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          labels: ${{ needs.resolve.outputs.labels }}
+          annotations: ${{ needs.resolve.outputs.annotations }}
+
+      # Matrix jobs must write distinct output names regardless of completion order.
+      - name: Export platform digest
+        id: digest
+        run: echo "${{ matrix.arch }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish ${{ needs.resolve.outputs.image }} ${{ needs.resolve.outputs.version }}
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish-image-${{ needs.resolve.outputs.image }}
+      cancel-in-progress: false
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/${{ needs.resolve.outputs.image }}
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish multi-platform tags
+        env:
+          TAGS: ${{ needs.resolve.outputs.tags }}
+          AMD64: ${{ needs.build.outputs.amd64 }}
+          ARM64: ${{ needs.build.outputs.arm64 }}
+        run: |
+          args=()
+          while IFS= read -r tag; do
+            args+=(--tag "$tag")
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
+          docker buildx imagetools inspect "${args[1]}" --raw |
+            jq -e '[.manifests[].platform | select(.os == "linux").architecture] | contains(["amd64", "arm64"])'
