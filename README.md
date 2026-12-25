@@ -146,7 +146,7 @@ Web, API, and MCP are separate processes/containers. MCP calls the API directly,
 
 Leave `NASNE_API_WRITE_TOKEN` empty to keep reservation writes disabled. To enable them, generate a new secret with `openssl rand -hex 32`, set `NASNE_API_WRITE_TOKEN` in `.env` to that value (different from `NASNE_API_TOKEN`), and rebuild/restart both services with `docker compose up --build -d`. Compose gives the same write credential to Web and API. For host Web development, export it in the same shell used by `dev:local`. Credentials remain on the servers.
 
-In Program guide, select a future program, choose **Reserve program**, review the one-time / DR / internal-HDD settings, then confirm. In Reservations, open a future one-off entry and choose **Cancel reservation**, then confirm. The API checks current guide/reservation state, duplicate programs and device-reported conflicts before dispatch; it reads back the result before reporting success. Recording deletion, active-recording cancellation, recurring rules, and force-overriding conflicts are not implemented.
+In Program guide, select a future program, choose **Reserve program**, review the one-time / DR / internal-HDD settings, then confirm. In Reservations, open a future one-off entry and choose **Cancel reservation**, then confirm. The API checks current guide/reservation state, duplicate programs and device-reported conflicts before dispatch; it reads back the result before reporting success. Recording deletion, active-recording cancellation, and force-overriding conflicts are not implemented. Web changes one-off reservations only; the API and MCP also support [weekly reservations](docs/adr/0011-weekly-reservations.md).
 
 If a result is unknown, inspect the current reservation list before making any new attempt. The UI does not resend automatically. API clients must reuse the same `operation_id` and payload to obtain the existing receipt; a reused ID with a changed payload is rejected. Receipts are kept for the API process lifetime (maximum 4,096 operations) and are not durable across restarts. Do not restart an uncertain operation and blindly submit it under a new ID. See [ADR 0006](docs/adr/0006-reservation-writes.md) and the [provisional SOAP contract](docs/protocol/reservation-writes.md).
 
@@ -249,16 +249,18 @@ A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `late
 | `get_storage_info` | optional `device_id`, optional `storage_id` | Name, capacities, and raw flags for every listed HDD, or one selected HDD |
 | `list_channels` | `broadcasting_type`, optional `device_id` | Channels of one band (2 = terrestrial, 3 = BS, 4 = CS) |
 | `list_recordings` | optional `device_id`, `offset`, `page_size` | One page of recordings (default 32, at most 64) |
-| `list_reservations` | optional `device_id`, `offset`, `page_size` | One page of reservations |
+| `list_reservations` | optional `device_id`, `offset`, `page_size` | One page of reservations with their `recurrence` (`null` if it could not be read) |
 | `get_program_guide` | `broadcasting_type`, `start_time`, `end_time`, optional `device_id`, `service_id` | Up to 256 programs overlapping a window of at most 24 hours |
-| `create_reservation` (opt-in) | Program fields from `get_program_guide`, optional `device_id` | ID of the confirmed one-time reservation (DR, internal HDD) |
-| `cancel_reservation` (opt-in) | `reservation_id` and program fields from `list_reservations`, optional `device_id` | ID of the reservation confirmed absent |
+| `create_reservation` (opt-in) | Program fields from `get_program_guide`, optional `device_id`, `recurrence` (`once` or `weekly`) | ID of the confirmed one-time or weekly reservation (DR, internal HDD) |
+| `cancel_reservation` (opt-in) | `reservation_id` and program fields from `list_reservations`, optional `device_id`, `recurrence` (`once` or `weekly`) | ID of the reservation confirmed absent |
 
 `device_id` may be omitted while the API has one configured device; with several, call `list_devices` and pass one of its IDs. Results are structured JSON; `null` means unknown, 64-bit values are decimal strings, and times are RFC 3339 (arguments need an offset; results use JST). Any failed read fails the whole call with a fixed message such as `the device or the API is unavailable (unavailable)`. Guide results can be large, so prefer a few hours or one `service_id`. See [ADR 0007](docs/adr/0007-read-only-mcp.md) and [ADR 0009](docs/adr/0009-mcp-programs-and-reservations.md).
 
 Configuration: `NASNE_API_TOKEN` (required, the API's read token), `NASNE_API_ORIGIN` (default `http://127.0.0.1:8080`, `http://host[:port]` only), and optional `NASNE_API_WRITE_TOKEN`. Standard output carries only JSON-RPC; logs go to stderr. Closing stdin stops the server.
 
 The two reservation tools are not listed unless `NASNE_API_WRITE_TOKEN` is set to the API's write token (see [Reservation writes](#reservation-writes-opt-in)). An AI client can then change recording reservations, so keep its confirmation prompt enabled for these tools. If a tool reports an unknown outcome, check `list_reservations` before any new attempt.
+
+A weekly reservation is one entry that the device moves to the next broadcast. Cancelling it with `recurrence: "weekly"` removes the whole series; one week cannot be skipped. `recurrence` defaults to `once`, which never cancels a series. Daily, Monday-Friday, and Monday-Saturday series are listed but cannot be changed. Weekly reservations need an API of the same version or newer. See [ADR 0011](docs/adr/0011-weekly-reservations.md).
 
 With the API running natively, build the binary and register it with your MCP client as a stdio command:
 

@@ -1,5 +1,5 @@
 use super::*;
-use nasne_sdk::{NasneClient, ReservationCandidate};
+use nasne_sdk::{NasneClient, Recurrence, ReservationCandidate};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -7,17 +7,20 @@ use std::{
 };
 use tokio::sync::{Semaphore, watch};
 
+const WEEK: i64 = 7 * 86400;
+
 type ResultId = Result<String, ConnectError>;
 #[derive(Clone, PartialEq, Eq)]
 enum Command {
-    Create(ReservationCandidate),
+    Create(ReservationCandidate, Recurrence),
     Cancel {
         id: String,
         start: i64,
         band: u32,
         service: u16,
-        event: u16,
+        event: Option<u32>,
         duration: u32,
+        recurrence: Recurrence,
     },
 }
 struct Entry {
@@ -83,7 +86,7 @@ impl WriteState {
                 // Finish read-back even if a browser disconnects or its RPC deadline expires.
                 tokio::spawn(async move {
                     let _permit = permit;
-                    let action = if matches!(command, Command::Create(_)) {
+                    let action = if matches!(command, Command::Create(..)) {
                         "create"
                     } else {
                         "cancel"
@@ -131,9 +134,21 @@ fn present16(value: Option<u32>) -> Result<u16, ConnectError> {
         .and_then(|v| u16::try_from(v).ok())
         .ok_or_else(|| ConnectError::invalid_argument("a 16-bit program identifier is required"))
 }
+/// Accepts only the rules that writes support; unspecified means one-off.
+fn writable(value: Option<ReservationRecurrence>) -> Result<Recurrence, ConnectError> {
+    match value {
+        Some(ReservationRecurrence::Unspecified | ReservationRecurrence::Once) => {
+            Ok(Recurrence::Once)
+        }
+        Some(ReservationRecurrence::Weekly) => Ok(Recurrence::Weekly),
+        _ => Err(ConnectError::invalid_argument(
+            "recurrence must be one-off or weekly",
+        )),
+    }
+}
 async fn execute(client: &NasneClient, command: Command) -> ResultId {
     match command {
-        Command::Create(candidate) => {
+        Command::Create(candidate, recurrence) => {
             if candidate.start_time <= now() {
                 return Err(ConnectError::failed_precondition(
                     "only future programs can be reserved",
@@ -183,8 +198,22 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
                     "the program is already reserved",
                 ));
             }
+            let condition_id = recurrence.condition_id(candidate.start_time);
+            // A series lists only its next target, so also match its weekly slot.
+            if recurrence == Recurrence::Weekly
+                && before.iter().any(|r| {
+                    r.condition_id == condition_id
+                        && r.broadcasting_type == candidate.broadcasting_type
+                        && r.service_id == candidate.service_id
+                        && (r.start_time - candidate.start_time) % WEEK == 0
+                })
+            {
+                return Err(ConnectError::already_exists(
+                    "the weekly slot is already reserved",
+                ));
+            }
             if client
-                .reservation_has_conflicts(&candidate)
+                .reservation_has_conflicts(&candidate, recurrence)
                 .await
                 .map_err(|e| checked("conflicts", e))?
             {
@@ -197,7 +226,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
                     "program has already started",
                 ));
             }
-            let result = client.create_reservation(&candidate).await;
+            let result = client.create_reservation(&candidate, recurrence).await;
             let returned = match result {
                 Ok(id) => Some(id),
                 Err(nasne_sdk::Error::Device(_)) => {
@@ -213,7 +242,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
                 .filter(|r| {
                     !before.iter().any(|old| old.id == r.id)
                         && r.program.as_ref() == Some(&candidate)
-                        && r.condition_id == "1"
+                        && r.condition_id == condition_id
                         && r.quality == 100
                         && r.destination == "HDD"
                         && returned.as_ref().is_none_or(|id| &r.id == id)
@@ -231,6 +260,7 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
             service,
             event,
             duration,
+            recurrence,
         } => {
             let before = client
                 .reservation_snapshot()
@@ -240,24 +270,37 @@ async fn execute(client: &NasneClient, command: Command) -> ResultId {
                 .iter()
                 .find(|r| r.id == id)
                 .ok_or_else(|| ConnectError::not_found("reservation is no longer listed"))?;
-            let program = current.program.as_ref().ok_or_else(|| {
-                ConnectError::failed_precondition(
+            // An unrecognized rule matches nothing: it may be a series.
+            if Recurrence::from_condition_id(&current.condition_id) != Some(recurrence) {
+                return Err(ConnectError::failed_precondition(
+                    "reservation recurrence does not match the request",
+                ));
+            }
+            // A series without a current target program may have no identity.
+            if current.program.is_none() && recurrence != Recurrence::Weekly {
+                return Err(ConnectError::failed_precondition(
                     "reservation program identity is unavailable; cancellation was not sent",
-                )
-            })?;
-            if program.start_time != start
-                || program.broadcasting_type != band
-                || program.service_id != service
-                || program.event_id != u32::from(event)
-                || program.duration_seconds != duration
+                ));
+            }
+            if current.start_time != start
+                || current.broadcasting_type != band
+                || current.service_id != service
+                || current.duration_seconds != duration
+                || current
+                    .program
+                    .as_ref()
+                    .is_some_and(|p| Some(p.event_id) != event)
             {
                 return Err(ConnectError::failed_precondition(
                     "reservation changed; refresh before cancelling",
                 ));
             }
-            if current.condition_id != "1" || current.recording != Some(false) || start <= now() {
+            // A series whose target was not found can stay listed after its slot ended.
+            let ended = start + i64::from(duration) <= now();
+            let inactive = start > now() || (recurrence == Recurrence::Weekly && ended);
+            if current.recording != Some(false) || !inactive {
                 return Err(ConnectError::failed_precondition(
-                    "only future one-off reservations can be cancelled",
+                    "active or past reservations cannot be cancelled",
                 ));
             }
             // A lost write response still needs read-back; no second delete is sent.
@@ -300,16 +343,22 @@ impl ReservationService for DeviceApi {
         candidate
             .validate()
             .map_err(|_| ConnectError::invalid_argument("invalid reservation program"))?;
+        let recurrence = writable(request.recurrence.as_known())?;
         let id = device
             .writes
             .run(
                 device.client.clone(),
                 request.operation_id,
-                Command::Create(candidate),
+                Command::Create(candidate, recurrence),
             )
             .await?;
         Response::ok(CreateReservationResponse {
             reservation_id: id,
+            recurrence: match recurrence {
+                Recurrence::Weekly => ReservationRecurrence::Weekly,
+                _ => ReservationRecurrence::Once,
+            }
+            .into(),
             ..Default::default()
         })
     }
@@ -331,6 +380,12 @@ impl ReservationService for DeviceApi {
                 "invalid expected reservation time or duration",
             ));
         }
+        let recurrence = writable(request.expected_recurrence.as_known())?;
+        let event = match (recurrence, request.expected_event_id) {
+            // Without a current target, a series can list 65536 or no event ID.
+            (Recurrence::Weekly, None | Some(65536)) => request.expected_event_id,
+            (_, value) => Some(u32::from(present16(value)?)),
+        };
         let command = Command::Cancel {
             id: request.reservation_id.to_owned(),
             start: request
@@ -343,10 +398,11 @@ impl ReservationService for DeviceApi {
                     ConnectError::invalid_argument("expected_broadcasting_type is required")
                 })?,
             service: present16(request.expected_service_id)?,
-            event: present16(request.expected_event_id)?,
+            event,
             duration: request.expected_duration_seconds.ok_or_else(|| {
                 ConnectError::invalid_argument("expected_duration_seconds is required")
             })?,
+            recurrence,
         };
         let id = device
             .writes

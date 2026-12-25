@@ -32,6 +32,7 @@ RPC connectivity, CI, and the SDK/API/MCP/Web portions of Phase 1 are implemente
 - [x] Default to read-only; require a distinct write token on API/Web and log action/outcome without program metadata. Serialize writes and retain bounded process-local receipts for repeated operation IDs. See [ADR 0006](adr/0006-reservation-writes.md).
 - [x] Expose program reads in MCP and distinguish read/write/destructive tools, offering reservation tools only with a separate write token. **Mock-verified only.** See [ADR 0009](adr/0009-mcp-programs-and-reservations.md).
 - [x] Test failures, unknown outcomes, conflicts, authorization, stale selections, repeated requests, and completion after RPC deadlines with synthetic mocks.
+- [x] List recurrence rules, and create and cancel weekly series, through API and MCP. **Mock-verified only.** See [ADR 0011](adr/0011-weekly-reservations.md).
 - [ ] Confirm reservation writes against an authorized device with explicit permission for the exact create/cancel operation. No real-device write has been performed.
 
 **Acceptance criteria:** Unauthorized writes are rejected. Operations with unknown outcomes are not blindly repeated. Design recording deletion separately.

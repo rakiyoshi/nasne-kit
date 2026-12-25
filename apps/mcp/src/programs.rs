@@ -92,7 +92,7 @@ pub struct RecordingPage {
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ReservationPage {
     pub device_id: String,
-    pub reservations: Vec<Program>,
+    pub reservations: Vec<Reservation>,
     pub total_count: u32,
     /// Pass as `offset` to read the next page. Null means this is the last page.
     pub next_offset: Option<u32>,
@@ -135,6 +135,48 @@ pub struct Program {
     pub genres: Vec<u32>,
     /// Raw signed 64-bit reservation code as a decimal string; its meaning is unverified.
     pub conflict_id: Option<String>,
+}
+
+/// A program reservation and how often it records.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Reservation {
+    #[serde(flatten)]
+    pub program: Program,
+    /// A recurring reservation is one entry whose program fields describe its
+    /// next broadcast. An `event_id` of 65536 means that no matching program was
+    /// found. Null means the rule could not be read; it does not mean `once`.
+    pub recurrence: Option<Recurrence>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Recurrence {
+    Once,
+    Daily,
+    MondayToFriday,
+    MondayToSaturday,
+    Weekly,
+    /// A rule that the API does not recognize.
+    Other,
+}
+
+impl From<proto::Program> for Reservation {
+    fn from(value: proto::Program) -> Self {
+        use proto::ReservationRecurrence as Rule;
+        let recurrence = match value.recurrence.as_known() {
+            Some(Rule::Unspecified) => None,
+            Some(Rule::Once) => Some(Recurrence::Once),
+            Some(Rule::Daily) => Some(Recurrence::Daily),
+            Some(Rule::MondayToFriday) => Some(Recurrence::MondayToFriday),
+            Some(Rule::MondayToSaturday) => Some(Recurrence::MondayToSaturday),
+            Some(Rule::Weekly) => Some(Recurrence::Weekly),
+            Some(Rule::Other) | None => Some(Recurrence::Other),
+        };
+        Self {
+            program: value.into(),
+            recurrence,
+        }
+    }
 }
 
 impl From<proto::Channel> for Channel {
@@ -264,7 +306,8 @@ impl NasneMcp {
     }
 
     /// List one page of the recording reservations on a nasne device through
-    /// the nasne-kit API. Read-only; it never changes a reservation.
+    /// the nasne-kit API, including which ones repeat every week. Read-only; it
+    /// never changes a reservation.
     #[tool(annotations(
         title = "List nasne reservations",
         read_only_hint = true,
@@ -283,6 +326,7 @@ impl NasneMcp {
                 device_id: device_id.clone(),
                 offset: args.offset,
                 page_size: args.page_size,
+                include_recurrence: true,
                 ..Default::default()
             })
             .await

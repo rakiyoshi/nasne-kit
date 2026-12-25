@@ -34,9 +34,54 @@ impl ReservationCandidate {
     }
 }
 
+/// A recognized `scheduledConditionID` rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Recurrence {
+    Once,
+    Daily,
+    MondayToFriday,
+    MondayToSaturday,
+    Weekly,
+}
+
+impl Recurrence {
+    /// Returns `None` for an unrecognized rule, which must not be treated as one-off.
+    pub fn from_condition_id(value: &str) -> Option<Self> {
+        Some(match value {
+            "1" => Self::Once,
+            "d" => Self::Daily,
+            "w15" => Self::MondayToFriday,
+            "w16" => Self::MondayToSaturday,
+            "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" => Self::Weekly,
+            _ => return None,
+        })
+    }
+
+    /// The rule as the device lists it. Weekly rules number the JST weekday of
+    /// `start_time` from Monday (1) to Sunday (7).
+    pub fn condition_id(self, start_time: i64) -> String {
+        match self {
+            Self::Once => "1".into(),
+            Self::Daily => "d".into(),
+            Self::MondayToFriday => "w15".into(),
+            Self::MondayToSaturday => "w16".into(),
+            Self::Weekly => {
+                // Unix day 0 was a Thursday.
+                let days = start_time.saturating_add(9 * 3600).div_euclid(86400);
+                format!("w{}", (days + 3).rem_euclid(7) + 1)
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reservation {
     pub id: String,
+    pub broadcasting_type: u32,
+    pub service_id: u16,
+    /// Start of the next occurrence for a recurring reservation.
+    pub start_time: i64,
+    pub duration_seconds: u32,
     /// Absent for reservations without a supported program matching identity.
     pub program: Option<ReservationCandidate>,
     pub condition_id: String,
@@ -117,14 +162,19 @@ fn escape(value: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-fn elements(candidate: &ReservationCandidate) -> Result<String, Error> {
+fn elements(candidate: &ReservationCandidate, recurrence: Recurrence) -> Result<String, Error> {
     candidate.validate()?;
+    // The device assigns the one-off rule itself when the field is empty.
+    let condition = match recurrence {
+        Recurrence::Once => String::new(),
+        _ => recurrence.condition_id(candidate.start_time),
+    };
     let date = DateTime::from_timestamp(candidate.start_time, 0)
         .ok_or(Error::InvalidConfiguration("invalid reservation time"))?
         .with_timezone(&FixedOffset::east_opt(9 * 3600).unwrap())
         .to_rfc3339_opts(SecondsFormat::Secs, false);
     Ok(format!(
-        "<xsrs xmlns=\"{XSRS}\"><item id=\"\"><scheduledStartDateTime>{date}</scheduledStartDateTime><scheduledDuration>{}</scheduledDuration><scheduledConditionID></scheduledConditionID><scheduledChannelID broadcastingType=\"{}\" channelType=\"2\">0x{:04x}</scheduledChannelID><desiredQualityMode>100</desiredQualityMode><desiredMatchingID type=\"SI_PROGRAMID\">,,0x{:04x},0x{:04x}</desiredMatchingID><reservationCreatorID>2000</reservationCreatorID><priorityFlag>0</priorityFlag><recordDestinationID>HDD</recordDestinationID></item></xsrs>",
+        "<xsrs xmlns=\"{XSRS}\"><item id=\"\"><scheduledStartDateTime>{date}</scheduledStartDateTime><scheduledDuration>{}</scheduledDuration><scheduledConditionID>{condition}</scheduledConditionID><scheduledChannelID broadcastingType=\"{}\" channelType=\"2\">0x{:04x}</scheduledChannelID><desiredQualityMode>100</desiredQualityMode><desiredMatchingID type=\"SI_PROGRAMID\">,,0x{:04x},0x{:04x}</desiredMatchingID><reservationCreatorID>2000</reservationCreatorID><priorityFlag>0</priorityFlag><recordDestinationID>HDD</recordDestinationID></item></xsrs>",
         candidate.duration_seconds,
         candidate.broadcasting_type,
         candidate.service_id,
@@ -183,6 +233,10 @@ fn parse_item(item: Node<'_, '_>) -> Result<Reservation, Error> {
     };
     Ok(Reservation {
         id,
+        broadcasting_type: band,
+        service_id: service,
+        start_time: start,
+        duration_seconds: duration,
         program,
         condition_id: value(item, "scheduledConditionID")?,
         recording,
@@ -342,9 +396,13 @@ impl NasneClient {
     pub async fn reservation_has_conflicts(
         &self,
         candidate: &ReservationCandidate,
+        recurrence: Recurrence,
     ) -> Result<bool, Error> {
         let reply = self
-            .reservation_soap("X_GetConflictList", &[("Elements", elements(candidate)?)])
+            .reservation_soap(
+                "X_GetConflictList",
+                &[("Elements", elements(candidate, recurrence)?)],
+            )
             .await?;
         let doc = document(reply.get("Result").ok_or_else(invalid)?)?;
         if !doc.root_element().has_tag_name((XSRS, "xsrs")) {
@@ -364,11 +422,12 @@ impl NasneClient {
     pub async fn create_reservation(
         &self,
         candidate: &ReservationCandidate,
+        recurrence: Recurrence,
     ) -> Result<String, Error> {
         let reply = self
             .reservation_soap(
                 "X_CreateRecordSchedule",
-                &[("Elements", elements(candidate)?)],
+                &[("Elements", elements(candidate, recurrence)?)],
             )
             .await?;
         let raw = reply.get("RecordScheduleID").ok_or_else(invalid)?.trim();
@@ -383,7 +442,8 @@ impl NasneClient {
         Ok(id.to_owned())
     }
 
-    /// Cancels only the explicitly supplied reservation; never retries.
+    /// Cancels only the explicitly supplied reservation; never retries. For a
+    /// recurring reservation this removes the whole series.
     pub async fn cancel_reservation(&self, id: &str) -> Result<(), Error> {
         if !valid_reservation_id(id) {
             return Err(Error::InvalidConfiguration("invalid reservation ID"));
@@ -413,11 +473,38 @@ mod tests {
         assert_eq!(program.start_time, 4102444800);
         assert_eq!(program.event_id, 0x123);
         assert_eq!(rows[0].recording, Some(false));
-        let payload = elements(program).unwrap();
+        let payload = elements(program, Recurrence::Once).unwrap();
         assert!(payload.contains(">2100-01-01T09:00:00+09:00<"));
         assert!(payload.contains(">,,0x0066,0x0123<"));
         assert!(payload.contains("<priorityFlag>0</priorityFlag>"));
         assert!(!payload.contains("<title>"));
+        assert!(payload.contains("<scheduledConditionID></scheduledConditionID>"));
+        // 2100-01-01 is a Friday.
+        let weekly = elements(program, Recurrence::Weekly).unwrap();
+        assert!(weekly.contains("<scheduledConditionID>w5</scheduledConditionID>"));
+    }
+    #[test]
+    fn weekly_rules_use_the_jst_weekday() {
+        let time = |text| DateTime::parse_from_rfc3339(text).unwrap().timestamp();
+        for (start, rule) in [
+            ("2026-12-21T00:00:00+09:00", "w1"),
+            ("2026-12-20T15:00:00Z", "w1"),
+            ("2026-12-20T23:59:59+09:00", "w7"),
+            ("2026-12-26T12:00:00+09:00", "w6"),
+            ("1970-01-01T09:00:00+09:00", "w4"),
+        ] {
+            assert_eq!(
+                Recurrence::Weekly.condition_id(time(start)),
+                rule,
+                "{start}"
+            );
+        }
+        for rule in ["1", "d", "w15", "w16", "w1", "w7"] {
+            assert!(Recurrence::from_condition_id(rule).is_some(), "{rule}");
+        }
+        for rule in ["", "0", "w", "w0", "w8", "w17", "W1", "w1 "] {
+            assert_eq!(Recurrence::from_condition_id(rule), None, "{rule}");
+        }
     }
     #[test]
     fn preserves_reservations_without_a_supported_program_identity() {
@@ -430,6 +517,11 @@ mod tests {
         assert_eq!(rows[0].id, "18446744073709551615");
         assert_eq!(rows[0].condition_id, "w1");
         assert_eq!(rows[0].program, None);
+        assert_eq!((rows[0].broadcasting_type, rows[0].service_id), (2, 0x65));
+        assert_eq!(
+            (rows[0].start_time, rows[0].duration_seconds),
+            (4102444800, 1800)
+        );
         let unsupported = row().replace("SI_PROGRAMID", "SI_SERIESID");
         assert_eq!(parse_items(&unsupported).unwrap()[0].program, None);
         let duplicate = row().replace(matching, &format!("{matching}{matching}"));

@@ -940,6 +940,224 @@ pub const __TUNING_STATUS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buf
     from_json: ::buffa::type_registry::any_from_json::<TuningStatus>,
     is_wkt: false,
 };
+/// How often a reservation records, from the device's recurrence rule.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum ReservationRecurrence {
+    /// Not requested, or the rule could not be read. Requests treat it as ONCE.
+    RESERVATION_RECURRENCE_UNSPECIFIED = 0i32,
+    RESERVATION_RECURRENCE_ONCE = 1i32,
+    RESERVATION_RECURRENCE_DAILY = 2i32,
+    RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY = 3i32,
+    RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY = 4i32,
+    /// One device entry that records every week on the program's weekday.
+    RESERVATION_RECURRENCE_WEEKLY = 5i32,
+    /// The device reported a rule that this API does not recognize.
+    RESERVATION_RECURRENCE_OTHER = 6i32,
+}
+impl ReservationRecurrence {
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Unspecified: Self = Self::RESERVATION_RECURRENCE_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_ONCE`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Once: Self = Self::RESERVATION_RECURRENCE_ONCE;
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_DAILY`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Daily: Self = Self::RESERVATION_RECURRENCE_DAILY;
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MondayToFriday: Self = Self::RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY;
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MondayToSaturday: Self = Self::RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY;
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_WEEKLY`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Weekly: Self = Self::RESERVATION_RECURRENCE_WEEKLY;
+    ///Idiomatic alias for [`Self::RESERVATION_RECURRENCE_OTHER`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Other: Self = Self::RESERVATION_RECURRENCE_OTHER;
+}
+impl ::core::default::Default for ReservationRecurrence {
+    fn default() -> Self {
+        Self::RESERVATION_RECURRENCE_UNSPECIFIED
+    }
+}
+impl ::serde::Serialize for ReservationRecurrence {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for ReservationRecurrence {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        struct _V;
+        impl ::serde::de::Visitor<'_> for _V {
+            type Value = ReservationRecurrence;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str(
+                    concat!(
+                        "a string, integer, or null for ",
+                        stringify!(ReservationRecurrence)
+                    ),
+                )
+            }
+            fn visit_str<E: ::serde::de::Error>(
+                self,
+                v: &str,
+            ) -> ::core::result::Result<ReservationRecurrence, E> {
+                <ReservationRecurrence as ::buffa::Enumeration>::from_proto_name(v)
+                    .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+            }
+            fn visit_i64<E: ::serde::de::Error>(
+                self,
+                v: i64,
+            ) -> ::core::result::Result<ReservationRecurrence, E> {
+                let v32 = i32::try_from(v)
+                    .map_err(|_| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                        )
+                    })?;
+                <ReservationRecurrence as ::buffa::Enumeration>::from_i32(v32)
+                    .ok_or_else(|| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("unknown enum value {v32}"),
+                        )
+                    })
+            }
+            fn visit_u64<E: ::serde::de::Error>(
+                self,
+                v: u64,
+            ) -> ::core::result::Result<ReservationRecurrence, E> {
+                let v32 = i32::try_from(v)
+                    .map_err(|_| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                        )
+                    })?;
+                <ReservationRecurrence as ::buffa::Enumeration>::from_i32(v32)
+                    .ok_or_else(|| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("unknown enum value {v32}"),
+                        )
+                    })
+            }
+            fn visit_unit<E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<ReservationRecurrence, E> {
+                ::core::result::Result::Ok(::core::default::Default::default())
+            }
+        }
+        d.deserialize_any(_V)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for ReservationRecurrence {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for ReservationRecurrence {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => {
+                ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_UNSPECIFIED)
+            }
+            1i32 => ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_ONCE),
+            2i32 => ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_DAILY),
+            3i32 => {
+                ::core::option::Option::Some(
+                    Self::RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY,
+                )
+            }
+            4i32 => {
+                ::core::option::Option::Some(
+                    Self::RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY,
+                )
+            }
+            5i32 => ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_WEEKLY),
+            6i32 => ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_OTHER),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::RESERVATION_RECURRENCE_UNSPECIFIED => {
+                "RESERVATION_RECURRENCE_UNSPECIFIED"
+            }
+            Self::RESERVATION_RECURRENCE_ONCE => "RESERVATION_RECURRENCE_ONCE",
+            Self::RESERVATION_RECURRENCE_DAILY => "RESERVATION_RECURRENCE_DAILY",
+            Self::RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY => {
+                "RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY"
+            }
+            Self::RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY => {
+                "RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY"
+            }
+            Self::RESERVATION_RECURRENCE_WEEKLY => "RESERVATION_RECURRENCE_WEEKLY",
+            Self::RESERVATION_RECURRENCE_OTHER => "RESERVATION_RECURRENCE_OTHER",
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "RESERVATION_RECURRENCE_UNSPECIFIED" => {
+                ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_UNSPECIFIED)
+            }
+            "RESERVATION_RECURRENCE_ONCE" => {
+                ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_ONCE)
+            }
+            "RESERVATION_RECURRENCE_DAILY" => {
+                ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_DAILY)
+            }
+            "RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY" => {
+                ::core::option::Option::Some(
+                    Self::RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY,
+                )
+            }
+            "RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY" => {
+                ::core::option::Option::Some(
+                    Self::RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY,
+                )
+            }
+            "RESERVATION_RECURRENCE_WEEKLY" => {
+                ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_WEEKLY)
+            }
+            "RESERVATION_RECURRENCE_OTHER" => {
+                ::core::option::Option::Some(Self::RESERVATION_RECURRENCE_OTHER)
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::RESERVATION_RECURRENCE_UNSPECIFIED,
+            Self::RESERVATION_RECURRENCE_ONCE,
+            Self::RESERVATION_RECURRENCE_DAILY,
+            Self::RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY,
+            Self::RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY,
+            Self::RESERVATION_RECURRENCE_WEEKLY,
+            Self::RESERVATION_RECURRENCE_OTHER,
+        ]
+    }
+}
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -1326,6 +1544,15 @@ pub struct Program {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub conflict_id: ::core::option::Option<i64>,
+    /// Set only by ListReservations with include_recurrence.
+    ///
+    /// Field 16: `recurrence`
+    #[serde(
+        rename = "recurrence",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub recurrence: ::buffa::EnumValue<ReservationRecurrence>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -1348,6 +1575,7 @@ impl ::core::fmt::Debug for Program {
             .field("storage_id", &self.storage_id)
             .field("genres", &self.genres)
             .field("conflict_id", &self.conflict_id)
+            .field("recurrence", &self.recurrence)
             .finish()
     }
 }
@@ -1530,6 +1758,12 @@ impl ::buffa::Message for Program {
         if let Some(v) = self.conflict_id {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
+        {
+            let val = self.recurrence.to_i32();
+            if val != 0 {
+                size += 2u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -1592,6 +1826,12 @@ impl ::buffa::Message for Program {
         }
         if let Some(v) = self.conflict_id {
             ::buffa::types::put_int64_field(15u32, v, buf);
+        }
+        {
+            let val = self.recurrence.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(16u32, val, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1777,6 +2017,15 @@ impl ::buffa::Message for Program {
                     ::buffa::types::decode_int64(buf)?,
                 );
             }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.recurrence = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1800,6 +2049,7 @@ impl ::buffa::Message for Program {
         self.storage_id = ::core::option::Option::None;
         self.genres.clear();
         self.conflict_id = ::core::option::Option::None;
+        self.recurrence = ::buffa::EnumValue::from(0);
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -2524,6 +2774,17 @@ pub struct ListReservationsRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
     )]
     pub page_size: u32,
+    /// Also read recurrence rules, which needs extra device requests. If they
+    /// cannot be read, the list succeeds with recurrence left unspecified.
+    ///
+    /// Field 4: `include_recurrence`
+    #[serde(
+        rename = "includeRecurrence",
+        alias = "include_recurrence",
+        with = "::buffa::json_helpers::proto_bool",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_false"
+    )]
+    pub include_recurrence: bool,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -2534,6 +2795,7 @@ impl ::core::fmt::Debug for ListReservationsRequest {
             .field("device_id", &self.device_id)
             .field("offset", &self.offset)
             .field("page_size", &self.page_size)
+            .field("include_recurrence", &self.include_recurrence)
             .finish()
     }
 }
@@ -2573,6 +2835,9 @@ impl ::buffa::Message for ListReservationsRequest {
         if self.page_size != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.page_size) as u64;
         }
+        if self.include_recurrence {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -2591,6 +2856,9 @@ impl ::buffa::Message for ListReservationsRequest {
         }
         if self.page_size != 0u32 {
             ::buffa::types::put_uint32_field(3u32, self.page_size, buf);
+        }
+        if self.include_recurrence {
+            ::buffa::types::put_bool_field(4u32, self.include_recurrence, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -2626,6 +2894,13 @@ impl ::buffa::Message for ListReservationsRequest {
                 )?;
                 self.page_size = ::buffa::types::decode_uint32(buf)?;
             }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.include_recurrence = ::buffa::types::decode_bool(buf)?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2637,6 +2912,7 @@ impl ::buffa::Message for ListReservationsRequest {
         self.device_id.clear();
         self.offset = 0u32;
         self.page_size = 0u32;
+        self.include_recurrence = false;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -3367,6 +3643,15 @@ pub struct CreateReservationRequest {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub duration_seconds: ::core::option::Option<u32>,
+    /// ONCE (also when unspecified) or WEEKLY, on the weekday of start_time in JST.
+    ///
+    /// Field 10: `recurrence`
+    #[serde(
+        rename = "recurrence",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub recurrence: ::buffa::EnumValue<ReservationRecurrence>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -3383,6 +3668,7 @@ impl ::core::fmt::Debug for CreateReservationRequest {
             .field("event_id", &self.event_id)
             .field("start_time", &self.start_time)
             .field("duration_seconds", &self.duration_seconds)
+            .field("recurrence", &self.recurrence)
             .finish()
     }
 }
@@ -3486,6 +3772,12 @@ impl ::buffa::Message for CreateReservationRequest {
         if let Some(v) = self.duration_seconds {
             size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
         }
+        {
+            let val = self.recurrence.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -3522,6 +3814,12 @@ impl ::buffa::Message for CreateReservationRequest {
         }
         if let Some(v) = self.duration_seconds {
             ::buffa::types::put_uint32_field(9u32, v, buf);
+        }
+        {
+            let val = self.recurrence.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(10u32, val, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -3611,6 +3909,15 @@ impl ::buffa::Message for CreateReservationRequest {
                     ::buffa::types::decode_uint32(buf)?,
                 );
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.recurrence = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -3628,6 +3935,7 @@ impl ::buffa::Message for CreateReservationRequest {
         self.event_id = ::core::option::Option::None;
         self.start_time = ::core::option::Option::None;
         self.duration_seconds = ::core::option::Option::None;
+        self.recurrence = ::buffa::EnumValue::from(0);
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -3664,7 +3972,7 @@ pub const __CREATE_RESERVATION_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAny
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct CreateReservationResponse {
-    /// Returned only after a read-back confirms the new one-off DR/HDD entry.
+    /// Returned only after a read-back confirms the new DR/HDD entry.
     ///
     /// Field 1: `reservation_id`
     #[serde(
@@ -3674,6 +3982,15 @@ pub struct CreateReservationResponse {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     pub reservation_id: ::buffa::alloc::string::String,
+    /// The confirmed recurrence.
+    ///
+    /// Field 2: `recurrence`
+    #[serde(
+        rename = "recurrence",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub recurrence: ::buffa::EnumValue<ReservationRecurrence>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -3682,6 +3999,7 @@ impl ::core::fmt::Debug for CreateReservationResponse {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("CreateReservationResponse")
             .field("reservation_id", &self.reservation_id)
+            .field("recurrence", &self.recurrence)
             .finish()
     }
 }
@@ -3717,6 +4035,12 @@ impl ::buffa::Message for CreateReservationResponse {
                 += 1u64
                     + ::buffa::types::string_encoded_len(&self.reservation_id) as u64;
         }
+        {
+            let val = self.recurrence.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -3729,6 +4053,12 @@ impl ::buffa::Message for CreateReservationResponse {
         use ::buffa::Enumeration as _;
         if !self.reservation_id.is_empty() {
             ::buffa::types::put_string_field(1u32, &self.reservation_id, buf);
+        }
+        {
+            let val = self.recurrence.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(2u32, val, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -3750,6 +4080,15 @@ impl ::buffa::Message for CreateReservationResponse {
                 )?;
                 ::buffa::types::merge_string(&mut self.reservation_id, buf)?;
             }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.recurrence = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -3759,6 +4098,7 @@ impl ::buffa::Message for CreateReservationResponse {
     }
     fn clear(&mut self) {
         self.reservation_id.clear();
+        self.recurrence = ::buffa::EnumValue::from(0);
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -3837,6 +4177,8 @@ pub struct CancelReservationRequest {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub expected_service_id: ::core::option::Option<u32>,
+    /// Optional for WEEKLY entries, which may have no current target program.
+    ///
     /// Field 6: `expected_event_id`
     #[serde(
         rename = "expectedEventId",
@@ -3861,6 +4203,17 @@ pub struct CancelReservationRequest {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub expected_duration_seconds: ::core::option::Option<u32>,
+    /// ONCE (also when unspecified) or WEEKLY. Cancelling a WEEKLY entry removes
+    /// the whole series, not one broadcast.
+    ///
+    /// Field 9: `expected_recurrence`
+    #[serde(
+        rename = "expectedRecurrence",
+        alias = "expected_recurrence",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub expected_recurrence: ::buffa::EnumValue<ReservationRecurrence>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -3876,6 +4229,7 @@ impl ::core::fmt::Debug for CancelReservationRequest {
             .field("expected_event_id", &self.expected_event_id)
             .field("expected_broadcasting_type", &self.expected_broadcasting_type)
             .field("expected_duration_seconds", &self.expected_duration_seconds)
+            .field("expected_recurrence", &self.expected_recurrence)
             .finish()
     }
 }
@@ -3969,6 +4323,12 @@ impl ::buffa::Message for CancelReservationRequest {
         if let Some(v) = self.expected_duration_seconds {
             size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
         }
+        {
+            let val = self.expected_recurrence.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -4002,6 +4362,12 @@ impl ::buffa::Message for CancelReservationRequest {
         }
         if let Some(v) = self.expected_duration_seconds {
             ::buffa::types::put_uint32_field(8u32, v, buf);
+        }
+        {
+            let val = self.expected_recurrence.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(9u32, val, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -4082,6 +4448,15 @@ impl ::buffa::Message for CancelReservationRequest {
                     ::buffa::types::decode_uint32(buf)?,
                 );
             }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.expected_recurrence = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -4098,6 +4473,7 @@ impl ::buffa::Message for CancelReservationRequest {
         self.expected_event_id = ::core::option::Option::None;
         self.expected_broadcasting_type = ::core::option::Option::None;
         self.expected_duration_seconds = ::core::option::Option::None;
+        self.expected_recurrence = ::buffa::EnumValue::from(0);
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -7686,6 +8062,10 @@ pub mod __buffa {
             ///
             /// Field 15: `conflict_id`
             pub conflict_id: ::core::option::Option<i64>,
+            /// Set only by ListReservations with include_recurrence.
+            ///
+            /// Field 16: `recurrence`
+            pub recurrence: ::buffa::EnumValue<super::super::ReservationRecurrence>,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ProgramView<'a> {
@@ -7830,6 +8210,15 @@ pub mod __buffa {
                         )?;
                         view.conflict_id = Some(::buffa::types::decode_int64(&mut cur)?);
                     }
+                    16u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.recurrence = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
                     14u32 => {
                         if tag.wire_type()
                             == ::buffa::encoding::WireType::LengthDelimited
@@ -7890,6 +8279,7 @@ pub mod __buffa {
                     storage_id: self.storage_id,
                     genres: self.genres.to_vec(),
                     conflict_id: self.conflict_id,
+                    recurrence: self.recurrence,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -7956,6 +8346,12 @@ pub mod __buffa {
                 if let Some(v) = self.conflict_id {
                     size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
                 }
+                {
+                    let val = self.recurrence.to_i32();
+                    if val != 0 {
+                        size += 2u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -8019,6 +8415,12 @@ pub mod __buffa {
                 }
                 if let Some(v) = self.conflict_id {
                     ::buffa::types::put_int64_field(15u32, v, buf);
+                }
+                {
+                    let val = self.recurrence.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(16u32, val, buf);
+                    }
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -8129,6 +8531,11 @@ pub mod __buffa {
                             "conflictId",
                             &::buffa::json_helpers::ProtoJson(&__v),
                         )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(
+                    &self.recurrence,
+                ) {
+                    __map.serialize_entry("recurrence", &self.recurrence)?;
                 }
                 __map.end()
             }
@@ -8303,6 +8710,15 @@ pub mod __buffa {
             #[must_use]
             pub fn conflict_id(&self) -> ::core::option::Option<i64> {
                 self.0.reborrow().conflict_id
+            }
+            /// Set only by ListReservations with include_recurrence.
+            ///
+            /// Field 16: `recurrence`
+            #[must_use]
+            pub fn recurrence(
+                &self,
+            ) -> ::buffa::EnumValue<super::super::ReservationRecurrence> {
+                self.0.reborrow().recurrence
             }
         }
         impl ::core::convert::From<::buffa::OwnedView<ProgramView<'static>>>
@@ -9655,6 +10071,11 @@ pub mod __buffa {
             pub offset: u32,
             /// Field 3: `page_size`
             pub page_size: u32,
+            /// Also read recurrence rules, which needs extra device requests. If they
+            /// cannot be read, the list succeeds with recurrence left unspecified.
+            ///
+            /// Field 4: `include_recurrence`
+            pub include_recurrence: bool,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ListReservationsRequestView<'a> {
@@ -9714,6 +10135,13 @@ pub mod __buffa {
                         )?;
                         view.page_size = ::buffa::types::decode_uint32(&mut cur)?;
                     }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.include_recurrence = ::buffa::types::decode_bool(&mut cur)?;
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -9746,6 +10174,7 @@ pub mod __buffa {
                     device_id: self.device_id.to_string(),
                     offset: self.offset,
                     page_size: self.page_size,
+                    include_recurrence: self.include_recurrence,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -9774,6 +10203,9 @@ pub mod __buffa {
                         += 1u64
                             + ::buffa::types::uint32_encoded_len(self.page_size) as u64;
                 }
+                if self.include_recurrence {
+                    size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -9793,6 +10225,9 @@ pub mod __buffa {
                 }
                 if self.page_size != 0u32 {
                     ::buffa::types::put_uint32_field(3u32, self.page_size, buf);
+                }
+                if self.include_recurrence {
+                    ::buffa::types::put_bool_field(4u32, self.include_recurrence, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -9831,6 +10266,10 @@ pub mod __buffa {
                             "pageSize",
                             &::buffa::json_helpers::ProtoJson(&self.page_size),
                         )?;
+                }
+                if self.include_recurrence {
+                    __map
+                        .serialize_entry("includeRecurrence", &self.include_recurrence)?;
                 }
                 __map.end()
             }
@@ -9943,6 +10382,14 @@ pub mod __buffa {
             #[must_use]
             pub fn page_size(&self) -> u32 {
                 self.0.reborrow().page_size
+            }
+            /// Also read recurrence rules, which needs extra device requests. If they
+            /// cannot be read, the list succeeds with recurrence left unspecified.
+            ///
+            /// Field 4: `include_recurrence`
+            #[must_use]
+            pub fn include_recurrence(&self) -> bool {
+                self.0.reborrow().include_recurrence
             }
         }
         impl ::core::convert::From<
@@ -11135,6 +11582,10 @@ pub mod __buffa {
             pub start_time: ::core::option::Option<i64>,
             /// Field 9: `duration_seconds`
             pub duration_seconds: ::core::option::Option<u32>,
+            /// ONCE (also when unspecified) or WEEKLY, on the weekday of start_time in JST.
+            ///
+            /// Field 10: `recurrence`
+            pub recurrence: ::buffa::EnumValue<super::super::ReservationRecurrence>,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for CreateReservationRequestView<'a> {
@@ -11242,6 +11693,15 @@ pub mod __buffa {
                             ::buffa::types::decode_uint32(&mut cur)?,
                         );
                     }
+                    10u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.recurrence = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -11280,6 +11740,7 @@ pub mod __buffa {
                     event_id: self.event_id,
                     start_time: self.start_time,
                     duration_seconds: self.duration_seconds,
+                    recurrence: self.recurrence,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -11329,6 +11790,12 @@ pub mod __buffa {
                 if let Some(v) = self.duration_seconds {
                     size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
                 }
+                {
+                    let val = self.recurrence.to_i32();
+                    if val != 0 {
+                        size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -11366,6 +11833,12 @@ pub mod __buffa {
                 }
                 if let Some(v) = self.duration_seconds {
                     ::buffa::types::put_uint32_field(9u32, v, buf);
+                }
+                {
+                    let val = self.recurrence.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(10u32, val, buf);
+                    }
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -11444,6 +11917,11 @@ pub mod __buffa {
                             "durationSeconds",
                             &::buffa::json_helpers::ProtoJson(&__v),
                         )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(
+                    &self.recurrence,
+                ) {
+                    __map.serialize_entry("recurrence", &self.recurrence)?;
                 }
                 __map.end()
             }
@@ -11589,6 +12067,15 @@ pub mod __buffa {
             pub fn duration_seconds(&self) -> ::core::option::Option<u32> {
                 self.0.reborrow().duration_seconds
             }
+            /// ONCE (also when unspecified) or WEEKLY, on the weekday of start_time in JST.
+            ///
+            /// Field 10: `recurrence`
+            #[must_use]
+            pub fn recurrence(
+                &self,
+            ) -> ::buffa::EnumValue<super::super::ReservationRecurrence> {
+                self.0.reborrow().recurrence
+            }
         }
         impl ::core::convert::From<
             ::buffa::OwnedView<CreateReservationRequestView<'static>>,
@@ -11628,10 +12115,14 @@ pub mod __buffa {
         }
         #[derive(Clone, Debug, Default)]
         pub struct CreateReservationResponseView<'a> {
-            /// Returned only after a read-back confirms the new one-off DR/HDD entry.
+            /// Returned only after a read-back confirms the new DR/HDD entry.
             ///
             /// Field 1: `reservation_id`
             pub reservation_id: &'a str,
+            /// The confirmed recurrence.
+            ///
+            /// Field 2: `recurrence`
+            pub recurrence: ::buffa::EnumValue<super::super::ReservationRecurrence>,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for CreateReservationResponseView<'a> {
@@ -11677,6 +12168,15 @@ pub mod __buffa {
                         )?;
                         view.reservation_id = ::buffa::types::borrow_str(&mut cur)?;
                     }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.recurrence = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -11707,6 +12207,7 @@ pub mod __buffa {
                 let _ = __buffa_src;
                 ::core::result::Result::Ok(super::super::CreateReservationResponse {
                     reservation_id: self.reservation_id.to_string(),
+                    recurrence: self.recurrence,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -11727,6 +12228,12 @@ pub mod __buffa {
                             + ::buffa::types::string_encoded_len(&self.reservation_id)
                                 as u64;
                 }
+                {
+                    let val = self.recurrence.to_i32();
+                    if val != 0 {
+                        size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -11740,6 +12247,12 @@ pub mod __buffa {
                 use ::buffa::Enumeration as _;
                 if !self.reservation_id.is_empty() {
                     ::buffa::types::put_string_field(1u32, &self.reservation_id, buf);
+                }
+                {
+                    let val = self.recurrence.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(2u32, val, buf);
+                    }
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -11764,6 +12277,11 @@ pub mod __buffa {
                 let mut __map = __s.serialize_map(::core::option::Option::None)?;
                 if !::buffa::json_helpers::skip_if::is_empty_str(self.reservation_id) {
                     __map.serialize_entry("reservationId", self.reservation_id)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(
+                    &self.recurrence,
+                ) {
+                    __map.serialize_entry("recurrence", &self.recurrence)?;
                 }
                 __map.end()
             }
@@ -11864,12 +12382,21 @@ pub mod __buffa {
             pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
                 self.0.into_bytes()
             }
-            /// Returned only after a read-back confirms the new one-off DR/HDD entry.
+            /// Returned only after a read-back confirms the new DR/HDD entry.
             ///
             /// Field 1: `reservation_id`
             #[must_use]
             pub fn reservation_id(&self) -> &'_ str {
                 self.0.reborrow().reservation_id
+            }
+            /// The confirmed recurrence.
+            ///
+            /// Field 2: `recurrence`
+            #[must_use]
+            pub fn recurrence(
+                &self,
+            ) -> ::buffa::EnumValue<super::super::ReservationRecurrence> {
+                self.0.reborrow().recurrence
             }
         }
         impl ::core::convert::From<
@@ -11922,12 +12449,21 @@ pub mod __buffa {
             pub expected_start_time: ::core::option::Option<i64>,
             /// Field 5: `expected_service_id`
             pub expected_service_id: ::core::option::Option<u32>,
+            /// Optional for WEEKLY entries, which may have no current target program.
+            ///
             /// Field 6: `expected_event_id`
             pub expected_event_id: ::core::option::Option<u32>,
             /// Field 7: `expected_broadcasting_type`
             pub expected_broadcasting_type: ::core::option::Option<u32>,
             /// Field 8: `expected_duration_seconds`
             pub expected_duration_seconds: ::core::option::Option<u32>,
+            /// ONCE (also when unspecified) or WEEKLY. Cancelling a WEEKLY entry removes
+            /// the whole series, not one broadcast.
+            ///
+            /// Field 9: `expected_recurrence`
+            pub expected_recurrence: ::buffa::EnumValue<
+                super::super::ReservationRecurrence,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for CancelReservationRequestView<'a> {
@@ -12032,6 +12568,15 @@ pub mod __buffa {
                             ::buffa::types::decode_uint32(&mut cur)?,
                         );
                     }
+                    9u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.expected_recurrence = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -12069,6 +12614,7 @@ pub mod __buffa {
                     expected_event_id: self.expected_event_id,
                     expected_broadcasting_type: self.expected_broadcasting_type,
                     expected_duration_seconds: self.expected_duration_seconds,
+                    expected_recurrence: self.expected_recurrence,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -12115,6 +12661,12 @@ pub mod __buffa {
                 if let Some(v) = self.expected_duration_seconds {
                     size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
                 }
+                {
+                    let val = self.expected_recurrence.to_i32();
+                    if val != 0 {
+                        size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -12149,6 +12701,12 @@ pub mod __buffa {
                 }
                 if let Some(v) = self.expected_duration_seconds {
                     ::buffa::types::put_uint32_field(8u32, v, buf);
+                }
+                {
+                    let val = self.expected_recurrence.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(9u32, val, buf);
+                    }
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -12216,6 +12774,15 @@ pub mod __buffa {
                         .serialize_entry(
                             "expectedDurationSeconds",
                             &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(
+                    &self.expected_recurrence,
+                ) {
+                    __map
+                        .serialize_entry(
+                            "expectedRecurrence",
+                            &self.expected_recurrence,
                         )?;
                 }
                 __map.end()
@@ -12342,6 +12909,8 @@ pub mod __buffa {
             pub fn expected_service_id(&self) -> ::core::option::Option<u32> {
                 self.0.reborrow().expected_service_id
             }
+            /// Optional for WEEKLY entries, which may have no current target program.
+            ///
             /// Field 6: `expected_event_id`
             #[must_use]
             pub fn expected_event_id(&self) -> ::core::option::Option<u32> {
@@ -12356,6 +12925,16 @@ pub mod __buffa {
             #[must_use]
             pub fn expected_duration_seconds(&self) -> ::core::option::Option<u32> {
                 self.0.reborrow().expected_duration_seconds
+            }
+            /// ONCE (also when unspecified) or WEEKLY. Cancelling a WEEKLY entry removes
+            /// the whole series, not one broadcast.
+            ///
+            /// Field 9: `expected_recurrence`
+            #[must_use]
+            pub fn expected_recurrence(
+                &self,
+            ) -> ::buffa::EnumValue<super::super::ReservationRecurrence> {
+                self.0.reborrow().expected_recurrence
             }
         }
         impl ::core::convert::From<

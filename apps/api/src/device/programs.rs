@@ -1,4 +1,5 @@
 use super::*;
+use nasne_sdk::Recurrence;
 use std::{sync::Arc, time::Duration};
 use tokio::{sync::Mutex, time::Instant};
 
@@ -121,6 +122,34 @@ fn program(value: nasne_sdk::Program) -> Program {
     }
 }
 
+/// Adds recurrence rules by reservation ID. Best effort: the list stays usable
+/// without them, and an unspecified rule reads as unknown.
+async fn add_recurrence(client: &NasneClient, reservations: &mut [Program]) {
+    let snapshot = match client.reservation_snapshot().await {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            eprintln!("reservation_recurrence outcome=unavailable error={error}");
+            return;
+        }
+    };
+    for reservation in reservations {
+        if let Some(entry) = snapshot.iter().find(|entry| entry.id == reservation.id) {
+            reservation.recurrence = recurrence(&entry.condition_id).into();
+        }
+    }
+}
+
+fn recurrence(condition_id: &str) -> ReservationRecurrence {
+    match Recurrence::from_condition_id(condition_id) {
+        Some(Recurrence::Once) => ReservationRecurrence::Once,
+        Some(Recurrence::Daily) => ReservationRecurrence::Daily,
+        Some(Recurrence::MondayToFriday) => ReservationRecurrence::MondayToFriday,
+        Some(Recurrence::MondayToSaturday) => ReservationRecurrence::MondayToSaturday,
+        Some(Recurrence::Weekly) => ReservationRecurrence::Weekly,
+        None => ReservationRecurrence::Other,
+    }
+}
+
 #[allow(refining_impl_trait)]
 impl ProgramService for DeviceApi {
     async fn list_channels(
@@ -173,8 +202,12 @@ impl ProgramService for DeviceApi {
             .list_reservations(request.offset, size)
             .await
             .map_err(sdk_error)?;
+        let mut reservations: Vec<_> = result.items.into_iter().map(program).collect();
+        if request.include_recurrence && !reservations.is_empty() {
+            add_recurrence(&device.client, &mut reservations).await;
+        }
         Response::ok(ListReservationsResponse {
-            reservations: result.items.into_iter().map(program).collect(),
+            reservations,
             total_count: result.total,
             next_offset: result.next_offset,
             ..Default::default()

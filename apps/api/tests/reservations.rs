@@ -321,3 +321,129 @@ async fn never_cancels_a_reservation_without_a_program_matching_identity() {
     );
     assert_eq!(f.requests.lock().unwrap().len(), 1);
 }
+
+const MATCHING: &str = "&lt;desiredMatchingID type=&quot;SI_PROGRAMID&quot;&gt;0x66,0xc,0x65,0x123&lt;/desiredMatchingID&gt;";
+
+fn with_rule(rule: &str) -> String {
+    snapshot(true).replace(
+        "&gt;1&lt;/scheduledConditionID",
+        &format!("&gt;{rule}&lt;/scheduledConditionID"),
+    )
+}
+
+fn cancel_weekly() -> Value {
+    let mut request = cancel();
+    request["expectedRecurrence"] = json!("RESERVATION_RECURRENCE_WEEKLY");
+    request
+}
+
+#[tokio::test]
+async fn cancels_a_weekly_series_with_or_without_a_current_target() {
+    let mut no_event = cancel_weekly();
+    no_event.as_object_mut().unwrap().remove("expectedEventId");
+    let mut no_target = cancel_weekly();
+    no_target["expectedEventId"] = json!(65536);
+    let mut ended = no_target.clone();
+    ended["expectedStartTime"] = json!("1577836800");
+    let without_target = with_rule("w5").replace("0x65,0x123", "0x65,0x10000");
+    for (listed, request) in [
+        (with_rule("w5"), cancel_weekly()),
+        (with_rule("w5").replace(MATCHING, ""), no_event),
+        (with_rule("w5").replace(MATCHING, ""), no_target.clone()),
+        (without_target.clone(), no_target),
+        (
+            without_target.replace("2100-01-01T09", "2020-01-01T09"),
+            ended,
+        ),
+    ] {
+        let f = Fixture::start(
+            vec![
+                ok(listed),
+                ok(envelope("X_DeleteRecordSchedule", "")),
+                ok(snapshot(false)),
+            ],
+            true,
+        )
+        .await;
+        let (status, result) = f.call("CancelReservation", request, WRITE).await;
+        assert_eq!((status, &result["reservationId"]), (200, &json!(ID)));
+        let requests = f.requests.lock().unwrap();
+        assert_eq!(requests.len(), 3);
+        assert!(requests[1].contains(&format!("<RecordScheduleID>{ID}</RecordScheduleID>")));
+    }
+}
+
+#[tokio::test]
+async fn never_cancels_a_series_that_differs_from_the_request() {
+    let mut no_event = cancel_weekly();
+    no_event.as_object_mut().unwrap().remove("expectedEventId");
+    let mut other_event = cancel_weekly();
+    other_event["expectedEventId"] = json!(292);
+    let started = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+        - 60;
+    let mut active = cancel_weekly();
+    active["expectedStartTime"] = json!(started.to_string());
+    let active_start = chrono::DateTime::from_timestamp(started, 0)
+        .unwrap()
+        .to_rfc3339();
+    for (listed, request) in [
+        // One-off requests never match a series, and the reverse.
+        (with_rule("w5"), cancel()),
+        (with_rule("1"), cancel_weekly()),
+        // Other and unrecognized rules are not weekly.
+        (with_rule("d"), cancel_weekly()),
+        (with_rule("w15"), cancel_weekly()),
+        (with_rule("w8"), cancel_weekly()),
+        // A listed target must be stated and match.
+        (with_rule("w5"), no_event),
+        (with_rule("w5"), other_event),
+        (
+            with_rule("w5").replace("&gt;1800&lt;", "&gt;1801&lt;"),
+            cancel_weekly(),
+        ),
+        (
+            with_rule("w5").replace("&gt;0&lt;/recordingFlag", "&gt;1&lt;/recordingFlag"),
+            cancel_weekly(),
+        ),
+        // On air, even if the device does not report a recording.
+        (
+            with_rule("w5").replace("2100-01-01T09:00:00+09:00", &active_start),
+            active,
+        ),
+    ] {
+        let f = Fixture::start(vec![ok(listed)], true).await;
+        assert_eq!(
+            f.call("CancelReservation", request, WRITE).await.1["code"],
+            "failed_precondition"
+        );
+        assert_eq!(f.requests.lock().unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn rejects_unsupported_recurrence_changes_without_device_access() {
+    let f = Fixture::start(vec![], true).await;
+    let mut one_off = cancel();
+    one_off.as_object_mut().unwrap().remove("expectedEventId");
+    assert_eq!(
+        f.call("CancelReservation", one_off, WRITE).await.1["code"],
+        "invalid_argument"
+    );
+    for rule in [json!("RESERVATION_RECURRENCE_DAILY"), json!(6), json!(99)] {
+        let mut request = cancel();
+        request["expectedRecurrence"] = rule.clone();
+        assert_eq!(
+            f.call("CancelReservation", request, WRITE).await.1["code"],
+            "invalid_argument"
+        );
+        let create = json!({"deviceId":"synthetic","operationId":KEY,"broadcastingType":2,"networkId":1,"transportStreamId":2,"serviceId":3,"eventId":4,"startTime":"4102444800","durationSeconds":1800,"recurrence":rule});
+        assert_eq!(
+            f.call("CreateReservation", create, WRITE).await.1["code"],
+            "invalid_argument"
+        );
+    }
+    assert_eq!(f.requests.lock().unwrap().len(), 0);
+}

@@ -11,7 +11,7 @@ export function reservationFixture() {
   reset();
   const wrap = items => `<xsrs xmlns="${xsrs}">${items}</xsrs>`;
   const itemXml = item => {
-    let xml = `<item id="${item.id}"><scheduledStartDateTime>${item.startDateTime}</scheduledStartDateTime><scheduledDuration>${item.duration}</scheduledDuration><scheduledConditionID>${flags.recurring ? 'w1' : '1'}</scheduledConditionID><scheduledChannelID broadcastingType="${item.broadcastingType}" channelType="2">0x${item.serviceId.toString(16)}</scheduledChannelID><desiredMatchingID type="SI_PROGRAMID">0x${(100+item.broadcastingType).toString(16)},0x${(10+item.broadcastingType).toString(16)},0x${item.serviceId.toString(16)},0x${item.eventId.toString(16)}</desiredMatchingID><desiredQualityMode>100</desiredQualityMode><recordDestinationID>HDD</recordDestinationID><recordingFlag>0</recordingFlag></item>`;
+    let xml = `<item id="${item.id}"><scheduledStartDateTime>${item.startDateTime}</scheduledStartDateTime><scheduledDuration>${item.duration}</scheduledDuration><scheduledConditionID>${item.conditionId ?? (flags.recurring ? 'w1' : '1')}</scheduledConditionID><scheduledChannelID broadcastingType="${item.broadcastingType}" channelType="2">0x${item.serviceId.toString(16)}</scheduledChannelID><desiredMatchingID type="SI_PROGRAMID">0x${(100+item.broadcastingType).toString(16)},0x${(10+item.broadcastingType).toString(16)},0x${item.serviceId.toString(16)},0x${item.eventId.toString(16)}</desiredMatchingID><desiredQualityMode>100</desiredQualityMode><recordDestinationID>HDD</recordDestinationID><recordingFlag>0</recordingFlag></item>`;
     if (flags.unmatchedExisting && item.id === '9007199254740993') {
       xml = xml.replace(/<desiredMatchingID[^>]*>[^<]*<\/desiredMatchingID>/, '').replace('<scheduledConditionID>1', '<scheduledConditionID>w1');
     }
@@ -41,10 +41,11 @@ export function reservationFixture() {
         const band=Number(data.match(/broadcastingType="(\d+)"/)?.[1]);
         const service=Number(get(data,'scheduledChannelID'));
         const event=Number(get(data,'desiredMatchingID').split(',').at(-1));
+        const conditionId=get(data,'scheduledConditionID') || '1';
         const hour=new Date(Date.parse(date)+9*3600*1000).getUTCHours();
         const id=(18446744073709551000n+BigInt(writes)).toString();
         writes++; update++;
-        items.unshift({id, title:`Guide program ${String(hour).padStart(2,'0')} ${service===101 ? 1 : 2}`, startDateTime:date, duration, broadcastingType:band, serviceId:service, eventId:event, storageId:0});
+        items.unshift({id, title:`Guide program ${String(hour).padStart(2,'0')} ${service===101 ? 1 : 2}`, startDateTime:date, duration, broadcastingType:band, serviceId:service, eventId:event, storageId:0, conditionId});
         if(flags.dropCreateResponse) req.socket.destroy();
         else response(res,action,`<RecordScheduleID>0x${id}</RecordScheduleID>`);
       } else if(action === 'X_DeleteRecordSchedule') {
