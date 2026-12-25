@@ -31,7 +31,8 @@ function event(day,hour,index) {
   const data = Buffer.concat([Buffer.from('jpn'),Buffer.from([title.length]),title,Buffer.from([description.length]),description]);
   const descriptors = Buffer.concat([Buffer.from([0x4d,data.length]),data,Buffer.from([0x54,2,0x80,0])]);
   const header = Buffer.alloc(12);
-  header.writeUInt16BE(hour+day%100*24+index*4096,0);
+  // Start at 1: event ID 0 is not reservable, and day%100 is 0 on some dates.
+  header.writeUInt16BE(1+hour+day%100*24+index*4096,0);
   header.writeUInt16BE(day,2); header[4]=bcd(hour); header[7]=1;
   header.writeUInt16BE(descriptors.length,10);
   return Buffer.concat([header,descriptors]);

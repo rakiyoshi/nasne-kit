@@ -779,6 +779,7 @@ dependencies = [
 name = "nasne-mcp"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "connectrpc",
  "http",
  "nasne-api",
@@ -790,6 +791,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]

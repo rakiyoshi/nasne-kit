@@ -1,167 +1,19 @@
 //! End-to-end checks: synthetic nasne mock -> nasne-api -> nasne-mcp -> MCP client.
 
-use std::{
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+mod common;
 
-use connectrpc::Server;
-use nasne_mcp::{Config, NasneMcp};
-use rmcp::{
-    RoleClient, ServiceExt,
-    model::{CallToolRequestParams, CallToolResult},
-    service::{RunningService, ServiceError},
-};
+use common::*;
+use rmcp::service::ServiceError;
 use serde_json::{Value, json};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-    task::JoinHandle,
-};
 
-const TOKEN: &str = "synthetic-test-token-00000000000000";
 const NAME: &str = include_str!("../../../tests/fixtures/status/box-name.json");
 const STATUS: &str = include_str!("../../../tests/fixtures/status/box-status.json");
 const HDDS: &str = include_str!("../../../tests/fixtures/status/hdd-list.json");
 const INFO: &str = include_str!("../../../tests/fixtures/status/hdd-info.json");
 const INFO_ZERO: &str = r#"{"errorcode":0,"HDD":{"id":0,"name":"Internal","totalVolumeSize":18446744073709551615,"freeVolumeSize":0}}"#;
 
-/// Loopback nasne mock that answers each connection with the next reply.
-struct Mock {
-    origin: String,
-    requests: Arc<Mutex<Vec<String>>>,
-    task: JoinHandle<()>,
-}
-
-impl Mock {
-    async fn start(replies: Vec<(u16, &'static str)>) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
-        let requests = Arc::new(Mutex::new(Vec::new()));
-        let recorded = requests.clone();
-        let task = tokio::spawn(async move {
-            for (status, body) in replies {
-                let (mut stream, _) = listener.accept().await.unwrap();
-                let mut request = Vec::new();
-                while !request.ends_with(b"\r\n\r\n") {
-                    request.push(stream.read_u8().await.unwrap());
-                    assert!(request.len() < 8192);
-                }
-                let line = String::from_utf8(request).unwrap();
-                let path = line.split(' ').nth(1).unwrap().to_owned();
-                recorded.lock().unwrap().push(path);
-                let reply = format!(
-                    "HTTP/1.1 {status} Mock\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(reply.as_bytes()).await;
-            }
-        });
-        Self {
-            origin,
-            requests,
-            task,
-        }
-    }
-
-    fn paths(&self) -> Vec<String> {
-        self.requests.lock().unwrap().clone()
-    }
-}
-
-impl Drop for Mock {
-    fn drop(&mut self) {
-        self.task.abort();
-    }
-}
-
-async fn closed_origin() -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let origin = format!("http://{}", listener.local_addr().unwrap());
-    drop(listener);
-    origin
-}
-
-struct Api {
-    origin: String,
-    task: JoinHandle<Result<(), Box<dyn std::error::Error + Send + Sync>>>,
-}
-
-impl Api {
-    async fn start(device_origin: &str) -> Self {
-        Self::serve(nasne_api::Config::new("synthetic", device_origin, TOKEN).unwrap()).await
-    }
-
-    async fn serve(config: nasne_api::Config) -> Self {
-        let server = Server::bind("127.0.0.1:0").await.unwrap();
-        let address = server.local_addr().unwrap();
-        let task = tokio::spawn(server.serve_with_service(nasne_api::service(config)));
-        Self {
-            origin: format!("http://{address}"),
-            task,
-        }
-    }
-}
-
-impl Drop for Api {
-    fn drop(&mut self) {
-        self.task.abort();
-    }
-}
-
-async fn connect(api_origin: &str, token: &str) -> RunningService<RoleClient, ()> {
-    let (server_io, client_io) = tokio::io::duplex(64 * 1024);
-    let server = NasneMcp::new(Config::new(api_origin, token).unwrap());
-    let (server, client) = tokio::join!(server.serve(server_io), ().serve(client_io));
-    let server = server.unwrap();
-    tokio::spawn(async move {
-        let _ = server.waiting().await;
-    });
-    client.unwrap()
-}
-
-async fn call(
-    client: &RunningService<RoleClient, ()>,
-    tool: &'static str,
-    arguments: Value,
-) -> Result<CallToolResult, ServiceError> {
-    let params =
-        CallToolRequestParams::new(tool).with_arguments(arguments.as_object().unwrap().clone());
-    tokio::time::timeout(Duration::from_secs(15), client.call_tool(params))
-        .await
-        .unwrap()
-}
-
-fn structured(result: CallToolResult) -> Value {
-    assert_eq!(result.is_error, Some(false), "{result:?}");
-    let value = result.structured_content.unwrap();
-    let text = result
-        .content
-        .first()
-        .unwrap()
-        .as_text()
-        .unwrap()
-        .text
-        .clone();
-    assert_eq!(serde_json::from_str::<Value>(&text).unwrap(), value);
-    value
-}
-
-fn tool_error(result: CallToolResult) -> String {
-    assert_eq!(result.is_error, Some(true), "{result:?}");
-    assert!(result.structured_content.is_none());
-    result
-        .content
-        .first()
-        .unwrap()
-        .as_text()
-        .unwrap()
-        .text
-        .clone()
-}
-
 #[tokio::test]
-async fn discovers_exactly_three_read_only_tools() {
+async fn discovers_only_read_tools_without_a_write_credential() {
     let api = Api::start(&closed_origin().await).await;
     let client = connect(&api.origin, TOKEN).await;
     let info = client.peer_info().unwrap();
@@ -175,7 +27,15 @@ async fn discovers_exactly_three_read_only_tools() {
     let names: Vec<_> = tools.iter().map(|tool| tool.name.as_ref()).collect();
     assert_eq!(
         names,
-        ["get_device_status", "get_storage_info", "list_devices"]
+        [
+            "get_device_status",
+            "get_program_guide",
+            "get_storage_info",
+            "list_channels",
+            "list_devices",
+            "list_recordings",
+            "list_reservations"
+        ]
     );
     for tool in &tools {
         let annotations = tool.annotations.as_ref().unwrap();
@@ -187,12 +47,17 @@ async fn discovers_exactly_three_read_only_tools() {
         assert!(tool.output_schema.is_some());
         let schema = Value::Object((*tool.input_schema).clone());
         assert_eq!(schema["additionalProperties"], json!(false));
-        assert!(schema.get("required").is_none_or(|r| r == &json!([])));
+        let required = match tool.name.as_ref() {
+            "get_program_guide" => json!(["broadcasting_type", "start_time", "end_time"]),
+            "list_channels" => json!(["broadcasting_type"]),
+            _ => json!([]),
+        };
+        assert_eq!(schema.get("required").unwrap_or(&json!([])), &required);
         let device_id = &schema["properties"]["device_id"];
         assert_eq!(device_id.is_object(), tool.name != "list_devices");
     }
     assert!(
-        Value::Object((*tools[1].input_schema).clone())["properties"]["storage_id"].is_object()
+        Value::Object((*tools[2].input_schema).clone())["properties"]["storage_id"].is_object()
     );
 }
 
@@ -415,9 +280,17 @@ async fn lists_devices_and_requires_an_id_when_several_are_configured() {
     let listed = structured(call(&client, "list_devices", json!({})).await.unwrap());
     assert_eq!(
         listed,
-        json!({"devices": [{"id": "living"}, {"id": "bedroom"}]})
+        json!({"devices": [
+            {"id": "living", "reservation_writes_enabled": false},
+            {"id": "bedroom", "reservation_writes_enabled": false}
+        ]})
     );
-    for tool in ["get_device_status", "get_storage_info"] {
+    for tool in [
+        "get_device_status",
+        "get_storage_info",
+        "list_recordings",
+        "list_reservations",
+    ] {
         let error = tool_error(call(&client, tool, json!({})).await.unwrap());
         assert!(error.contains("device_id is required"), "{error}");
         assert!(error.contains("list_devices"), "{error}");

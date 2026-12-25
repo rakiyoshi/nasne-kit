@@ -4,10 +4,11 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.93"
 license = "MIT"
-description = "Read-only stdio MCP adapter for the nasne-kit API"
+description = "Stdio MCP adapter for the nasne-kit API"
 publish = false
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 connectrpc = { version = "=0.10.0", default-features = false, features = ["client"] }
 http = "1.6.0"
 nasne-proto = { path = "../../crates/nasne-proto" }
@@ -17,6 +18,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "signal"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+uuid = { version = "1.29.3", default-features = false, features = ["std", "v4"] }
 
 [dev-dependencies]
 connectrpc = { version = "=0.10.0", default-features = false, features = ["server"] }

@@ -22,6 +22,8 @@ services:
     environment:
       NASNE_API_ORIGIN: http://nasne-api:8080
       NASNE_API_TOKEN: ${NASNE_API_TOKEN:?Set NASNE_API_TOKEN in .env or the shell}
+      # Separate opt-in: enabling writes for Web must not enable them for AI clients.
+      NASNE_API_WRITE_TOKEN: ${NASNE_MCP_WRITE_TOKEN:-}
     depends_on:
       - nasne-api
   nasne-api:
