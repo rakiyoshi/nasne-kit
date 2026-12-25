@@ -1,6 +1,21 @@
 name: Rust checks
 
 on:
+  # Pull requests can only reuse caches saved by their own runs or by main.
+  push:
+    branches:
+      - main
+    paths:
+      - apps/api/**
+      - apps/mcp/**
+      - crates/**
+      - tests/fixtures/**
+      - Cargo.toml
+      - Cargo.lock
+      - Dockerfile
+      - .dockerignore
+      - mise.toml
+      - .github/workflows/rust.yml
   pull_request:
     paths:
       - apps/api/**
@@ -19,7 +34,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Let main runs finish so that they save their caches.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   rust:
