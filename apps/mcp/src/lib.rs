@@ -5,6 +5,7 @@
 //! Failures map to fixed messages so API addresses, credentials, and transport
 //! details never reach MCP clients.
 
+pub mod http_server;
 mod programs;
 mod reservations;
 
@@ -82,6 +83,10 @@ impl Config {
 
     pub fn writes_enabled(&self) -> bool {
         self.write_token.is_some()
+    }
+
+    fn uses_credential(&self, token: &str) -> bool {
+        token == self.token || Some(token) == self.write_token.as_deref()
     }
 }
 

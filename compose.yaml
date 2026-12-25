@@ -26,6 +26,25 @@ services:
       NASNE_API_WRITE_TOKEN: ${NASNE_MCP_WRITE_TOKEN:-}
     depends_on:
       - nasne-api
+  # Long-running HTTP MCP server at http://127.0.0.1:8000/mcp:
+  #   docker compose --profile mcp-http up -d nasne-mcp-http
+  # It exits unless NASNE_MCP_TOKEN is set.
+  nasne-mcp-http:
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    profiles: [mcp-http]
+    environment:
+      NASNE_API_ORIGIN: http://nasne-api:8080
+      NASNE_API_TOKEN: ${NASNE_API_TOKEN:?Set NASNE_API_TOKEN in .env or the shell}
+      # Separate opt-in: enabling writes for Web must not enable them for AI clients.
+      NASNE_API_WRITE_TOKEN: ${NASNE_MCP_WRITE_TOKEN:-}
+      NASNE_MCP_BIND: 0.0.0.0:8000
+      NASNE_MCP_TOKEN: ${NASNE_MCP_TOKEN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - nasne-api
   nasne-api:
     build: .
     environment:
