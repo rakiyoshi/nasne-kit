@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and scroll through full-day terrestrial/BS/CS schedules by JST date. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. A read-only stdio MCP server exposes device listing, status, and storage tools through the API. One API can serve up to 16 devices; Web combines their recordings, reservations, program guides, and storage, with a recording-device choice for each guide program. Playback and Exporter remain unimplemented.
+**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and scroll through full-day terrestrial/BS/CS schedules by JST date. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. A stdio MCP server exposes every API read, and opt-in reservation creation/cancellation, as tools. One API can serve up to 16 devices; Web combines their recordings, reservations, program guides, and storage, with a recording-device choice for each guide program. Playback and Exporter remain unimplemented.
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
@@ -240,17 +240,25 @@ A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `late
 
 ## MCP server
 
-`nasne-mcp` is a read-only [MCP](https://modelcontextprotocol.io/) server for AI clients. It speaks stdio only and calls the API over gRPC with the read token; it never contacts the device directly and never receives the write token.
+`nasne-mcp` is an [MCP](https://modelcontextprotocol.io/) server for AI clients. It speaks stdio only and calls the API over gRPC; it never contacts the device directly. It is read-only unless you give it the API's write token.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `list_devices` | none | Configured device IDs, without contacting hardware |
+| `list_devices` | none | Configured device IDs and whether the API accepts reservation changes, without contacting hardware |
 | `get_device_status` | optional `device_id` | Device name and raw tuning status |
 | `get_storage_info` | optional `device_id`, optional `storage_id` | Name, capacities, and raw flags for every listed HDD, or one selected HDD |
+| `list_channels` | `broadcasting_type`, optional `device_id` | Channels of one band (2 = terrestrial, 3 = BS, 4 = CS) |
+| `list_recordings` | optional `device_id`, `offset`, `page_size` | One page of recordings (default 32, at most 64) |
+| `list_reservations` | optional `device_id`, `offset`, `page_size` | One page of reservations |
+| `get_program_guide` | `broadcasting_type`, `start_time`, `end_time`, optional `device_id`, `service_id` | Up to 256 programs overlapping a window of at most 24 hours |
+| `create_reservation` (opt-in) | Program fields from `get_program_guide`, optional `device_id` | ID of the confirmed one-time reservation (DR, internal HDD) |
+| `cancel_reservation` (opt-in) | `reservation_id` and program fields from `list_reservations`, optional `device_id` | ID of the reservation confirmed absent |
 
-`device_id` may be omitted while the API has one configured device; with several, call `list_devices` and pass one of its IDs. Results are structured JSON; `null` means unknown, and 64-bit values are decimal strings. Any failed read fails the whole call with a fixed message such as `the device or the API is unavailable (unavailable)`. All tools carry read-only, non-destructive, idempotent annotations; the API enforces read-only access. See [ADR 0007](docs/adr/0007-read-only-mcp.md).
+`device_id` may be omitted while the API has one configured device; with several, call `list_devices` and pass one of its IDs. Results are structured JSON; `null` means unknown, 64-bit values are decimal strings, and times are RFC 3339 (arguments need an offset; results use JST). Any failed read fails the whole call with a fixed message such as `the device or the API is unavailable (unavailable)`. Guide results can be large, so prefer a few hours or one `service_id`. See [ADR 0007](docs/adr/0007-read-only-mcp.md) and [ADR 0009](docs/adr/0009-mcp-programs-and-reservations.md).
 
-Configuration: `NASNE_API_TOKEN` (required, the API's read token) and `NASNE_API_ORIGIN` (default `http://127.0.0.1:8080`, `http://host[:port]` only). Standard output carries only JSON-RPC; logs go to stderr. Closing stdin stops the server.
+Configuration: `NASNE_API_TOKEN` (required, the API's read token), `NASNE_API_ORIGIN` (default `http://127.0.0.1:8080`, `http://host[:port]` only), and optional `NASNE_API_WRITE_TOKEN`. Standard output carries only JSON-RPC; logs go to stderr. Closing stdin stops the server.
+
+The two reservation tools are not listed unless `NASNE_API_WRITE_TOKEN` is set to the API's write token (see [Reservation writes](#reservation-writes-opt-in)). An AI client can then change recording reservations, so keep its confirmation prompt enabled for these tools. If a tool reports an unknown outcome, check `list_reservations` before any new attempt.
 
 With the API running natively, build the binary and register it with your MCP client as a stdio command:
 
@@ -286,9 +294,9 @@ docker compose --profile mcp build nasne-mcp
 }
 ```
 
-The container reads `NASNE_API_TOKEN` from `.env` and reaches `http://nasne-api:8080` on the Compose network. It opens no ports. Streamable HTTP and remote MCP access are not implemented.
+The container reads `NASNE_API_TOKEN` from `.env` and reaches `http://nasne-api:8080` on the Compose network. To offer the reservation tools there, set `NASNE_MCP_WRITE_TOKEN` in `.env` to the same value as `NASNE_API_WRITE_TOKEN`; enabling writes for Web alone does not enable them for MCP. The container opens no ports. Streamable HTTP and remote MCP access are not implemented.
 
-**Verification:** `cargo test -p nasne-mcp` runs a synthetic device, the API, and an MCP client in process, plus binary stdio checks. Separate API/MCP images were run together against `tests/rpc/mock-nasne.mjs`, including stopped-mock and stopped-API failures. Real-device behavior remains unverified.
+**Verification:** `cargo test -p nasne-mcp` runs a synthetic device, the API, and an MCP client in process, plus binary stdio checks. The built API and MCP binaries were run together against `tests/rpc/mock-nasne.mjs`, including a guide read, a reservation, and its cancellation. Real-device behavior remains unverified.
 
 ## Device/Storage API
 

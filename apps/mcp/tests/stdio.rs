@@ -42,6 +42,8 @@ async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
     let mut child = command()
         .env("NASNE_API_ORIGIN", &api)
         .env("NASNE_API_TOKEN", TOKEN)
+        // Compose passes an empty value when writes are not enabled.
+        .env("NASNE_API_WRITE_TOKEN", "")
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
@@ -78,7 +80,7 @@ async fn stdout_carries_only_json_rpc_and_logs_go_to_stderr() {
         replies.push(reply);
     }
     assert_eq!(replies[0]["result"]["serverInfo"]["name"], "nasne-mcp");
-    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 3);
+    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 7);
     let call = &replies[2]["result"];
     assert_eq!(call["isError"], true);
     assert!(
@@ -122,6 +124,11 @@ async fn invalid_configuration_exits_without_output_or_secrets() {
         vec![
             ("NASNE_API_TOKEN", TOKEN),
             ("NASNE_API_ORIGIN", "http://user:hunter2@127.0.0.1:8080"),
+        ],
+        vec![("NASNE_API_TOKEN", TOKEN), ("NASNE_API_WRITE_TOKEN", TOKEN)],
+        vec![
+            ("NASNE_API_TOKEN", TOKEN),
+            ("NASNE_API_WRITE_TOKEN", secret),
         ],
     ] {
         let output = command().envs(env).output().await.unwrap();

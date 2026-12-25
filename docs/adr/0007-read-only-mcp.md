@@ -1,6 +1,6 @@
 # ADR 0007: Read-only stdio MCP server
 
-Status: accepted, 2026-12-19. Verified with synthetic mocks, in-process MCP clients, the built binary, and separate API/MCP containers. No real device was contacted.
+Status: accepted, 2026-12-19. Verified with synthetic mocks, in-process MCP clients, the built binary, and separate API/MCP containers. No real device was contacted. [ADR 0009](0009-mcp-programs-and-reservations.md) later added program and opt-in reservation tools and a longer RPC deadline; the transport, packaging, and error rules below still apply.
 
 ## Context
 

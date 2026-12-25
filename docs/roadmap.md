@@ -30,7 +30,7 @@ RPC connectivity, CI, and the SDK/API/MCP/Web portions of Phase 1 are implemente
 
 - [x] Implement `CreateReservation`/`CancelReservation` for future one-off programs, duplicate/conflict checks, and result confirmation by reading back after writes. Account for races with external clients.
 - [x] Default to read-only; require a distinct write token on API/Web and log action/outcome without program metadata. Serialize writes and retain bounded process-local receipts for repeated operation IDs. See [ADR 0006](adr/0006-reservation-writes.md).
-- [ ] Distinguish MCP read/write/destructive tools when implementing MCP.
+- [x] Expose program reads in MCP and distinguish read/write/destructive tools, offering reservation tools only with a separate write token. **Mock-verified only.** See [ADR 0009](adr/0009-mcp-programs-and-reservations.md).
 - [x] Test failures, unknown outcomes, conflicts, authorization, stale selections, repeated requests, and completion after RPC deadlines with synthetic mocks.
 - [ ] Confirm reservation writes against an authorized device with explicit permission for the exact create/cancel operation. No real-device write has been performed.
 
