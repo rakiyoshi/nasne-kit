@@ -6,7 +6,7 @@ The goal is to inspect device status, storage, channels, programs, recordings, a
 
 ## Current status
 
-**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and scroll through full-day terrestrial/BS/CS schedules by JST date. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. A stdio MCP server exposes every API read, and opt-in reservation creation/cancellation, as tools. One API can serve up to 16 devices; Web combines their recordings, reservations, program guides, and storage, with a recording-device choice for each guide program. Playback and Exporter remain unimplemented.
+**The SDK, authenticated API, and five-screen Web application are implemented with synthetic mock verification.** Web provides Overview, Recordings, Program guide, Reservations, and Devices. Browse recording/reservation pages and details, filter the loaded recording page, and scroll through full-day terrestrial/BS/CS schedules by JST date. Program data comes through the API; the deployed application contains no sample programs or thumbnails. Opt-in reservation creation/cancellation is implemented for future one-off programs, with conflict checks and read-back confirmation. An MCP server (stdio or opt-in HTTP) exposes every API read, and opt-in reservation creation/cancellation, as tools. One API can serve up to 16 devices; Web combines their recordings, reservations, program guides, and storage, with a recording-device choice for each guide program. Playback and Exporter remain unimplemented.
 
 A thin Bun server serves built assets and forwards same-origin Connect calls to the separate Rust API container. Rust gRPC and browser clients share generated Protobuf contracts. Real-device compatibility, including binary EPG retrieval and decoding, remains unverified. See [program protocol evidence and limits](docs/protocol/programs.md) and [ADR 0005](docs/adr/0005-program-browsing.md).
 
@@ -240,7 +240,7 @@ A stable release also updates the `MAJOR.MINOR`, `MAJOR` (from 1.0.0), and `late
 
 ## MCP server
 
-`nasne-mcp` is an [MCP](https://modelcontextprotocol.io/) server for AI clients. It speaks stdio only and calls the API over gRPC; it never contacts the device directly. It is read-only unless you give it the API's write token.
+`nasne-mcp` is an [MCP](https://modelcontextprotocol.io/) server for AI clients. It speaks stdio by default, or Streamable HTTP when configured, and calls the API over gRPC; it never contacts the device directly. It is read-only unless you give it the API's write token.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
@@ -294,9 +294,33 @@ docker compose --profile mcp build nasne-mcp
 }
 ```
 
-The container reads `NASNE_API_TOKEN` from `.env` and reaches `http://nasne-api:8080` on the Compose network. To offer the reservation tools there, set `NASNE_MCP_WRITE_TOKEN` in `.env` to the same value as `NASNE_API_WRITE_TOKEN`; enabling writes for Web alone does not enable them for MCP. The container opens no ports. Streamable HTTP and remote MCP access are not implemented.
+The container reads `NASNE_API_TOKEN` from `.env` and reaches `http://nasne-api:8080` on the Compose network. To offer the reservation tools there, set `NASNE_MCP_WRITE_TOKEN` in `.env` to the same value as `NASNE_API_WRITE_TOKEN`; enabling writes for Web alone does not enable them for MCP. The container opens no ports.
 
-**Verification:** `cargo test -p nasne-mcp` runs a synthetic device, the API, and an MCP client in process, plus binary stdio checks. The built API and MCP binaries were run together against `tests/rpc/mock-nasne.mjs`, including a guide read, a reservation, and its cancellation. Real-device behavior remains unverified.
+### MCP over HTTP
+
+Set `NASNE_MCP_BIND` to keep `nasne-mcp` running as a Streamable HTTP server at `/mcp` instead of using stdio.
+
+| Variable | Meaning |
+| --- | --- |
+| `NASNE_MCP_BIND` | IP address and port, such as `127.0.0.1:8000`. Empty selects stdio |
+| `NASNE_MCP_TOKEN` | Bearer token that clients must send. Required unless the address is loopback; must differ from the API tokens |
+| `NASNE_MCP_ALLOWED_HOSTS` | Comma-separated `host[:port]` names accepted in the `Host` header besides `localhost`, `127.0.0.1`, and `::1` |
+
+With Compose, set `NASNE_MCP_TOKEN` in `.env` to a new `openssl rand -hex 32` value and start the separate service, published on loopback only:
+
+```sh
+docker compose --profile mcp-http up --build -d nasne-mcp-http
+```
+
+Then register it, for example in Claude Code:
+
+```sh
+claude mcp add --transport http nasne http://127.0.0.1:8000/mcp --header "Authorization: Bearer <NASNE_MCP_TOKEN>"
+```
+
+Without a token, every process on the same host can use the tools, including the reservation tools when enabled. Use that only behind a proxy in the same host or Pod that authenticates users. The server has no TLS and no OAuth: do not publish its port directly. Requests with an `Origin` header are rejected, so browser-based clients are not supported. See [ADR 0010](docs/adr/0010-mcp-streamable-http.md).
+
+**Verification:** `cargo test -p nasne-mcp` runs a synthetic device, the API, and an MCP client in process, plus binary stdio and HTTP checks. The built API and MCP binaries were run together against `tests/rpc/mock-nasne.mjs`, including a guide read, a reservation, and its cancellation. Real-device behavior remains unverified.
 
 ## Device/Storage API
 
