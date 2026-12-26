@@ -2,7 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "helpers:pinGitHubActionDigests",
+    // Track release tags instead of digest changes behind moving major tags.
+    "helpers:pinGitHubActionDigestsToSemver",
   ],
   "automerge": false,
   // Release Drafter groups these pull requests under Dependencies.
