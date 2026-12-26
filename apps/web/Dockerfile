@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY apps/web/package.json apps/web/package.json
@@ -9,7 +9,7 @@ COPY apps/web/ apps/web/
 COPY packages/api-client/ packages/api-client/
 RUN bun run --no-env-file build
 
-FROM oven/bun:1.4.5-slim
+FROM oven/bun:1.5.0-slim
 WORKDIR /app
 COPY --from=build /app/apps/web/dist/ ./dist/
 COPY apps/web/server.mjs apps/web/web-config.ts ./
