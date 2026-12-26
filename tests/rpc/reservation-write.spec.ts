@@ -1,9 +1,28 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { cancelReservationRequest, createReservationRequest } from "../../packages/api-client/tests/multi-device-fixture";
+import { ReservationRecurrence } from "../../packages/api-client/src/index";
+import { reservationRequest, unconfirmedRecurrence, withoutRecurrence } from "../../packages/api-client/tests/reservation-fixture";
 import { apiPort, devPort, previewPort, bunPort } from "./ports";
 
 const writeToken = "synthetic-write-token-0000000000000000";
 
-async function openFutureProgram(page: Page) {
+const device = "http://127.0.0.1:64211/__test";
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const weekdayOf = (seconds: number) => weekdays[new Date((seconds + 9 * 3600) * 1000).getUTCDay()]!;
+const jst = (seconds: number) => new Date((seconds + 9 * 3600) * 1000).toISOString().replace(".000Z", "+09:00");
+/** 20:00 JST tomorrow, moved by whole days. */
+const evening = (days = 0) => (Math.floor((Date.now() / 1000 + 9 * 3600) / 86400) + 1 + days) * 86400 + 11 * 3600;
+
+async function deviceState(request: APIRequestContext) {
+  return (await request.get(`${device}/state`)).json();
+}
+
+async function openReservations(page: Page) {
+  await page.goto("/#reservations");
+  await expect(page.locator("#status")).toHaveText("All reads completed.");
+}
+
+async function openFutureProgram(page: Page, recurrence?: "weekly") {
   await page.goto('/#guide');
   await expect(page.locator('#status')).toHaveText('All reads completed.');
   const day=await page.getByLabel('Date · JST', { exact:true }).inputValue();
@@ -11,6 +30,8 @@ async function openFutureProgram(page: Page) {
   await page.getByLabel('Date · JST', { exact:true }).fill(next.toISOString().slice(0,10));
   await expect(page.locator('#status')).toHaveText('All reads completed.');
   await page.getByRole('button',{name:'Program: Guide program 00 1',exact:true}).click();
+  await expect(page.getByRole('combobox',{name:'Repeat',exact:true})).toHaveValue('once');
+  if (recurrence) await page.getByRole('combobox',{name:'Repeat',exact:true}).selectOption(recurrence);
   await page.getByRole('button',{name:'Reserve program',exact:true}).click();
   await expect(page.locator('#confirm-reservation')).toBeVisible();
 }
@@ -64,6 +85,7 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.locator('#write-feedback')).toHaveText('Reservation created and confirmed.');
       const state=await (await request.get('http://127.0.0.1:64211/__test/state')).json();
       expect(state.writes).toBe(1);
+      expect(state.items[0].conditionId).toBe('1');
       expect(state.items.some((item:{id:string})=>item.id==='9007199254740993')).toBe(true);
     });
     test('reports invalid preflight data without claiming an unknown write result',async ({page,request}) => {
@@ -81,8 +103,151 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.locator('#write-feedback')).toHaveText('Reservation created and confirmed.');
       expect((await (await request.get('http://127.0.0.1:64211/__test/state')).json()).writes).toBe(1);
     });
+    test('creates, lists, rejects a duplicate of, and cancels a weekly series', async ({ page, request }) => {
+      await openFutureProgram(page, 'weekly');
+      const weekday = weekdayOf(Math.floor(Date.now() / 1000) + 86400);
+      const slot = `${weekday} at 00:00 JST`;
+      await expect(page.locator('#confirm-title')).toHaveText('Create weekly reservation?');
+      await expect(page.locator('#confirm-program')).toContainText(`00:00 JST (${weekday})`);
+      await expect(page.locator('#confirm-summary')).toContainText(`Every ${slot}`);
+      expect((await deviceState(request)).writes).toBe(0);
+      await page.getByRole('button', { name: 'Create weekly reservation', exact: true }).click();
+      await expect(page.locator('#write-feedback')).toHaveText('Weekly reservation created and confirmed.');
+      const { items: [created] } = await deviceState(request);
+      expect(created.conditionId).toBe(`w${weekdays.indexOf(weekday) || 7}`);
+
+      await page.goto('about:blank');
+      await openFutureProgram(page, 'weekly');
+      await page.getByRole('button', { name: 'Create weekly reservation', exact: true }).click();
+      await expect(page.locator('#confirm-error')).toContainText('weekly slot is already reserved');
+      await expect(page.locator('#confirm-reservation-action')).toBeDisabled();
+      expect((await deviceState(request)).writes).toBe(1);
+
+      await page.reload();
+      await openReservations(page);
+      const row = page.getByRole('button', { name: 'Reservation: Guide program 00 1', exact: true });
+      await expect(row).toContainText(`Repeat: Weekly · ${weekday} 00:00 JST`);
+      await row.click();
+      await expect(page.locator('#detail-fields')).toContainText(`Weekly · ${weekday} 00:00 JST`);
+      await page.getByRole('button', { name: 'Cancel weekly series', exact: true }).click();
+      await expect(page.locator('#confirm-title')).toHaveText('Cancel the whole weekly series?');
+      await expect(page.locator('#confirm-summary')).toContainText(`whole series, every ${slot}, not just one broadcast`);
+      expect((await deviceState(request)).writes).toBe(1);
+      await page.locator('#confirm-reservation-action').click();
+      await expect(page.locator('#write-feedback')).toHaveText('Weekly series cancelled and confirmed.');
+      await expect(page.locator('#reservation-list article')).toHaveCount(5);
+      expect((await deviceState(request)).writes).toBe(2);
+    });
   });
 }
+
+test.describe('Recurrence in the reservation list', () => {
+  test.beforeEach(async ({ request }) => { await request.post(`${device}/reset`, { data: {} }); });
+  test.afterEach(async ({ request }) => { await request.post(`${device}/reset`, { data: {} }); });
+  const ids = ['9007199254740993', '9007199254740994', '9007199254740995', '9007199254740996', '9007199254740997'];
+  const patch = (...changes: object[]) => ({ patch: Object.fromEntries(changes.map((change, index) => [ids[index], change])) });
+  const open = (page: Page, index: number) => page.getByRole('button', { name: `Reservation: Synthetic reservation ${index}`, exact: true }).click();
+
+  test('shows every rule and offers cancellation only for one-time and weekly entries', async ({ page, request }) => {
+    const rules = ['1', 'd', 'w15', 'w16', 'x-unrecognized'];
+    await request.post(`${device}/reset`, { data: patch(...rules.map((conditionId, day) => ({ conditionId, startDateTime: jst(evening(day)) }))) });
+    const listed = page.waitForRequest('**/nasne.v1.ProgramService/ListReservations');
+    await openReservations(page);
+    expect(reservationRequest((await listed).postDataBuffer()!).includeRecurrence).toBe(true);
+    const labels = ['One time', 'Daily', 'Monday to Friday', 'Monday to Saturday', 'Unknown'];
+    for (const [index, label] of labels.entries()) {
+      await expect(page.locator('#reservation-list article').nth(index)).toContainText(`Repeat: ${label}`);
+      await open(page, index + 1);
+      await expect(page.locator('#detail-fields')).toContainText(label);
+      await expect(page.locator('#reservation-action')).toBeVisible({ visible: index === 0 });
+      await expect(page.locator('#recurrence-field')).toBeHidden();
+      if (index === 0) await expect(page.locator('#recurrence-note')).toBeHidden();
+      else await expect(page.locator('#recurrence-note')).toContainText(index === 4 ? 'repeat rule is unknown' : 'display only');
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
+    }
+  });
+
+  test('keeps the list and shows unknown when recurrence rules cannot be read', async ({ page, request }) => {
+    await request.post(`${device}/reset`, { data: { snapshotFailure: true, ...patch({ startDateTime: jst(evening()) }) } });
+    await openReservations(page);
+    await expect(page.locator('#reservation-list article')).toHaveCount(5);
+    await expect(page.locator('#reservation-list').getByText('Repeat: Unknown', { exact: true })).toHaveCount(5);
+    await expect(page.locator('#reservation-list')).not.toContainText('One time');
+    await open(page, 1);
+    await expect(page.locator('#reservation-action')).toBeHidden();
+    await expect(page.locator('#recurrence-note')).toContainText('repeat rule is unknown');
+  });
+
+  for (const [name, eventId] of [['event ID 65536', 65536], ['no event ID', null]] as const) {
+    test(`cancels a past weekly series without a target program (${name})`, async ({ page, request }) => {
+      const start = evening(-10);
+      const conditionId = `w${weekdays.indexOf(weekdayOf(start)) || 7}`;
+      await request.post(`${device}/reset`, { data: patch({ conditionId, eventId, startDateTime: jst(start) }) });
+      await openReservations(page);
+      await open(page, 1);
+      await page.getByRole('button', { name: 'Cancel weekly series', exact: true }).click();
+      await expect(page.locator('#confirm-summary')).toContainText(`every ${weekdayOf(start)} at 20:00 JST`);
+      const sent = page.waitForRequest('**/nasne.v1.ReservationService/CancelReservation');
+      await page.locator('#confirm-reservation-action').click();
+      const cancel = cancelReservationRequest((await sent).postDataBuffer()!);
+      expect(cancel.expectedRecurrence).toBe(ReservationRecurrence.WEEKLY);
+      expect(cancel.expectedEventId).toBe(eventId ?? undefined);
+      await expect(page.locator('#write-feedback')).toHaveText('Weekly series cancelled and confirmed.');
+      await expect(page.locator('#reservation-list article')).toHaveCount(4);
+      expect((await deviceState(request)).writes).toBe(1);
+    });
+  }
+
+  test('does not offer to cancel a weekly series whose slot is on air', async ({ page, request }) => {
+    const start = Math.floor(Date.now() / 1000) - 600;
+    const conditionId = `w${weekdays.indexOf(weekdayOf(start)) || 7}`;
+    await request.post(`${device}/reset`, { data: patch({ conditionId, startDateTime: jst(start) }) });
+    await openReservations(page);
+    await open(page, 1);
+    await expect(page.locator('#detail-fields')).toContainText('Weekly');
+    await expect(page.locator('#reservation-action')).toBeHidden();
+  });
+
+  test('rejects a series that changed after it was listed', async ({ page, request }) => {
+    const start = evening();
+    const conditionId = `w${weekdays.indexOf(weekdayOf(start)) || 7}`;
+    await request.post(`${device}/reset`, { data: patch({ conditionId, startDateTime: jst(start) }) });
+    await openReservations(page);
+    await open(page, 1);
+    await page.locator('#reservation-action').click();
+    await request.post(`${device}/reset`, { data: patch({ conditionId: '1', startDateTime: jst(start) }) });
+    await page.locator('#confirm-reservation-action').click();
+    await expect(page.locator('#confirm-error')).toContainText('could not be changed');
+    expect((await deviceState(request)).writes).toBe(0);
+  });
+
+  test('rejects a weekly request for a slot that a later target already reserves', async ({ page, request }) => {
+    const start = evening(7) - 20 * 3600;
+    const conditionId = `w${weekdays.indexOf(weekdayOf(start)) || 7}`;
+    await request.post(`${device}/reset`, { data: patch({ conditionId, startDateTime: jst(start) }) });
+    await openFutureProgram(page, 'weekly');
+    await page.getByRole('button', { name: 'Create weekly reservation', exact: true }).click();
+    await expect(page.locator('#confirm-error')).toContainText('weekly slot is already reserved');
+    expect((await deviceState(request)).writes).toBe(0);
+  });
+
+  test('reports a weekly request that an older API records only once', async ({ page, request }) => {
+    await page.route('**/nasne.v1.ReservationService/CreateReservation', async route => {
+      const body = route.request().postDataBuffer()!;
+      expect(createReservationRequest(body).recurrence).toBe(ReservationRecurrence.WEEKLY);
+      const response = await route.fetch({ postData: withoutRecurrence(body) });
+      await route.fulfill({ response, body: unconfirmedRecurrence(await response.body()) });
+    });
+    await openFutureProgram(page, 'weekly');
+    await page.getByRole('button', { name: 'Create weekly reservation', exact: true }).click();
+    await expect(page.locator('#confirm-error')).toContainText('not confirmed as weekly');
+    await expect(page.locator('#confirm-reservation-action')).toBeDisabled();
+    await expect(page.locator('#write-feedback')).toBeHidden();
+    const state = await deviceState(request);
+    expect(state.writes).toBe(1);
+    expect(state.items[0].conditionId).toBe('1');
+  });
+});
 
 test("creates, lists, and cancels a weekly series through the API", async ({ request }) => {
   const device = "http://127.0.0.1:64211/__test";
@@ -164,5 +329,29 @@ test.describe("Japanese reservation controls", () => {
     await expect(page.locator("#confirm-title")).toHaveText("録画予約を取り消しますか？");
     await page.locator("#confirm-reservation-action").click();
     await expect(page.locator("#write-feedback")).toHaveText("録画予約を取り消し、結果を確認しました。");
+  });
+
+  test("creates and cancels a weekly series with translated confirmations", async ({ page }) => {
+    await page.goto("/#guide");
+    await expect(page.locator("#status")).toHaveText("すべての読み込みが完了しました。");
+    const date = page.getByLabel("日付 · 日本標準時", { exact: true });
+    const tomorrow = new Date(`${await date.inputValue()}T12:00:00Z`);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    const slot = `毎週${"日月火水木金土"[tomorrow.getUTCDay()]}曜日 00:00 JST`;
+    await date.fill(tomorrow.toISOString().slice(0, 10));
+    await expect(page.locator("#status")).toHaveText("すべての読み込みが完了しました。");
+    await page.getByRole("button", { name: "番組: Guide program 00 1", exact: true }).click();
+    await page.getByRole("combobox", { name: "繰り返し", exact: true }).selectOption("weekly");
+    await page.getByRole("button", { name: "録画予約する", exact: true }).click();
+    await expect(page.locator("#confirm-summary")).toContainText(slot);
+    await page.getByRole("button", { name: "毎週の録画予約を作成", exact: true }).click();
+    await expect(page.locator("#write-feedback")).toHaveText("毎週の録画予約を作成し、結果を確認しました。");
+    await page.getByRole("navigation").getByRole("link", { name: "録画予約", exact: true }).click();
+    await page.getByRole("button", { name: "録画予約: Guide program 00 1", exact: true }).click();
+    await page.locator("#reservation-action").click();
+    await expect(page.locator("#confirm-title")).toHaveText("毎週の録画予約全体を取り消しますか？");
+    await expect(page.locator("#confirm-summary")).toContainText(`1回分だけでなく、${slot}`);
+    await page.locator("#confirm-reservation-action").click();
+    await expect(page.locator("#write-feedback")).toHaveText("毎週の録画予約全体を取り消し、結果を確認しました。");
   });
 });
