@@ -155,6 +155,10 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
 .field select, .field input, .filter { border:1px solid #d7e1ef; border-radius:6px; background:white; color:var(--ink); padding:9px; min-height:38px; font-size:12px; }
 .guide-controls { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:22px; align-items:end; }
 .guide-search { margin-left:auto; }
+.guide-query { flex:1 1 235px; max-width:420px; }
+.guide-query input { width:100%; }
+#program-results { margin-bottom:26px; }
+#program-matches { margin:14px 0; max-height:60vh; overflow:auto; }
 .timeline { --channel-count:1; min-width:calc(72px + var(--channel-count) * 180px); }
 .timeline-heading, .timeline-body { display:grid; grid-template-columns:72px repeat(var(--channel-count), minmax(180px, 1fr)); }
 .timeline-heading { position:sticky; top:0; z-index:5; background:#edf2fa; font-size:11px; border-bottom:1px solid var(--line); }

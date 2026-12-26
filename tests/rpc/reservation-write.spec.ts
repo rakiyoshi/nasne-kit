@@ -40,6 +40,19 @@ for (const port of [devPort, previewPort, bunPort]) {
       await expect(page.locator('#reservation-list article')).toHaveCount(5);
       expect((await (await request.get('http://127.0.0.1:64211/__test/state')).json()).writes).toBe(2);
     });
+    test('reserves a program found by searching the whole guide',async ({page,request}) => {
+      await page.goto('/#guide');
+      await expect(page.locator('#status')).toHaveText('All reads completed.');
+      await page.getByLabel('Search all upcoming programs').fill('ﾆｭｰｽ');
+      await page.getByLabel('Broadcasts to search').selectOption('2');
+      await page.getByRole('button',{name:'Search',exact:true}).click();
+      await page.locator('#program-matches article').last().getByRole('button').click();
+      await page.getByRole('button',{name:'Reserve program',exact:true}).click();
+      await page.getByRole('button',{name:'Create reservation',exact:true}).click();
+      await expect(page.locator('#write-feedback')).toHaveText('Reservation created and confirmed.');
+      await expect(page.locator('#program-matches article').first()).toBeVisible();
+      expect((await (await request.get('http://127.0.0.1:64211/__test/state')).json()).writes).toBe(1);
+    });
     test('checks conflicts before dispatch and does not repeat a failed action',async ({page,request}) => {
       await request.post('http://127.0.0.1:64211/__test/reset',{data:{conflict:true}});
       await openFutureProgram(page);

@@ -21,7 +21,7 @@ Cover every device RPC with one thin tool each. `list_channels`, `list_recording
 
 `chrono` and `uuid` become direct dependencies; both were already in the lockfile.
 
-Program search across the guide stays an API task (`SearchPrograms` in the [roadmap](../roadmap.md)). Streamable HTTP was added later by [ADR 0010](0010-mcp-streamable-http.md). Weekly reservations were added by [ADR 0011](0011-weekly-reservations.md). Recording playback and deletion remain out of scope.
+Program search across the guide was added later by [ADR 0012](0012-program-search.md). Streamable HTTP was added later by [ADR 0010](0010-mcp-streamable-http.md). Weekly reservations were added by [ADR 0011](0011-weekly-reservations.md). Recording playback and deletion remain out of scope.
 
 ## Verification
 

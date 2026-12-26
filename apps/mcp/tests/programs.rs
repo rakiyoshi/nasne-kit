@@ -150,22 +150,7 @@ async fn labels_reservation_recurrence_by_id() {
 
 #[tokio::test]
 async fn reads_a_guide_window_and_filters_one_channel() {
-    let mock = Mock::serve(vec![
-        (200, CHANNELS.into()),
-        (
-            200,
-            include_bytes!("../../../tests/fixtures/programs/synthetic-version.bin").to_vec(),
-        ),
-        (
-            200,
-            br#"{"errorcode":0,"macAddr":"02:00:00:12:34:56"}"#.to_vec(),
-        ),
-        (
-            200,
-            include_bytes!("../../../tests/fixtures/programs/synthetic-guide.bin").to_vec(),
-        ),
-    ])
-    .await;
+    let mock = Mock::serve(guide_replies()).await;
     let api = api(&mock).await;
     let client = connect(&api.origin, TOKEN).await;
     let mut arguments = json!({
@@ -224,4 +209,85 @@ async fn rejects_invalid_guide_windows_before_device_access() {
         assert!(error.contains(expected), "{error}");
     }
     assert!(mock.paths().is_empty());
+}
+
+#[tokio::test]
+async fn searches_the_guide_and_marks_unread_bands() {
+    // Only the terrestrial guide can be read.
+    let mut replies = guide_replies();
+    replies.extend([(503, b"private".to_vec()), (503, b"private".to_vec())]);
+    let mock = Mock::serve(replies).await;
+    let api = api(&mock).await;
+    let client = connect(&api.origin, TOKEN).await;
+    let result = structured(
+        call(
+            &client,
+            "search_programs",
+            json!({"query": "ＧＵＩＤＥ 00", "page_size": 3}),
+        )
+        .await
+        .unwrap(),
+    );
+    assert_eq!(result["device_id"], "synthetic");
+    assert_eq!(result["total_count"], 16);
+    assert_eq!(result["next_offset"], 3);
+    assert_eq!(result["complete"], false);
+    assert_eq!(result["unavailable_broadcasting_types"], json!([3, 4]));
+    assert_eq!(result["programs"].as_array().unwrap().len(), 3);
+
+    let result = structured(
+        call(
+            &client,
+            "search_programs",
+            json!({
+                "query": "guide", "broadcasting_types": [2], "service_id": 102,
+                "start_time": "2026-12-19T01:00:00+09:00", "end_time": "2026-12-18T17:00:00Z"
+            }),
+        )
+        .await
+        .unwrap(),
+    );
+    assert_eq!(result["total_count"], 1);
+    assert_eq!(result["next_offset"], Value::Null);
+    assert_eq!(result["complete"], true);
+    assert_eq!(result["unavailable_broadcasting_types"], json!([]));
+    let program = &result["programs"][0];
+    assert_eq!(program["title"], "Guide program 01 2");
+    assert_eq!(program["start_time"], "2026-12-19T01:00:00+09:00");
+    assert_eq!(program["channel_name"], Value::Null);
+    assert_eq!(mock.paths().len(), 6);
+}
+
+#[tokio::test]
+async fn reports_failed_and_invalid_searches_without_results() {
+    let mock = Mock::start(vec![(503, "private"), (503, "private"), (503, "private")]).await;
+    let api = api(&mock).await;
+    let client = connect(&api.origin, TOKEN).await;
+    let error = tool_error(
+        call(&client, "search_programs", json!({"query": "guide"}))
+            .await
+            .unwrap(),
+    );
+    assert!(error.contains("(unavailable)"), "{error}");
+    assert!(!error.contains("private"), "{error}");
+    for (arguments, expected) in [
+        (json!({"query": " "}), "(invalid_argument)"),
+        (
+            json!({"query": "a", "broadcasting_types": [1]}),
+            "(invalid_argument)",
+        ),
+        (json!({"query": "a", "page_size": 65}), "(invalid_argument)"),
+        (
+            json!({"query": "a", "start_time": "2026-12-18T00:00:00"}),
+            "start_time must be RFC 3339",
+        ),
+        (
+            json!({"query": "a", "end_time": "next week"}),
+            "end_time must be RFC 3339",
+        ),
+    ] {
+        let error = tool_error(call(&client, "search_programs", arguments).await.unwrap());
+        assert!(error.contains(expected), "{error}");
+    }
+    assert_eq!(mock.paths().len(), 3);
 }

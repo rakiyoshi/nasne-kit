@@ -655,6 +655,14 @@ pub type OwnedGetProgramGuideRequestView = ::buffa::view::OwnedView<
 pub type OwnedGetProgramGuideResponseView = ::buffa::view::OwnedView<
     crate::nasne::v1::__buffa::view::GetProgramGuideResponseView<'static>,
 >;
+///Shorthand for `OwnedView<SearchProgramsRequestView<'static>>`.
+pub type OwnedSearchProgramsRequestView = ::buffa::view::OwnedView<
+    crate::nasne::v1::__buffa::view::SearchProgramsRequestView<'static>,
+>;
+///Shorthand for `OwnedView<SearchProgramsResponseView<'static>>`.
+pub type OwnedSearchProgramsResponseView = ::buffa::view::OwnedView<
+    crate::nasne::v1::__buffa::view::SearchProgramsResponseView<'static>,
+>;
 impl ::connectrpc::Encodable<crate::nasne::v1::ListChannelsResponse>
 for crate::nasne::v1::__buffa::view::ListChannelsResponseView<'_> {
     fn encode(
@@ -791,6 +799,40 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<crate::nasne::v1::SearchProgramsResponse>
+for crate::nasne::v1::__buffa::view::SearchProgramsResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::nasne::v1::SearchProgramsResponse>
+for ::buffa::view::OwnedView<
+    crate::nasne::v1::__buffa::view::SearchProgramsResponseView<'static>,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const PROGRAM_SERVICE_SERVICE_NAME: &str = "nasne.v1.ProgramService";
 /// Static [`Spec`](::connectrpc::Spec) for the `ListChannels` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -814,6 +856,12 @@ pub const PROGRAM_SERVICE_LIST_RESERVATIONS_SPEC: ::connectrpc::Spec = ::connect
 /// Static [`Spec`](::connectrpc::Spec) for the `GetProgramGuide` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const PROGRAM_SERVICE_GET_PROGRAM_GUIDE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/nasne.v1.ProgramService/GetProgramGuide",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `SearchPrograms` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PROGRAM_SERVICE_SEARCH_PROGRAMS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/nasne.v1.ProgramService/SearchPrograms",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
@@ -954,6 +1002,30 @@ pub trait ProgramService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::nasne::v1::GetProgramGuideResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Keyword search over the whole stored guide of one device. The API searches
+    /// its guide snapshots; the device's own search is not used.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn search_programs<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::nasne::v1::SearchProgramsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::nasne::v1::SearchProgramsResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -1099,6 +1171,33 @@ impl<S: ProgramService> ProgramServiceExt for S {
                 },
             )
             .with_spec(PROGRAM_SERVICE_GET_PROGRAM_GUIDE_SPEC)
+            .route_view(
+                PROGRAM_SERVICE_SERVICE_NAME,
+                "SearchPrograms",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::nasne::v1::__buffa::view::SearchProgramsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::nasne::v1::SearchProgramsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.search_programs(ctx, sreq)
+                                .await?
+                                .encode::<crate::nasne::v1::SearchProgramsResponse>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(PROGRAM_SERVICE_SEARCH_PROGRAMS_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -1175,6 +1274,12 @@ impl<T: ProgramService> ::connectrpc::Dispatcher for ProgramServiceServer<T> {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(PROGRAM_SERVICE_GET_PROGRAM_GUIDE_SPEC),
+                )
+            }
+            "SearchPrograms" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(PROGRAM_SERVICE_SEARCH_PROGRAMS_SPEC),
                 )
             }
             _ => ::std::option::Option::None,
@@ -1271,6 +1376,26 @@ impl<T: ProgramService> ::connectrpc::Dispatcher for ProgramServiceServer<T> {
                     svc.get_program_guide(ctx, req)
                         .await?
                         .encode::<crate::nasne::v1::GetProgramGuideResponse>(format)
+                })
+            }
+            "SearchPrograms" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::nasne::v1::SearchProgramsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::nasne::v1::__buffa::view::SearchProgramsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::nasne::v1::SearchProgramsRequest,
+                    >::from_parts(&req, &body);
+                    svc.search_programs(ctx, req)
+                        .await?
+                        .encode::<crate::nasne::v1::SearchProgramsResponse>(format)
                 })
             }
             _ => ::connectrpc::dispatcher::codegen::unimplemented_unary(path),
@@ -1570,6 +1695,47 @@ where
                 &self.transport,
                 &self.config,
                 PROGRAM_SERVICE_GET_PROGRAM_GUIDE_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the SearchPrograms RPC. Sends a request to /nasne.v1.ProgramService/SearchPrograms.
+    pub async fn search_programs(
+        &self,
+        request: crate::nasne::v1::SearchProgramsRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::nasne::v1::__buffa::view::SearchProgramsResponseView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.search_programs_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the SearchPrograms RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn search_programs_with_options(
+        &self,
+        request: crate::nasne::v1::SearchProgramsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::nasne::v1::__buffa::view::SearchProgramsResponseView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                PROGRAM_SERVICE_SEARCH_PROGRAMS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

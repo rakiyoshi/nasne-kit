@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file nasne/v1/program.proto.
  */
 export const file_nasne_v1_program: GenFile = /*@__PURE__*/
-  fileDesc("ChZuYXNuZS92MS9wcm9ncmFtLnByb3RvEghuYXNuZS52MSK1AQoHQ2hhbm5lbBIZChFicm9hZGNhc3RpbmdfdHlwZRgBIAEoDRISCgpuZXR3b3JrX2lkGAIgASgNEhsKE3RyYW5zcG9ydF9zdHJlYW1faWQYAyABKA0SEgoKc2VydmljZV9pZBgEIAEoDRIRCgRuYW1lGAUgASgJSACIAQESGwoOY2hhbm5lbF9udW1iZXIYBiABKA1IAYgBAUIHCgVfbmFtZUIRCg9fY2hhbm5lbF9udW1iZXIikAUKB1Byb2dyYW0SCgoCaWQYASABKAkSEgoFdGl0bGUYAiABKAlIAIgBARIYCgtkZXNjcmlwdGlvbhgDIAEoCUgBiAEBEhcKCnN0YXJ0X3RpbWUYBCABKANIAogBARIdChBkdXJhdGlvbl9zZWNvbmRzGAUgASgNSAOIAQESGQoMY2hhbm5lbF9uYW1lGAYgASgJSASIAQESGwoOY2hhbm5lbF9udW1iZXIYByABKA1IBYgBARIeChFicm9hZGNhc3RpbmdfdHlwZRgIIAEoDUgGiAEBEhcKCm5ldHdvcmtfaWQYCSABKA1IB4gBARIgChN0cmFuc3BvcnRfc3RyZWFtX2lkGAogASgNSAiIAQESFwoKc2VydmljZV9pZBgLIAEoDUgJiAEBEhUKCGV2ZW50X2lkGAwgASgNSAqIAQESFwoKc3RvcmFnZV9pZBgNIAEoDUgLiAEBEg4KBmdlbnJlcxgOIAMoDRIYCgtjb25mbGljdF9pZBgPIAEoA0gMiAEBEjMKCnJlY3VycmVuY2UYECABKA4yHy5uYXNuZS52MS5SZXNlcnZhdGlvblJlY3VycmVuY2VCCAoGX3RpdGxlQg4KDF9kZXNjcmlwdGlvbkINCgtfc3RhcnRfdGltZUITChFfZHVyYXRpb25fc2Vjb25kc0IPCg1fY2hhbm5lbF9uYW1lQhEKD19jaGFubmVsX251bWJlckIUChJfYnJvYWRjYXN0aW5nX3R5cGVCDQoLX25ldHdvcmtfaWRCFgoUX3RyYW5zcG9ydF9zdHJlYW1faWRCDQoLX3NlcnZpY2VfaWRCCwoJX2V2ZW50X2lkQg0KC19zdG9yYWdlX2lkQg4KDF9jb25mbGljdF9pZCJDChNMaXN0Q2hhbm5lbHNSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIZChFicm9hZGNhc3RpbmdfdHlwZRgCIAEoDSI7ChRMaXN0Q2hhbm5lbHNSZXNwb25zZRIjCghjaGFubmVscxgBIAMoCzIRLm5hc25lLnYxLkNoYW5uZWwiTQoVTGlzdFJlY29yZGluZ3NSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIOCgZvZmZzZXQYAiABKA0SEQoJcGFnZV9zaXplGAMgASgNIn4KFkxpc3RSZWNvcmRpbmdzUmVzcG9uc2USJQoKcmVjb3JkaW5ncxgBIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEwoLdG90YWxfY291bnQYAiABKA0SGAoLbmV4dF9vZmZzZXQYAyABKA1IAIgBAUIOCgxfbmV4dF9vZmZzZXQiawoXTGlzdFJlc2VydmF0aW9uc1JlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEg4KBm9mZnNldBgCIAEoDRIRCglwYWdlX3NpemUYAyABKA0SGgoSaW5jbHVkZV9yZWN1cnJlbmNlGAQgASgIIoIBChhMaXN0UmVzZXJ2YXRpb25zUmVzcG9uc2USJwoMcmVzZXJ2YXRpb25zGAEgAygLMhEubmFzbmUudjEuUHJvZ3JhbRITCgt0b3RhbF9jb3VudBgCIAEoDRIYCgtuZXh0X29mZnNldBgDIAEoDUgAiAEBQg4KDF9uZXh0X29mZnNldCKSAQoWR2V0UHJvZ3JhbUd1aWRlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSGQoRYnJvYWRjYXN0aW5nX3R5cGUYAiABKA0SFwoKc3RhcnRfdGltZRgDIAEoA0gAiAEBEhUKCGVuZF90aW1lGAQgASgDSAGIAQFCDQoLX3N0YXJ0X3RpbWVCCwoJX2VuZF90aW1lInYKF0dldFByb2dyYW1HdWlkZVJlc3BvbnNlEiMKCGNoYW5uZWxzGAEgAygLMhEubmFzbmUudjEuQ2hhbm5lbBIjCghwcm9ncmFtcxgCIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEQoJdHJ1bmNhdGVkGAMgASgIKqMCChVSZXNlcnZhdGlvblJlY3VycmVuY2USJgoiUkVTRVJWQVRJT05fUkVDVVJSRU5DRV9VTlNQRUNJRklFRBAAEh8KG1JFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfT05DRRABEiAKHFJFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfREFJTFkQAhIrCidSRVNFUlZBVElPTl9SRUNVUlJFTkNFX01PTkRBWV9UT19GUklEQVkQAxItCilSRVNFUlZBVElPTl9SRUNVUlJFTkNFX01PTkRBWV9UT19TQVRVUkRBWRAEEiEKHVJFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfV0VFS0xZEAUSIAocUkVTRVJWQVRJT05fUkVDVVJSRU5DRV9PVEhFUhAGMucCCg5Qcm9ncmFtU2VydmljZRJNCgxMaXN0Q2hhbm5lbHMSHS5uYXNuZS52MS5MaXN0Q2hhbm5lbHNSZXF1ZXN0Gh4ubmFzbmUudjEuTGlzdENoYW5uZWxzUmVzcG9uc2USUwoOTGlzdFJlY29yZGluZ3MSHy5uYXNuZS52MS5MaXN0UmVjb3JkaW5nc1JlcXVlc3QaIC5uYXNuZS52MS5MaXN0UmVjb3JkaW5nc1Jlc3BvbnNlElkKEExpc3RSZXNlcnZhdGlvbnMSIS5uYXNuZS52MS5MaXN0UmVzZXJ2YXRpb25zUmVxdWVzdBoiLm5hc25lLnYxLkxpc3RSZXNlcnZhdGlvbnNSZXNwb25zZRJWCg9HZXRQcm9ncmFtR3VpZGUSIC5uYXNuZS52MS5HZXRQcm9ncmFtR3VpZGVSZXF1ZXN0GiEubmFzbmUudjEuR2V0UHJvZ3JhbUd1aWRlUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("ChZuYXNuZS92MS9wcm9ncmFtLnByb3RvEghuYXNuZS52MSK1AQoHQ2hhbm5lbBIZChFicm9hZGNhc3RpbmdfdHlwZRgBIAEoDRISCgpuZXR3b3JrX2lkGAIgASgNEhsKE3RyYW5zcG9ydF9zdHJlYW1faWQYAyABKA0SEgoKc2VydmljZV9pZBgEIAEoDRIRCgRuYW1lGAUgASgJSACIAQESGwoOY2hhbm5lbF9udW1iZXIYBiABKA1IAYgBAUIHCgVfbmFtZUIRCg9fY2hhbm5lbF9udW1iZXIikAUKB1Byb2dyYW0SCgoCaWQYASABKAkSEgoFdGl0bGUYAiABKAlIAIgBARIYCgtkZXNjcmlwdGlvbhgDIAEoCUgBiAEBEhcKCnN0YXJ0X3RpbWUYBCABKANIAogBARIdChBkdXJhdGlvbl9zZWNvbmRzGAUgASgNSAOIAQESGQoMY2hhbm5lbF9uYW1lGAYgASgJSASIAQESGwoOY2hhbm5lbF9udW1iZXIYByABKA1IBYgBARIeChFicm9hZGNhc3RpbmdfdHlwZRgIIAEoDUgGiAEBEhcKCm5ldHdvcmtfaWQYCSABKA1IB4gBARIgChN0cmFuc3BvcnRfc3RyZWFtX2lkGAogASgNSAiIAQESFwoKc2VydmljZV9pZBgLIAEoDUgJiAEBEhUKCGV2ZW50X2lkGAwgASgNSAqIAQESFwoKc3RvcmFnZV9pZBgNIAEoDUgLiAEBEg4KBmdlbnJlcxgOIAMoDRIYCgtjb25mbGljdF9pZBgPIAEoA0gMiAEBEjMKCnJlY3VycmVuY2UYECABKA4yHy5uYXNuZS52MS5SZXNlcnZhdGlvblJlY3VycmVuY2VCCAoGX3RpdGxlQg4KDF9kZXNjcmlwdGlvbkINCgtfc3RhcnRfdGltZUITChFfZHVyYXRpb25fc2Vjb25kc0IPCg1fY2hhbm5lbF9uYW1lQhEKD19jaGFubmVsX251bWJlckIUChJfYnJvYWRjYXN0aW5nX3R5cGVCDQoLX25ldHdvcmtfaWRCFgoUX3RyYW5zcG9ydF9zdHJlYW1faWRCDQoLX3NlcnZpY2VfaWRCCwoJX2V2ZW50X2lkQg0KC19zdG9yYWdlX2lkQg4KDF9jb25mbGljdF9pZCJDChNMaXN0Q2hhbm5lbHNSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIZChFicm9hZGNhc3RpbmdfdHlwZRgCIAEoDSI7ChRMaXN0Q2hhbm5lbHNSZXNwb25zZRIjCghjaGFubmVscxgBIAMoCzIRLm5hc25lLnYxLkNoYW5uZWwiTQoVTGlzdFJlY29yZGluZ3NSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIOCgZvZmZzZXQYAiABKA0SEQoJcGFnZV9zaXplGAMgASgNIn4KFkxpc3RSZWNvcmRpbmdzUmVzcG9uc2USJQoKcmVjb3JkaW5ncxgBIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEwoLdG90YWxfY291bnQYAiABKA0SGAoLbmV4dF9vZmZzZXQYAyABKA1IAIgBAUIOCgxfbmV4dF9vZmZzZXQiawoXTGlzdFJlc2VydmF0aW9uc1JlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEg4KBm9mZnNldBgCIAEoDRIRCglwYWdlX3NpemUYAyABKA0SGgoSaW5jbHVkZV9yZWN1cnJlbmNlGAQgASgIIoIBChhMaXN0UmVzZXJ2YXRpb25zUmVzcG9uc2USJwoMcmVzZXJ2YXRpb25zGAEgAygLMhEubmFzbmUudjEuUHJvZ3JhbRITCgt0b3RhbF9jb3VudBgCIAEoDRIYCgtuZXh0X29mZnNldBgDIAEoDUgAiAEBQg4KDF9uZXh0X29mZnNldCKSAQoWR2V0UHJvZ3JhbUd1aWRlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSGQoRYnJvYWRjYXN0aW5nX3R5cGUYAiABKA0SFwoKc3RhcnRfdGltZRgDIAEoA0gAiAEBEhUKCGVuZF90aW1lGAQgASgDSAGIAQFCDQoLX3N0YXJ0X3RpbWVCCwoJX2VuZF90aW1lInYKF0dldFByb2dyYW1HdWlkZVJlc3BvbnNlEiMKCGNoYW5uZWxzGAEgAygLMhEubmFzbmUudjEuQ2hhbm5lbBIjCghwcm9ncmFtcxgCIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEQoJdHJ1bmNhdGVkGAMgASgIIuwBChVTZWFyY2hQcm9ncmFtc1JlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEg0KBXF1ZXJ5GAIgASgJEhoKEmJyb2FkY2FzdGluZ190eXBlcxgDIAMoDRIXCgpzZXJ2aWNlX2lkGAQgASgNSACIAQESFwoKc3RhcnRfdGltZRgFIAEoA0gBiAEBEhUKCGVuZF90aW1lGAYgASgDSAKIAQESDgoGb2Zmc2V0GAcgASgNEhEKCXBhZ2Vfc2l6ZRgIIAEoDUINCgtfc2VydmljZV9pZEINCgtfc3RhcnRfdGltZUILCglfZW5kX3RpbWUipAEKFlNlYXJjaFByb2dyYW1zUmVzcG9uc2USIwoIcHJvZ3JhbXMYASADKAsyES5uYXNuZS52MS5Qcm9ncmFtEhMKC3RvdGFsX2NvdW50GAIgASgNEhgKC25leHRfb2Zmc2V0GAMgASgNSACIAQESJgoedW5hdmFpbGFibGVfYnJvYWRjYXN0aW5nX3R5cGVzGAQgAygNQg4KDF9uZXh0X29mZnNldCqjAgoVUmVzZXJ2YXRpb25SZWN1cnJlbmNlEiYKIlJFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfVU5TUEVDSUZJRUQQABIfChtSRVNFUlZBVElPTl9SRUNVUlJFTkNFX09OQ0UQARIgChxSRVNFUlZBVElPTl9SRUNVUlJFTkNFX0RBSUxZEAISKwonUkVTRVJWQVRJT05fUkVDVVJSRU5DRV9NT05EQVlfVE9fRlJJREFZEAMSLQopUkVTRVJWQVRJT05fUkVDVVJSRU5DRV9NT05EQVlfVE9fU0FUVVJEQVkQBBIhCh1SRVNFUlZBVElPTl9SRUNVUlJFTkNFX1dFRUtMWRAFEiAKHFJFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfT1RIRVIQBjK8AwoOUHJvZ3JhbVNlcnZpY2USTQoMTGlzdENoYW5uZWxzEh0ubmFzbmUudjEuTGlzdENoYW5uZWxzUmVxdWVzdBoeLm5hc25lLnYxLkxpc3RDaGFubmVsc1Jlc3BvbnNlElMKDkxpc3RSZWNvcmRpbmdzEh8ubmFzbmUudjEuTGlzdFJlY29yZGluZ3NSZXF1ZXN0GiAubmFzbmUudjEuTGlzdFJlY29yZGluZ3NSZXNwb25zZRJZChBMaXN0UmVzZXJ2YXRpb25zEiEubmFzbmUudjEuTGlzdFJlc2VydmF0aW9uc1JlcXVlc3QaIi5uYXNuZS52MS5MaXN0UmVzZXJ2YXRpb25zUmVzcG9uc2USVgoPR2V0UHJvZ3JhbUd1aWRlEiAubmFzbmUudjEuR2V0UHJvZ3JhbUd1aWRlUmVxdWVzdBohLm5hc25lLnYxLkdldFByb2dyYW1HdWlkZVJlc3BvbnNlElMKDlNlYXJjaFByb2dyYW1zEh8ubmFzbmUudjEuU2VhcmNoUHJvZ3JhbXNSZXF1ZXN0GiAubmFzbmUudjEuU2VhcmNoUHJvZ3JhbXNSZXNwb25zZWIGcHJvdG8z");
 
 /**
  * @generated from message nasne.v1.Channel
@@ -377,6 +377,108 @@ export const GetProgramGuideResponseSchema: GenMessage<GetProgramGuideResponse> 
   messageDesc(file_nasne_v1_program, 9);
 
 /**
+ * @generated from message nasne.v1.SearchProgramsRequest
+ */
+export type SearchProgramsRequest = Message<"nasne.v1.SearchProgramsRequest"> & {
+  /**
+   * @generated from field: string device_id = 1;
+   */
+  deviceId: string;
+
+  /**
+   * Required: 1-16 keywords separated by whitespace, at most 512 UTF-8 bytes.
+   * Every keyword must occur in the title or the description. Full-width and
+   * half-width forms and letter case are equivalent.
+   *
+   * @generated from field: string query = 2;
+   */
+  query: string;
+
+  /**
+   * 2 = terrestrial, 3 = BS, 4 = CS. Empty selects all three.
+   *
+   * @generated from field: repeated uint32 broadcasting_types = 3;
+   */
+  broadcastingTypes: number[];
+
+  /**
+   * @generated from field: optional uint32 service_id = 4;
+   */
+  serviceId?: number | undefined;
+
+  /**
+   * Optional bounds in Unix seconds. Programs overlapping the half-open interval
+   * match, as do programs whose start time is unknown.
+   *
+   * @generated from field: optional int64 start_time = 5;
+   */
+  startTime?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 end_time = 6;
+   */
+  endTime?: bigint | undefined;
+
+  /**
+   * @generated from field: uint32 offset = 7;
+   */
+  offset: number;
+
+  /**
+   * Zero selects 32; the maximum is 64.
+   *
+   * @generated from field: uint32 page_size = 8;
+   */
+  pageSize: number;
+};
+
+/**
+ * Describes the message nasne.v1.SearchProgramsRequest.
+ * Use `create(SearchProgramsRequestSchema)` to create a new message.
+ */
+export const SearchProgramsRequestSchema: GenMessage<SearchProgramsRequest> = /*@__PURE__*/
+  messageDesc(file_nasne_v1_program, 10);
+
+/**
+ * @generated from message nasne.v1.SearchProgramsResponse
+ */
+export type SearchProgramsResponse = Message<"nasne.v1.SearchProgramsResponse"> & {
+  /**
+   * Ordered by start time (unknown last), broadcasting type, service and ID.
+   *
+   * @generated from field: repeated nasne.v1.Program programs = 1;
+   */
+  programs: Program[];
+
+  /**
+   * Matches in the bands that could be read.
+   *
+   * @generated from field: uint32 total_count = 2;
+   */
+  totalCount: number;
+
+  /**
+   * @generated from field: optional uint32 next_offset = 3;
+   */
+  nextOffset?: number | undefined;
+
+  /**
+   * Selected bands whose guide could not be read. When this is not empty, the
+   * result is incomplete. The RPC fails if no selected band could be read.
+   *
+   * @generated from field: repeated uint32 unavailable_broadcasting_types = 4;
+   */
+  unavailableBroadcastingTypes: number[];
+};
+
+/**
+ * Describes the message nasne.v1.SearchProgramsResponse.
+ * Use `create(SearchProgramsResponseSchema)` to create a new message.
+ */
+export const SearchProgramsResponseSchema: GenMessage<SearchProgramsResponse> = /*@__PURE__*/
+  messageDesc(file_nasne_v1_program, 11);
+
+/**
  * How often a reservation records, from the device's recurrence rule.
  *
  * @generated from enum nasne.v1.ReservationRecurrence
@@ -467,6 +569,17 @@ export const ProgramService: GenService<{
     methodKind: "unary";
     input: typeof GetProgramGuideRequestSchema;
     output: typeof GetProgramGuideResponseSchema;
+  },
+  /**
+   * Keyword search over the whole stored guide of one device. The API searches
+   * its guide snapshots; the device's own search is not used.
+   *
+   * @generated from rpc nasne.v1.ProgramService.SearchPrograms
+   */
+  searchPrograms: {
+    methodKind: "unary";
+    input: typeof SearchProgramsRequestSchema;
+    output: typeof SearchProgramsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_nasne_v1_program, 0);

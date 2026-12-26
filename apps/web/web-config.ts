@@ -7,6 +7,7 @@ export const readMethods = new Set([
   "/nasne.v1.ProgramService/ListRecordings",
   "/nasne.v1.ProgramService/ListReservations",
   "/nasne.v1.ProgramService/GetProgramGuide",
+  "/nasne.v1.ProgramService/SearchPrograms",
 ]);
 
 export const writeMethods = new Set([

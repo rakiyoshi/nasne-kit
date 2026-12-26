@@ -206,6 +206,7 @@ impl Interceptor for Access {
                 | "/nasne.v1.ProgramService/ListRecordings"
                 | "/nasne.v1.ProgramService/ListReservations"
                 | "/nasne.v1.ProgramService/GetProgramGuide"
+                | "/nasne.v1.ProgramService/SearchPrograms"
         ) {
             return Err(ConnectError::permission_denied("method not allowed"));
         }

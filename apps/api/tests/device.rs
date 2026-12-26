@@ -900,6 +900,7 @@ async fn program_service_rejects_invalid_pages_windows_types_and_writes_before_d
         "ListReservations",
         "ListChannels",
         "GetProgramGuide",
+        "SearchPrograms",
     ] {
         let method = format!("nasne.v1.ProgramService/{method}");
         assert_eq!(
@@ -941,6 +942,35 @@ async fn program_service_rejects_invalid_pages_windows_types_and_writes_before_d
         (
             "GetProgramGuide",
             json!({"deviceId":"synthetic","broadcastingType":2,"startTime":"-1","endTime":"10"}),
+        ),
+        ("SearchPrograms", json!({"deviceId":"synthetic"})),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":" \u{3000} "}),
+        ),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":"あ".repeat(171)}),
+        ),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":"a","broadcastingTypes":[2,5]}),
+        ),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":"a","serviceId":65536}),
+        ),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":"a","pageSize":65}),
+        ),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":"a","offset":1000001}),
+        ),
+        (
+            "SearchPrograms",
+            json!({"deviceId":"synthetic","query":"a","startTime":"10","endTime":"10"}),
         ),
     ] {
         assert_eq!(

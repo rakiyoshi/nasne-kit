@@ -188,3 +188,21 @@ pub fn tool_error(result: CallToolResult) -> String {
         .text
         .clone()
 }
+
+/// Replies to a full guide read of two channels: channel list, version table,
+/// network identity, and the committed eight-day guide.
+pub fn guide_replies() -> Vec<(u16, Vec<u8>)> {
+    let channels = r#"{"errorcode":0,"channel":[
+        {"networkId":102,"transportStreamId":12,"serviceId":101,"serviceType":1,"channelNumber":11,"serviceName":"Synthetic One"},
+        {"networkId":102,"transportStreamId":12,"serviceId":102,"serviceType":1}
+    ]}"#;
+    let version = include_bytes!("../../../../tests/fixtures/programs/synthetic-version.bin");
+    let network = br#"{"errorcode":0,"macAddr":"02:00:00:12:34:56"}"#;
+    let guide = include_bytes!("../../../../tests/fixtures/programs/synthetic-guide.bin");
+    vec![
+        (200, channels.into()),
+        (200, version.to_vec()),
+        (200, network.to_vec()),
+        (200, guide.to_vec()),
+    ]
+}

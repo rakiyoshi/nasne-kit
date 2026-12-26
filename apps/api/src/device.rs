@@ -5,6 +5,7 @@ use tokio::sync::{Semaphore, SemaphorePermit};
 
 mod programs;
 pub(crate) mod reservations;
+mod search;
 
 /// One configured device. Cloned SDK clients share their request queue.
 pub(crate) struct Configured {

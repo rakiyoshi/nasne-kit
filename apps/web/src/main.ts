@@ -2,6 +2,7 @@ import { t, locale, setLocale, translatePage, type Message } from "./i18n";
 import { createNasneClient, type Program, type Channel, type StorageInfo } from "@nasne-kit/api-client";
 import { reservationControls } from "./reservations";
 import { readDevice } from "./device";
+import { programSearch } from "./search";
 import { channelKey, mergeGuide, sortPrograms, type LocatedProgram } from "./programs";
 import { element, empty, fields, showError } from "./dom";
 import { time, shortTime, today, guideWindow, guidePosition, guideNowPosition, capacityPercent, capacity, programText } from "./format";
@@ -9,6 +10,7 @@ import "./style.css";
 
 const client = createNasneClient(location.origin);
 const reservation = reservationControls(client, () => { void load(); });
+const search = programSearch(client, program => programRow(program, "Program"));
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const views = { overview: "Overview", library: "Recordings", guide: "Program guide", reservations: "Reservations", devices: "Devices" } as const;
 type View = keyof typeof views;
@@ -399,6 +401,7 @@ async function load() {
 }
 
 function route(focus = false) {
+  search.clear();
   const hash = location.hash.slice(1);
   const next: View = Object.hasOwn(views, hash) ? hash as View : "overview";
   if (next !== view) { recordingOffsets = [{}]; reservationOffsets = [{}]; }

@@ -3568,6 +3568,656 @@ pub const __GET_PROGRAM_GUIDE_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAny
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
+pub struct SearchProgramsRequest {
+    /// Field 1: `device_id`
+    #[serde(
+        rename = "deviceId",
+        alias = "device_id",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub device_id: ::buffa::alloc::string::String,
+    /// Required: 1-16 keywords separated by whitespace, at most 512 UTF-8 bytes.
+    /// Every keyword must occur in the title or the description. Full-width and
+    /// half-width forms and letter case are equivalent.
+    ///
+    /// Field 2: `query`
+    #[serde(
+        rename = "query",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub query: ::buffa::alloc::string::String,
+    /// 2 = terrestrial, 3 = BS, 4 = CS. Empty selects all three.
+    ///
+    /// Field 3: `broadcasting_types`
+    #[serde(
+        rename = "broadcastingTypes",
+        alias = "broadcasting_types",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub broadcasting_types: ::buffa::alloc::vec::Vec<u32>,
+    /// Field 4: `service_id`
+    #[serde(
+        rename = "serviceId",
+        alias = "service_id",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub service_id: ::core::option::Option<u32>,
+    /// Optional bounds in Unix seconds. Programs overlapping the half-open interval
+    /// match, as do programs whose start time is unknown.
+    ///
+    /// Field 5: `start_time`
+    #[serde(
+        rename = "startTime",
+        alias = "start_time",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub start_time: ::core::option::Option<i64>,
+    /// Field 6: `end_time`
+    #[serde(
+        rename = "endTime",
+        alias = "end_time",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub end_time: ::core::option::Option<i64>,
+    /// Field 7: `offset`
+    #[serde(
+        rename = "offset",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub offset: u32,
+    /// Zero selects 32; the maximum is 64.
+    ///
+    /// Field 8: `page_size`
+    #[serde(
+        rename = "pageSize",
+        alias = "page_size",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub page_size: u32,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for SearchProgramsRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SearchProgramsRequest")
+            .field("device_id", &self.device_id)
+            .field("query", &self.query)
+            .field("broadcasting_types", &self.broadcasting_types)
+            .field("service_id", &self.service_id)
+            .field("start_time", &self.start_time)
+            .field("end_time", &self.end_time)
+            .field("offset", &self.offset)
+            .field("page_size", &self.page_size)
+            .finish()
+    }
+}
+impl SearchProgramsRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.SearchProgramsRequest";
+}
+impl SearchProgramsRequest {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::service_id`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_service_id(mut self, value: u32) -> Self {
+        self.service_id = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::start_time`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_start_time(mut self, value: i64) -> Self {
+        self.start_time = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::end_time`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_end_time(mut self, value: i64) -> Self {
+        self.end_time = Some(value);
+        self
+    }
+}
+::buffa::impl_default_instance!(SearchProgramsRequest);
+impl ::buffa::MessageName for SearchProgramsRequest {
+    const PACKAGE: &'static str = "nasne.v1";
+    const NAME: &'static str = "SearchProgramsRequest";
+    const FULL_NAME: &'static str = "nasne.v1.SearchProgramsRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.SearchProgramsRequest";
+}
+impl ::buffa::Message for SearchProgramsRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.device_id.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.device_id) as u64;
+        }
+        if !self.query.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.query) as u64;
+        }
+        if !self.broadcasting_types.is_empty() {
+            let payload: u64 = self
+                .broadcasting_types
+                .iter()
+                .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        if let Some(v) = self.service_id {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.start_time {
+            size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.end_time {
+            size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
+        if self.offset != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.offset) as u64;
+        }
+        if self.page_size != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.page_size) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.device_id.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.device_id, buf);
+        }
+        if !self.query.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.query, buf);
+        }
+        if !self.broadcasting_types.is_empty() {
+            let payload: u64 = self
+                .broadcasting_types
+                .iter()
+                .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(3u32, payload, buf);
+            for &v in &self.broadcasting_types {
+                ::buffa::types::encode_uint32(v, buf);
+            }
+        }
+        if let Some(v) = self.service_id {
+            ::buffa::types::put_uint32_field(4u32, v, buf);
+        }
+        if let Some(v) = self.start_time {
+            ::buffa::types::put_int64_field(5u32, v, buf);
+        }
+        if let Some(v) = self.end_time {
+            ::buffa::types::put_int64_field(6u32, v, buf);
+        }
+        if self.offset != 0u32 {
+            ::buffa::types::put_uint32_field(7u32, self.offset, buf);
+        }
+        if self.page_size != 0u32 {
+            ::buffa::types::put_uint32_field(8u32, self.page_size, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.device_id, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.query, buf)?;
+            }
+            3u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_uint32(
+                            &buf.chunk()[..len],
+                            &mut self.broadcasting_types,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.broadcasting_types.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.broadcasting_types
+                                .push(::buffa::types::decode_uint32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.broadcasting_types.push(::buffa::types::decode_uint32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.service_id = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.start_time = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.end_time = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.offset = ::buffa::types::decode_uint32(buf)?;
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.page_size = ::buffa::types::decode_uint32(buf)?;
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.device_id.clear();
+        self.query.clear();
+        self.broadcasting_types.clear();
+        self.service_id = ::core::option::Option::None;
+        self.start_time = ::core::option::Option::None;
+        self.end_time = ::core::option::Option::None;
+        self.offset = 0u32;
+        self.page_size = 0u32;
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for SearchProgramsRequest {
+    const PROTO_FQN: &'static str = "nasne.v1.SearchProgramsRequest";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for SearchProgramsRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __SEARCH_PROGRAMS_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/nasne.v1.SearchProgramsRequest",
+    to_json: ::buffa::type_registry::any_to_json::<SearchProgramsRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<SearchProgramsRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct SearchProgramsResponse {
+    /// Ordered by start time (unknown last), broadcasting type, service and ID.
+    ///
+    /// Field 1: `programs`
+    #[serde(
+        rename = "programs",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub programs: ::buffa::alloc::vec::Vec<Program>,
+    /// Matches in the bands that could be read.
+    ///
+    /// Field 2: `total_count`
+    #[serde(
+        rename = "totalCount",
+        alias = "total_count",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub total_count: u32,
+    /// Field 3: `next_offset`
+    #[serde(
+        rename = "nextOffset",
+        alias = "next_offset",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub next_offset: ::core::option::Option<u32>,
+    /// Selected bands whose guide could not be read. When this is not empty, the
+    /// result is incomplete. The RPC fails if no selected band could be read.
+    ///
+    /// Field 4: `unavailable_broadcasting_types`
+    #[serde(
+        rename = "unavailableBroadcastingTypes",
+        alias = "unavailable_broadcasting_types",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub unavailable_broadcasting_types: ::buffa::alloc::vec::Vec<u32>,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for SearchProgramsResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SearchProgramsResponse")
+            .field("programs", &self.programs)
+            .field("total_count", &self.total_count)
+            .field("next_offset", &self.next_offset)
+            .field(
+                "unavailable_broadcasting_types",
+                &self.unavailable_broadcasting_types,
+            )
+            .finish()
+    }
+}
+impl SearchProgramsResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.SearchProgramsResponse";
+}
+impl SearchProgramsResponse {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::next_offset`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_next_offset(mut self, value: u32) -> Self {
+        self.next_offset = Some(value);
+        self
+    }
+}
+::buffa::impl_default_instance!(SearchProgramsResponse);
+impl ::buffa::MessageName for SearchProgramsResponse {
+    const PACKAGE: &'static str = "nasne.v1";
+    const NAME: &'static str = "SearchProgramsResponse";
+    const FULL_NAME: &'static str = "nasne.v1.SearchProgramsResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.SearchProgramsResponse";
+}
+impl ::buffa::Message for SearchProgramsResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.programs {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.total_count != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.total_count) as u64;
+        }
+        if let Some(v) = self.next_offset {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if !self.unavailable_broadcasting_types.is_empty() {
+            let payload: u64 = self
+                .unavailable_broadcasting_types
+                .iter()
+                .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.programs {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+        if self.total_count != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.total_count, buf);
+        }
+        if let Some(v) = self.next_offset {
+            ::buffa::types::put_uint32_field(3u32, v, buf);
+        }
+        if !self.unavailable_broadcasting_types.is_empty() {
+            let payload: u64 = self
+                .unavailable_broadcasting_types
+                .iter()
+                .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(4u32, payload, buf);
+            for &v in &self.unavailable_broadcasting_types {
+                ::buffa::types::encode_uint32(v, buf);
+            }
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.programs.push(elem);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.total_count = ::buffa::types::decode_uint32(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.next_offset = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            4u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_uint32(
+                            &buf.chunk()[..len],
+                            &mut self.unavailable_broadcasting_types,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.unavailable_broadcasting_types.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.unavailable_broadcasting_types
+                                .push(::buffa::types::decode_uint32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.unavailable_broadcasting_types
+                        .push(::buffa::types::decode_uint32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.programs.clear();
+        self.total_count = 0u32;
+        self.next_offset = ::core::option::Option::None;
+        self.unavailable_broadcasting_types.clear();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for SearchProgramsResponse {
+    const PROTO_FQN: &'static str = "nasne.v1.SearchProgramsResponse";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for SearchProgramsResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __SEARCH_PROGRAMS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/nasne.v1.SearchProgramsResponse",
+    to_json: ::buffa::type_registry::any_to_json::<SearchProgramsResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<SearchProgramsResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
 pub struct CreateReservationRequest {
     /// Field 1: `device_id`
     #[serde(
@@ -11561,6 +12211,974 @@ pub mod __buffa {
             }
         }
         #[derive(Clone, Debug, Default)]
+        pub struct SearchProgramsRequestView<'a> {
+            /// Field 1: `device_id`
+            pub device_id: &'a str,
+            /// Required: 1-16 keywords separated by whitespace, at most 512 UTF-8 bytes.
+            /// Every keyword must occur in the title or the description. Full-width and
+            /// half-width forms and letter case are equivalent.
+            ///
+            /// Field 2: `query`
+            pub query: &'a str,
+            /// 2 = terrestrial, 3 = BS, 4 = CS. Empty selects all three.
+            ///
+            /// Field 3: `broadcasting_types`
+            pub broadcasting_types: ::buffa::RepeatedView<'a, u32>,
+            /// Field 4: `service_id`
+            pub service_id: ::core::option::Option<u32>,
+            /// Optional bounds in Unix seconds. Programs overlapping the half-open interval
+            /// match, as do programs whose start time is unknown.
+            ///
+            /// Field 5: `start_time`
+            pub start_time: ::core::option::Option<i64>,
+            /// Field 6: `end_time`
+            pub end_time: ::core::option::Option<i64>,
+            /// Field 7: `offset`
+            pub offset: u32,
+            /// Zero selects 32; the maximum is 64.
+            ///
+            /// Field 8: `page_size`
+            pub page_size: u32,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for SearchProgramsRequestView<'a> {
+            type Owned = super::super::SearchProgramsRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.device_id = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.query = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.service_id = Some(::buffa::types::decode_uint32(&mut cur)?);
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.start_time = Some(::buffa::types::decode_int64(&mut cur)?);
+                    }
+                    6u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.end_time = Some(::buffa::types::decode_int64(&mut cur)?);
+                    }
+                    7u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.offset = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    8u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.page_size = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        if tag.wire_type()
+                            == ::buffa::encoding::WireType::LengthDelimited
+                        {
+                            let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                            ::buffa::types::extend_packed_uint32(
+                                payload,
+                                view.broadcasting_types.as_mut_vec(),
+                                ::buffa::encoding::count_varints(payload),
+                            )?;
+                        } else if tag.wire_type() == ::buffa::encoding::WireType::Varint
+                        {
+                            view.broadcasting_types
+                                .push(::buffa::types::decode_uint32(&mut cur)?);
+                        } else {
+                            return Err(
+                                ::buffa::encoding::wire_type_mismatch(
+                                    tag,
+                                    ::buffa::encoding::WireType::LengthDelimited,
+                                ),
+                            );
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::SearchProgramsRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::SearchProgramsRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::SearchProgramsRequest {
+                    device_id: self.device_id.to_string(),
+                    query: self.query.to_string(),
+                    broadcasting_types: self.broadcasting_types.to_vec(),
+                    service_id: self.service_id,
+                    start_time: self.start_time,
+                    end_time: self.end_time,
+                    offset: self.offset,
+                    page_size: self.page_size,
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for SearchProgramsRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.device_id.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.device_id) as u64;
+                }
+                if !self.query.is_empty() {
+                    size
+                        += 1u64 + ::buffa::types::string_encoded_len(&self.query) as u64;
+                }
+                if !self.broadcasting_types.is_empty() {
+                    let payload: u64 = self
+                        .broadcasting_types
+                        .iter()
+                        .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                        .sum::<u64>();
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(payload) as u64
+                            + payload;
+                }
+                if let Some(v) = self.service_id {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.start_time {
+                    size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+                }
+                if let Some(v) = self.end_time {
+                    size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+                }
+                if self.offset != 0u32 {
+                    size
+                        += 1u64 + ::buffa::types::uint32_encoded_len(self.offset) as u64;
+                }
+                if self.page_size != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.page_size) as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.device_id.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.device_id, buf);
+                }
+                if !self.query.is_empty() {
+                    ::buffa::types::put_string_field(2u32, &self.query, buf);
+                }
+                if !self.broadcasting_types.is_empty() {
+                    let payload: u64 = self
+                        .broadcasting_types
+                        .iter()
+                        .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                        .sum::<u64>();
+                    ::buffa::types::put_len_delimited_header(3u32, payload, buf);
+                    for &v in &self.broadcasting_types {
+                        ::buffa::types::encode_uint32(v, buf);
+                    }
+                }
+                if let Some(v) = self.service_id {
+                    ::buffa::types::put_uint32_field(4u32, v, buf);
+                }
+                if let Some(v) = self.start_time {
+                    ::buffa::types::put_int64_field(5u32, v, buf);
+                }
+                if let Some(v) = self.end_time {
+                    ::buffa::types::put_int64_field(6u32, v, buf);
+                }
+                if self.offset != 0u32 {
+                    ::buffa::types::put_uint32_field(7u32, self.offset, buf);
+                }
+                if self.page_size != 0u32 {
+                    ::buffa::types::put_uint32_field(8u32, self.page_size, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for SearchProgramsRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.device_id) {
+                    __map.serialize_entry("deviceId", self.device_id)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.query) {
+                    __map.serialize_entry("query", self.query)?;
+                }
+                if !self.broadcasting_types.is_empty() {
+                    __map
+                        .serialize_entry(
+                            "broadcastingTypes",
+                            &::buffa::json_helpers::RepeatedJson(
+                                &self.broadcasting_types,
+                            ),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.service_id {
+                    __map
+                        .serialize_entry(
+                            "serviceId",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.start_time {
+                    __map
+                        .serialize_entry(
+                            "startTime",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.end_time {
+                    __map
+                        .serialize_entry(
+                            "endTime",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.offset) {
+                    __map
+                        .serialize_entry(
+                            "offset",
+                            &::buffa::json_helpers::ProtoJson(&self.offset),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.page_size) {
+                    __map
+                        .serialize_entry(
+                            "pageSize",
+                            &::buffa::json_helpers::ProtoJson(&self.page_size),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for SearchProgramsRequestView<'a> {
+            const PACKAGE: &'static str = "nasne.v1";
+            const NAME: &'static str = "SearchProgramsRequest";
+            const FULL_NAME: &'static str = "nasne.v1.SearchProgramsRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.SearchProgramsRequest";
+        }
+        ::buffa::impl_default_view_instance!(SearchProgramsRequestView);
+        ::buffa::impl_view_reborrow!(SearchProgramsRequestView);
+        /** Self-contained, `'static` owned view of a `SearchProgramsRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`SearchProgramsRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SearchProgramsRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct SearchProgramsRequestOwnedView(
+            ::buffa::OwnedView<SearchProgramsRequestView<'static>>,
+        );
+        impl SearchProgramsRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SearchProgramsRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SearchProgramsRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::SearchProgramsRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SearchProgramsRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`SearchProgramsRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &SearchProgramsRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::SearchProgramsRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `device_id`
+            #[must_use]
+            pub fn device_id(&self) -> &'_ str {
+                self.0.reborrow().device_id
+            }
+            /// Required: 1-16 keywords separated by whitespace, at most 512 UTF-8 bytes.
+            /// Every keyword must occur in the title or the description. Full-width and
+            /// half-width forms and letter case are equivalent.
+            ///
+            /// Field 2: `query`
+            #[must_use]
+            pub fn query(&self) -> &'_ str {
+                self.0.reborrow().query
+            }
+            /// 2 = terrestrial, 3 = BS, 4 = CS. Empty selects all three.
+            ///
+            /// Field 3: `broadcasting_types`
+            #[must_use]
+            pub fn broadcasting_types(&self) -> &::buffa::RepeatedView<'_, u32> {
+                &self.0.reborrow().broadcasting_types
+            }
+            /// Field 4: `service_id`
+            #[must_use]
+            pub fn service_id(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().service_id
+            }
+            /// Optional bounds in Unix seconds. Programs overlapping the half-open interval
+            /// match, as do programs whose start time is unknown.
+            ///
+            /// Field 5: `start_time`
+            #[must_use]
+            pub fn start_time(&self) -> ::core::option::Option<i64> {
+                self.0.reborrow().start_time
+            }
+            /// Field 6: `end_time`
+            #[must_use]
+            pub fn end_time(&self) -> ::core::option::Option<i64> {
+                self.0.reborrow().end_time
+            }
+            /// Field 7: `offset`
+            #[must_use]
+            pub fn offset(&self) -> u32 {
+                self.0.reborrow().offset
+            }
+            /// Zero selects 32; the maximum is 64.
+            ///
+            /// Field 8: `page_size`
+            #[must_use]
+            pub fn page_size(&self) -> u32 {
+                self.0.reborrow().page_size
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<SearchProgramsRequestView<'static>>,
+        > for SearchProgramsRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<SearchProgramsRequestView<'static>>,
+            ) -> Self {
+                SearchProgramsRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<SearchProgramsRequestOwnedView>
+        for ::buffa::OwnedView<SearchProgramsRequestView<'static>> {
+            fn from(wrapper: SearchProgramsRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<SearchProgramsRequestView<'static>>,
+        > for SearchProgramsRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<SearchProgramsRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::SearchProgramsRequest {
+            type View<'a> = SearchProgramsRequestView<'a>;
+            type ViewHandle = SearchProgramsRequestOwnedView;
+        }
+        impl ::serde::Serialize for SearchProgramsRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct SearchProgramsResponseView<'a> {
+            /// Ordered by start time (unknown last), broadcasting type, service and ID.
+            ///
+            /// Field 1: `programs`
+            pub programs: ::buffa::RepeatedView<
+                'a,
+                super::super::__buffa::view::ProgramView<'a>,
+            >,
+            /// Matches in the bands that could be read.
+            ///
+            /// Field 2: `total_count`
+            pub total_count: u32,
+            /// Field 3: `next_offset`
+            pub next_offset: ::core::option::Option<u32>,
+            /// Selected bands whose guide could not be read. When this is not empty, the
+            /// result is incomplete. The RPC fails if no selected band could be read.
+            ///
+            /// Field 4: `unavailable_broadcasting_types`
+            pub unavailable_broadcasting_types: ::buffa::RepeatedView<'a, u32>,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for SearchProgramsResponseView<'a> {
+            type Owned = super::super::SearchProgramsResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.total_count = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.next_offset = Some(
+                            ::buffa::types::decode_uint32(&mut cur)?,
+                        );
+                    }
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::ProgramView,
+                            >(),
+                        )?;
+                        view.programs
+                            .push(
+                                <super::super::__buffa::view::ProgramView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            );
+                    }
+                    4u32 => {
+                        if tag.wire_type()
+                            == ::buffa::encoding::WireType::LengthDelimited
+                        {
+                            let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                            ::buffa::types::extend_packed_uint32(
+                                payload,
+                                view.unavailable_broadcasting_types.as_mut_vec(),
+                                ::buffa::encoding::count_varints(payload),
+                            )?;
+                        } else if tag.wire_type() == ::buffa::encoding::WireType::Varint
+                        {
+                            view.unavailable_broadcasting_types
+                                .push(::buffa::types::decode_uint32(&mut cur)?);
+                        } else {
+                            return Err(
+                                ::buffa::encoding::wire_type_mismatch(
+                                    tag,
+                                    ::buffa::encoding::WireType::LengthDelimited,
+                                ),
+                            );
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::SearchProgramsResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::SearchProgramsResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::SearchProgramsResponse {
+                    programs: self
+                        .programs
+                        .iter()
+                        .map(|v| v.to_owned_from_source(__buffa_src))
+                        .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                    total_count: self.total_count,
+                    next_offset: self.next_offset,
+                    unavailable_broadcasting_types: self
+                        .unavailable_broadcasting_types
+                        .to_vec(),
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for SearchProgramsResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                for v in &self.programs {
+                    let __slot = __cache.reserve();
+                    let inner_size = v.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.total_count != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.total_count)
+                                as u64;
+                }
+                if let Some(v) = self.next_offset {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+                }
+                if !self.unavailable_broadcasting_types.is_empty() {
+                    let payload: u64 = self
+                        .unavailable_broadcasting_types
+                        .iter()
+                        .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                        .sum::<u64>();
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(payload) as u64
+                            + payload;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                for v in &self.programs {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    v.write_to(__cache, buf);
+                }
+                if self.total_count != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.total_count, buf);
+                }
+                if let Some(v) = self.next_offset {
+                    ::buffa::types::put_uint32_field(3u32, v, buf);
+                }
+                if !self.unavailable_broadcasting_types.is_empty() {
+                    let payload: u64 = self
+                        .unavailable_broadcasting_types
+                        .iter()
+                        .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                        .sum::<u64>();
+                    ::buffa::types::put_len_delimited_header(4u32, payload, buf);
+                    for &v in &self.unavailable_broadcasting_types {
+                        ::buffa::types::encode_uint32(v, buf);
+                    }
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for SearchProgramsResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !self.programs.is_empty() {
+                    __map.serialize_entry("programs", &*self.programs)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.total_count) {
+                    __map
+                        .serialize_entry(
+                            "totalCount",
+                            &::buffa::json_helpers::ProtoJson(&self.total_count),
+                        )?;
+                }
+                if let ::core::option::Option::Some(__v) = self.next_offset {
+                    __map
+                        .serialize_entry(
+                            "nextOffset",
+                            &::buffa::json_helpers::ProtoJson(&__v),
+                        )?;
+                }
+                if !self.unavailable_broadcasting_types.is_empty() {
+                    __map
+                        .serialize_entry(
+                            "unavailableBroadcastingTypes",
+                            &::buffa::json_helpers::RepeatedJson(
+                                &self.unavailable_broadcasting_types,
+                            ),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for SearchProgramsResponseView<'a> {
+            const PACKAGE: &'static str = "nasne.v1";
+            const NAME: &'static str = "SearchProgramsResponse";
+            const FULL_NAME: &'static str = "nasne.v1.SearchProgramsResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/nasne.v1.SearchProgramsResponse";
+        }
+        ::buffa::impl_default_view_instance!(SearchProgramsResponseView);
+        ::buffa::impl_view_reborrow!(SearchProgramsResponseView);
+        /** Self-contained, `'static` owned view of a `SearchProgramsResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`SearchProgramsResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SearchProgramsResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct SearchProgramsResponseOwnedView(
+            ::buffa::OwnedView<SearchProgramsResponseView<'static>>,
+        );
+        impl SearchProgramsResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SearchProgramsResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SearchProgramsResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::SearchProgramsResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SearchProgramsResponseOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`SearchProgramsResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &SearchProgramsResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::SearchProgramsResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Ordered by start time (unknown last), broadcasting type, service and ID.
+            ///
+            /// Field 1: `programs`
+            #[must_use]
+            pub fn programs(
+                &self,
+            ) -> &::buffa::RepeatedView<
+                '_,
+                super::super::__buffa::view::ProgramView<'_>,
+            > {
+                &self.0.reborrow().programs
+            }
+            /// Matches in the bands that could be read.
+            ///
+            /// Field 2: `total_count`
+            #[must_use]
+            pub fn total_count(&self) -> u32 {
+                self.0.reborrow().total_count
+            }
+            /// Field 3: `next_offset`
+            #[must_use]
+            pub fn next_offset(&self) -> ::core::option::Option<u32> {
+                self.0.reborrow().next_offset
+            }
+            /// Selected bands whose guide could not be read. When this is not empty, the
+            /// result is incomplete. The RPC fails if no selected band could be read.
+            ///
+            /// Field 4: `unavailable_broadcasting_types`
+            #[must_use]
+            pub fn unavailable_broadcasting_types(
+                &self,
+            ) -> &::buffa::RepeatedView<'_, u32> {
+                &self.0.reborrow().unavailable_broadcasting_types
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<SearchProgramsResponseView<'static>>,
+        > for SearchProgramsResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<SearchProgramsResponseView<'static>>,
+            ) -> Self {
+                SearchProgramsResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<SearchProgramsResponseOwnedView>
+        for ::buffa::OwnedView<SearchProgramsResponseView<'static>> {
+            fn from(wrapper: SearchProgramsResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<SearchProgramsResponseView<'static>>,
+        > for SearchProgramsResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<SearchProgramsResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::SearchProgramsResponse {
+            type View<'a> = SearchProgramsResponseView<'a>;
+            type ViewHandle = SearchProgramsResponseOwnedView;
+        }
+        impl ::serde::Serialize for SearchProgramsResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
         pub struct CreateReservationRequestView<'a> {
             /// Field 1: `device_id`
             pub device_id: &'a str,
@@ -15251,6 +16869,8 @@ pub mod __buffa {
         reg.register_json_any(super::__LIST_RESERVATIONS_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__GET_PROGRAM_GUIDE_REQUEST_JSON_ANY);
         reg.register_json_any(super::__GET_PROGRAM_GUIDE_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__SEARCH_PROGRAMS_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__SEARCH_PROGRAMS_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__CREATE_RESERVATION_REQUEST_JSON_ANY);
         reg.register_json_any(super::__CREATE_RESERVATION_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__CANCEL_RESERVATION_REQUEST_JSON_ANY);
@@ -15327,6 +16947,14 @@ pub use self::__buffa::view::GetProgramGuideRequestOwnedView;
 pub use self::__buffa::view::GetProgramGuideResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::GetProgramGuideResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::SearchProgramsRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::SearchProgramsRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::SearchProgramsResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::SearchProgramsResponseOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::CreateReservationRequestView;
 #[doc(inline)]

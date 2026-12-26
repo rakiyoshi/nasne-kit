@@ -21,7 +21,7 @@ RPC connectivity, CI, and the SDK/API/MCP/Web portions of Phase 1 are implemente
 - [x] Implement a bounded binary EPG reader and a terrestrial/BS/CS Web guide with JST date/window selection. Verify token generation, EIT checksums, decompression limits, malformed data, and browser behavior with synthetic fixtures. See [ADR 0005](adr/0005-program-browsing.md).
 - [x] Cache full program guides in API memory per device and broadcast band for 24 hours, with background revalidation on cached reads, deduplicated fetches, and live reservation preflight. Verify reuse, changes, failures, expiry, and isolation with synthetic tests.
 - [ ] Confirm program endpoints, EPG variants, Japanese text, dates, and pagination against an authorized real device.
-- [ ] Implement device-wide program search with `SearchPrograms`; current Web search only filters loaded data. Verify timestamps, time zones, search filters, and pagination.
+- [x] Implement device-wide program search with `SearchPrograms` over the cached guides, through API, MCP, and Web. Verify Japanese text matching, timestamps, time zones, search filters, pagination, and unreadable bands with synthetic tests. **Mock-verified only.** Device-side search remains unverified and unused. See [ADR 0012](adr/0012-program-search.md).
 - [ ] Investigate the availability and meaning of conflicts and recording failures. Expose only verified functionality.
 
 **Acceptance criteria:** Each added feature has supporting evidence and success/failure checks. Unverified features are not described as implemented. Extract Core if composite logic needs sharing.
