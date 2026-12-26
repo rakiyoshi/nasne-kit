@@ -2,7 +2,9 @@ syntax = "proto3";
 
 package nasne.v1;
 
-// Opt-in, authenticated writes for future one-off reservations only.
+import "nasne/v1/program.proto";
+
+// Opt-in, authenticated writes for one-off and weekly reservations only.
 service ReservationService {
   rpc CreateReservation(CreateReservationRequest) returns (CreateReservationResponse);
   rpc CancelReservation(CancelReservationRequest) returns (CancelReservationResponse);
@@ -19,11 +21,15 @@ message CreateReservationRequest {
   optional uint32 event_id = 7;
   optional int64 start_time = 8;
   optional uint32 duration_seconds = 9;
+  // ONCE (also when unspecified) or WEEKLY, on the weekday of start_time in JST.
+  ReservationRecurrence recurrence = 10;
 }
 
 message CreateReservationResponse {
-  // Returned only after a read-back confirms the new one-off DR/HDD entry.
+  // Returned only after a read-back confirms the new DR/HDD entry.
   string reservation_id = 1;
+  // The confirmed recurrence.
+  ReservationRecurrence recurrence = 2;
 }
 
 message CancelReservationRequest {
@@ -33,9 +39,13 @@ message CancelReservationRequest {
   // Compare the selected row with current device state before cancelling.
   optional int64 expected_start_time = 4;
   optional uint32 expected_service_id = 5;
+  // Optional for WEEKLY entries, which may have no current target program.
   optional uint32 expected_event_id = 6;
   optional uint32 expected_broadcasting_type = 7;
   optional uint32 expected_duration_seconds = 8;
+  // ONCE (also when unspecified) or WEEKLY. Cancelling a WEEKLY entry removes
+  // the whole series, not one broadcast.
+  ReservationRecurrence expected_recurrence = 9;
 }
 
 message CancelReservationResponse {

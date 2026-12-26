@@ -24,9 +24,22 @@ All four SOAP actions use HTTP POST, `Content-Type: text/xml; charset="utf-8"`, 
 | `X_CreateRecordSchedule` | Escaped XSRS Elements. RecordScheduleID is a decimal identifier, sometimes prefixed with literal `0x`; remove that prefix without hexadecimal conversion, then verify against the list |
 | `X_DeleteRecordSchedule` | Canonical decimal RecordScheduleID. Empty successful action response is acknowledged, but absence in the next list confirms completion |
 
-Create Elements contains an XSRS item with empty `id`, scheduledStartDateTime as RFC 3339 with `+09:00`, scheduledDuration in seconds, empty scheduledConditionID, scheduledChannelID as hexadecimal service ID with broadcastingType and channelType 2, desiredQualityMode 100, desiredMatchingID type SI_PROGRAMID in `,,0xNETWORK,0xEVENT` form, reservationCreatorID 2000, priorityFlag 0, and recordDestinationID HDD. There is no title field. The application revalidates the selected EPG identity and preserves its event ID.
+Create Elements contains an XSRS item with empty `id`, scheduledStartDateTime as RFC 3339 with `+09:00`, scheduledDuration in seconds, scheduledConditionID (empty for a one-off, or a recurrence rule), scheduledChannelID as hexadecimal service ID with broadcastingType and channelType 2, desiredQualityMode 100, desiredMatchingID type SI_PROGRAMID in `,,0xNETWORK,0xEVENT` form, reservationCreatorID 2000, priorityFlag 0, and recordDestinationID HDD. There is no title field. The application revalidates the selected EPG identity and preserves its event ID.
 
-List entries use the full network/transport/service/event matching tuple, a decimal string item ID, condition ID (`1` for a supported one-off), duration, quality, destination, and recording flag. Compact timezone offsets on listed dates are accepted. Recurrence placeholders can carry event ID 65536, which cannot be submitted as a new EPG reservation. Some existing reservations omit desiredMatchingID or use an unsupported matching type. Preserve these entries with unknown program identity so they do not invalidate the whole snapshot; they cannot confirm a new program or be cancelled. Malformed supported identities still fail validation. Unsupported/missing state is never inferred to be safe to cancel.
+List entries use the full network/transport/service/event matching tuple, a decimal string item ID, condition ID (`1` for a supported one-off), duration, quality, destination, and recording flag. Compact timezone offsets on listed dates are accepted. Recurrence placeholders can carry event ID 65536, which cannot be submitted as a new EPG reservation. Some existing reservations omit desiredMatchingID or use an unsupported matching type. Preserve these entries with unknown program identity so they do not invalidate the whole snapshot; they cannot confirm a new program, and only a weekly series can be cancelled without an identity. Malformed supported identities still fail validation. Unsupported/missing state is never inferred to be safe to cancel.
+
+### Recurrence rules
+
+Reviewed on 2026-12-25 at TorneMobileHomeBrew commit `e3f21b7c72d4447dfad22958d446d9371a195f70`, whose author measured the values from reservations made by the official app: [rule mapping](https://github.com/mar1mo-41414/TorneMobileHomeBrew/blob/e3f21b7c72d4447dfad22958d446d9371a195f70/lib/app/recurring_schedule.dart) and [condition classes](https://github.com/mar1mo-41414/TorneMobileHomeBrew/blob/e3f21b7c72d4447dfad22958d446d9371a195f70/lib/core/models/schedule.dart). They are not verified on our hardware.
+
+| `scheduledConditionID` | Meaning |
+| --- | --- |
+| `1` (sent as empty) | One-off |
+| `d` | Daily |
+| `w1` to `w7` | Weekly, Monday to Sunday by the program's JST start |
+| `w15` / `w16` | Monday-Friday / Monday-Saturday |
+
+A series is one list entry. After each broadcast the device moves its start and matching identity to the next occurrence. If the device finds no target program, the entry carries event ID 65536 and can stay listed after its end. `X_DeleteRecordSchedule` with the entry's ID cancels the series. Any other value is unknown and is never treated as a one-off.
 
 ## Bounds and error behavior
 

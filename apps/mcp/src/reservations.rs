@@ -2,13 +2,32 @@
 
 use connectrpc::{ConnectError, ErrorCode, client::HttpClient};
 use nasne_proto::nasne::v1::{
-    CancelReservationRequest, CreateReservationRequest, ReservationServiceClient,
+    CancelReservationRequest, CreateReservationRequest, ReservationRecurrence,
+    ReservationServiceClient,
 };
 use rmcp::{Json, handler::server::wrapper::Parameters, tool, tool_router};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{NasneMcp, ToolError, programs::parse_time};
+
+/// The recurrence rules that reservation changes support.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WritableRecurrence {
+    #[default]
+    Once,
+    Weekly,
+}
+
+impl From<WritableRecurrence> for ReservationRecurrence {
+    fn from(value: WritableRecurrence) -> Self {
+        match value {
+            WritableRecurrence::Once => Self::Once,
+            WritableRecurrence::Weekly => Self::Weekly,
+        }
+    }
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -28,6 +47,11 @@ pub struct CreateArgs {
     /// Program start as RFC 3339 with an offset. It must be in the future.
     pub start_time: String,
     pub duration_seconds: u32,
+    /// `weekly` records this program's slot every week, on the weekday of
+    /// `start_time` in Japan, until it is cancelled. Use it only when the user
+    /// asked for a repeating recording. Defaults to `once`.
+    #[serde(default)]
+    pub recurrence: WritableRecurrence,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -44,10 +68,17 @@ pub struct CancelArgs {
     /// 2 = terrestrial, 3 = BS, 4 = CS.
     pub broadcasting_type: u32,
     pub service_id: u32,
-    pub event_id: u32,
-    /// Program start as RFC 3339 with an offset. It must be in the future.
+    /// Required, except for a `weekly` entry whose `event_id` is null.
+    #[serde(default)]
+    pub event_id: Option<u32>,
+    /// Program start as RFC 3339 with an offset.
     pub start_time: String,
     pub duration_seconds: u32,
+    /// The entry's `recurrence`. `weekly` cancels the whole series, not one
+    /// broadcast, so confirm that the user wants this. Defaults to `once`,
+    /// which never cancels a series.
+    #[serde(default)]
+    pub recurrence: WritableRecurrence,
 }
 
 /// A change that the API confirmed by reading the device back.
@@ -69,11 +100,14 @@ fn write_error(method: &'static str, error: ConnectError) -> ToolError {
             "not_found",
             "the device, channel, or reservation is no longer available",
         ),
-        ErrorCode::AlreadyExists => ("already_exists", "the program is already reserved"),
+        ErrorCode::AlreadyExists => (
+            "already_exists",
+            "the program or its weekly slot is already reserved",
+        ),
         ErrorCode::FailedPrecondition => (
             "failed_precondition",
             "the program or reservation changed, started, conflicts with another reservation, \
-             is not a one-off reservation, or was rejected by the device",
+             does not have the stated recurrence, or was rejected by the device",
         ),
         ErrorCode::ResourceExhausted => (
             "resource_exhausted",
@@ -110,8 +144,8 @@ impl NasneMcp {
             .ok_or_else(|| "reservation writes are disabled on this MCP server".into())
     }
 
-    /// Reserve one future program from `get_program_guide` as a one-time
-    /// recording (DR quality, internal HDD). This changes the device: call it
+    /// Reserve one future program from `get_program_guide` as a one-time or
+    /// weekly recording (DR quality, internal HDD). This changes the device: call it
     /// only when the user asked to record this program. The API checks the
     /// guide, duplicates, and conflicts first, and success means the new
     /// reservation was read back. If the outcome is unknown, check
@@ -141,11 +175,23 @@ impl NasneMcp {
                 event_id: Some(args.event_id),
                 start_time: Some(start_time),
                 duration_seconds: Some(args.duration_seconds),
+                recurrence: ReservationRecurrence::from(args.recurrence).into(),
                 ..Default::default()
             })
             .await
             .map_err(|e| write_error("CreateReservation", e))?
             .into_owned();
+        // An API without recurrence support ignores the field and records once.
+        if args.recurrence == WritableRecurrence::Weekly
+            && response.recurrence != ReservationRecurrence::Weekly
+        {
+            tracing::warn!("create_reservation was not confirmed as weekly");
+            return Err(
+                "the API made a reservation but did not confirm it as weekly, so it may record \
+                 only once; check list_reservations and update the API before trying again"
+                    .into(),
+            );
+        }
         tracing::info!("create_reservation confirmed");
         Ok(Json(ReservationChange {
             device_id,
@@ -153,9 +199,11 @@ impl NasneMcp {
         }))
     }
 
-    /// Cancel one future one-off reservation from `list_reservations`. This
+    /// Cancel one one-time or weekly reservation from `list_reservations`. This
     /// removes it from the device: call it only when the user asked to cancel
-    /// this reservation. Recurring and active reservations are rejected.
+    /// this reservation. Cancelling a weekly reservation stops all of its future
+    /// recordings; a single week cannot be skipped. Active reservations and
+    /// other recurrence rules are rejected.
     /// Success means the reservation was confirmed absent. If the outcome is
     /// unknown, check `list_reservations` instead of calling this again.
     #[tool(annotations(
@@ -179,9 +227,10 @@ impl NasneMcp {
                 reservation_id: args.reservation_id,
                 expected_start_time: Some(start_time),
                 expected_service_id: Some(args.service_id),
-                expected_event_id: Some(args.event_id),
+                expected_event_id: args.event_id,
                 expected_broadcasting_type: Some(args.broadcasting_type),
                 expected_duration_seconds: Some(args.duration_seconds),
+                expected_recurrence: ReservationRecurrence::from(args.recurrence).into(),
                 ..Default::default()
             })
             .await

@@ -2,15 +2,15 @@
 // @generated from file nasne/v1/program.proto (package nasne.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file nasne/v1/program.proto.
  */
 export const file_nasne_v1_program: GenFile = /*@__PURE__*/
-  fileDesc("ChZuYXNuZS92MS9wcm9ncmFtLnByb3RvEghuYXNuZS52MSK1AQoHQ2hhbm5lbBIZChFicm9hZGNhc3RpbmdfdHlwZRgBIAEoDRISCgpuZXR3b3JrX2lkGAIgASgNEhsKE3RyYW5zcG9ydF9zdHJlYW1faWQYAyABKA0SEgoKc2VydmljZV9pZBgEIAEoDRIRCgRuYW1lGAUgASgJSACIAQESGwoOY2hhbm5lbF9udW1iZXIYBiABKA1IAYgBAUIHCgVfbmFtZUIRCg9fY2hhbm5lbF9udW1iZXIi2wQKB1Byb2dyYW0SCgoCaWQYASABKAkSEgoFdGl0bGUYAiABKAlIAIgBARIYCgtkZXNjcmlwdGlvbhgDIAEoCUgBiAEBEhcKCnN0YXJ0X3RpbWUYBCABKANIAogBARIdChBkdXJhdGlvbl9zZWNvbmRzGAUgASgNSAOIAQESGQoMY2hhbm5lbF9uYW1lGAYgASgJSASIAQESGwoOY2hhbm5lbF9udW1iZXIYByABKA1IBYgBARIeChFicm9hZGNhc3RpbmdfdHlwZRgIIAEoDUgGiAEBEhcKCm5ldHdvcmtfaWQYCSABKA1IB4gBARIgChN0cmFuc3BvcnRfc3RyZWFtX2lkGAogASgNSAiIAQESFwoKc2VydmljZV9pZBgLIAEoDUgJiAEBEhUKCGV2ZW50X2lkGAwgASgNSAqIAQESFwoKc3RvcmFnZV9pZBgNIAEoDUgLiAEBEg4KBmdlbnJlcxgOIAMoDRIYCgtjb25mbGljdF9pZBgPIAEoA0gMiAEBQggKBl90aXRsZUIOCgxfZGVzY3JpcHRpb25CDQoLX3N0YXJ0X3RpbWVCEwoRX2R1cmF0aW9uX3NlY29uZHNCDwoNX2NoYW5uZWxfbmFtZUIRCg9fY2hhbm5lbF9udW1iZXJCFAoSX2Jyb2FkY2FzdGluZ190eXBlQg0KC19uZXR3b3JrX2lkQhYKFF90cmFuc3BvcnRfc3RyZWFtX2lkQg0KC19zZXJ2aWNlX2lkQgsKCV9ldmVudF9pZEINCgtfc3RvcmFnZV9pZEIOCgxfY29uZmxpY3RfaWQiQwoTTGlzdENoYW5uZWxzUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSGQoRYnJvYWRjYXN0aW5nX3R5cGUYAiABKA0iOwoUTGlzdENoYW5uZWxzUmVzcG9uc2USIwoIY2hhbm5lbHMYASADKAsyES5uYXNuZS52MS5DaGFubmVsIk0KFUxpc3RSZWNvcmRpbmdzUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSDgoGb2Zmc2V0GAIgASgNEhEKCXBhZ2Vfc2l6ZRgDIAEoDSJ+ChZMaXN0UmVjb3JkaW5nc1Jlc3BvbnNlEiUKCnJlY29yZGluZ3MYASADKAsyES5uYXNuZS52MS5Qcm9ncmFtEhMKC3RvdGFsX2NvdW50GAIgASgNEhgKC25leHRfb2Zmc2V0GAMgASgNSACIAQFCDgoMX25leHRfb2Zmc2V0Ik8KF0xpc3RSZXNlcnZhdGlvbnNSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIOCgZvZmZzZXQYAiABKA0SEQoJcGFnZV9zaXplGAMgASgNIoIBChhMaXN0UmVzZXJ2YXRpb25zUmVzcG9uc2USJwoMcmVzZXJ2YXRpb25zGAEgAygLMhEubmFzbmUudjEuUHJvZ3JhbRITCgt0b3RhbF9jb3VudBgCIAEoDRIYCgtuZXh0X29mZnNldBgDIAEoDUgAiAEBQg4KDF9uZXh0X29mZnNldCKSAQoWR2V0UHJvZ3JhbUd1aWRlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSGQoRYnJvYWRjYXN0aW5nX3R5cGUYAiABKA0SFwoKc3RhcnRfdGltZRgDIAEoA0gAiAEBEhUKCGVuZF90aW1lGAQgASgDSAGIAQFCDQoLX3N0YXJ0X3RpbWVCCwoJX2VuZF90aW1lInYKF0dldFByb2dyYW1HdWlkZVJlc3BvbnNlEiMKCGNoYW5uZWxzGAEgAygLMhEubmFzbmUudjEuQ2hhbm5lbBIjCghwcm9ncmFtcxgCIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEQoJdHJ1bmNhdGVkGAMgASgIMucCCg5Qcm9ncmFtU2VydmljZRJNCgxMaXN0Q2hhbm5lbHMSHS5uYXNuZS52MS5MaXN0Q2hhbm5lbHNSZXF1ZXN0Gh4ubmFzbmUudjEuTGlzdENoYW5uZWxzUmVzcG9uc2USUwoOTGlzdFJlY29yZGluZ3MSHy5uYXNuZS52MS5MaXN0UmVjb3JkaW5nc1JlcXVlc3QaIC5uYXNuZS52MS5MaXN0UmVjb3JkaW5nc1Jlc3BvbnNlElkKEExpc3RSZXNlcnZhdGlvbnMSIS5uYXNuZS52MS5MaXN0UmVzZXJ2YXRpb25zUmVxdWVzdBoiLm5hc25lLnYxLkxpc3RSZXNlcnZhdGlvbnNSZXNwb25zZRJWCg9HZXRQcm9ncmFtR3VpZGUSIC5uYXNuZS52MS5HZXRQcm9ncmFtR3VpZGVSZXF1ZXN0GiEubmFzbmUudjEuR2V0UHJvZ3JhbUd1aWRlUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("ChZuYXNuZS92MS9wcm9ncmFtLnByb3RvEghuYXNuZS52MSK1AQoHQ2hhbm5lbBIZChFicm9hZGNhc3RpbmdfdHlwZRgBIAEoDRISCgpuZXR3b3JrX2lkGAIgASgNEhsKE3RyYW5zcG9ydF9zdHJlYW1faWQYAyABKA0SEgoKc2VydmljZV9pZBgEIAEoDRIRCgRuYW1lGAUgASgJSACIAQESGwoOY2hhbm5lbF9udW1iZXIYBiABKA1IAYgBAUIHCgVfbmFtZUIRCg9fY2hhbm5lbF9udW1iZXIikAUKB1Byb2dyYW0SCgoCaWQYASABKAkSEgoFdGl0bGUYAiABKAlIAIgBARIYCgtkZXNjcmlwdGlvbhgDIAEoCUgBiAEBEhcKCnN0YXJ0X3RpbWUYBCABKANIAogBARIdChBkdXJhdGlvbl9zZWNvbmRzGAUgASgNSAOIAQESGQoMY2hhbm5lbF9uYW1lGAYgASgJSASIAQESGwoOY2hhbm5lbF9udW1iZXIYByABKA1IBYgBARIeChFicm9hZGNhc3RpbmdfdHlwZRgIIAEoDUgGiAEBEhcKCm5ldHdvcmtfaWQYCSABKA1IB4gBARIgChN0cmFuc3BvcnRfc3RyZWFtX2lkGAogASgNSAiIAQESFwoKc2VydmljZV9pZBgLIAEoDUgJiAEBEhUKCGV2ZW50X2lkGAwgASgNSAqIAQESFwoKc3RvcmFnZV9pZBgNIAEoDUgLiAEBEg4KBmdlbnJlcxgOIAMoDRIYCgtjb25mbGljdF9pZBgPIAEoA0gMiAEBEjMKCnJlY3VycmVuY2UYECABKA4yHy5uYXNuZS52MS5SZXNlcnZhdGlvblJlY3VycmVuY2VCCAoGX3RpdGxlQg4KDF9kZXNjcmlwdGlvbkINCgtfc3RhcnRfdGltZUITChFfZHVyYXRpb25fc2Vjb25kc0IPCg1fY2hhbm5lbF9uYW1lQhEKD19jaGFubmVsX251bWJlckIUChJfYnJvYWRjYXN0aW5nX3R5cGVCDQoLX25ldHdvcmtfaWRCFgoUX3RyYW5zcG9ydF9zdHJlYW1faWRCDQoLX3NlcnZpY2VfaWRCCwoJX2V2ZW50X2lkQg0KC19zdG9yYWdlX2lkQg4KDF9jb25mbGljdF9pZCJDChNMaXN0Q2hhbm5lbHNSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIZChFicm9hZGNhc3RpbmdfdHlwZRgCIAEoDSI7ChRMaXN0Q2hhbm5lbHNSZXNwb25zZRIjCghjaGFubmVscxgBIAMoCzIRLm5hc25lLnYxLkNoYW5uZWwiTQoVTGlzdFJlY29yZGluZ3NSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIOCgZvZmZzZXQYAiABKA0SEQoJcGFnZV9zaXplGAMgASgNIn4KFkxpc3RSZWNvcmRpbmdzUmVzcG9uc2USJQoKcmVjb3JkaW5ncxgBIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEwoLdG90YWxfY291bnQYAiABKA0SGAoLbmV4dF9vZmZzZXQYAyABKA1IAIgBAUIOCgxfbmV4dF9vZmZzZXQiawoXTGlzdFJlc2VydmF0aW9uc1JlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEg4KBm9mZnNldBgCIAEoDRIRCglwYWdlX3NpemUYAyABKA0SGgoSaW5jbHVkZV9yZWN1cnJlbmNlGAQgASgIIoIBChhMaXN0UmVzZXJ2YXRpb25zUmVzcG9uc2USJwoMcmVzZXJ2YXRpb25zGAEgAygLMhEubmFzbmUudjEuUHJvZ3JhbRITCgt0b3RhbF9jb3VudBgCIAEoDRIYCgtuZXh0X29mZnNldBgDIAEoDUgAiAEBQg4KDF9uZXh0X29mZnNldCKSAQoWR2V0UHJvZ3JhbUd1aWRlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSGQoRYnJvYWRjYXN0aW5nX3R5cGUYAiABKA0SFwoKc3RhcnRfdGltZRgDIAEoA0gAiAEBEhUKCGVuZF90aW1lGAQgASgDSAGIAQFCDQoLX3N0YXJ0X3RpbWVCCwoJX2VuZF90aW1lInYKF0dldFByb2dyYW1HdWlkZVJlc3BvbnNlEiMKCGNoYW5uZWxzGAEgAygLMhEubmFzbmUudjEuQ2hhbm5lbBIjCghwcm9ncmFtcxgCIAMoCzIRLm5hc25lLnYxLlByb2dyYW0SEQoJdHJ1bmNhdGVkGAMgASgIKqMCChVSZXNlcnZhdGlvblJlY3VycmVuY2USJgoiUkVTRVJWQVRJT05fUkVDVVJSRU5DRV9VTlNQRUNJRklFRBAAEh8KG1JFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfT05DRRABEiAKHFJFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfREFJTFkQAhIrCidSRVNFUlZBVElPTl9SRUNVUlJFTkNFX01PTkRBWV9UT19GUklEQVkQAxItCilSRVNFUlZBVElPTl9SRUNVUlJFTkNFX01PTkRBWV9UT19TQVRVUkRBWRAEEiEKHVJFU0VSVkFUSU9OX1JFQ1VSUkVOQ0VfV0VFS0xZEAUSIAocUkVTRVJWQVRJT05fUkVDVVJSRU5DRV9PVEhFUhAGMucCCg5Qcm9ncmFtU2VydmljZRJNCgxMaXN0Q2hhbm5lbHMSHS5uYXNuZS52MS5MaXN0Q2hhbm5lbHNSZXF1ZXN0Gh4ubmFzbmUudjEuTGlzdENoYW5uZWxzUmVzcG9uc2USUwoOTGlzdFJlY29yZGluZ3MSHy5uYXNuZS52MS5MaXN0UmVjb3JkaW5nc1JlcXVlc3QaIC5uYXNuZS52MS5MaXN0UmVjb3JkaW5nc1Jlc3BvbnNlElkKEExpc3RSZXNlcnZhdGlvbnMSIS5uYXNuZS52MS5MaXN0UmVzZXJ2YXRpb25zUmVxdWVzdBoiLm5hc25lLnYxLkxpc3RSZXNlcnZhdGlvbnNSZXNwb25zZRJWCg9HZXRQcm9ncmFtR3VpZGUSIC5uYXNuZS52MS5HZXRQcm9ncmFtR3VpZGVSZXF1ZXN0GiEubmFzbmUudjEuR2V0UHJvZ3JhbUd1aWRlUmVzcG9uc2ViBnByb3RvMw");
 
 /**
  * @generated from message nasne.v1.Channel
@@ -138,6 +138,13 @@ export type Program = Message<"nasne.v1.Program"> & {
    * @generated from field: optional int64 conflict_id = 15;
    */
   conflictId?: bigint | undefined;
+
+  /**
+   * Set only by ListReservations with include_recurrence.
+   *
+   * @generated from field: nasne.v1.ReservationRecurrence recurrence = 16;
+   */
+  recurrence: ReservationRecurrence;
 };
 
 /**
@@ -262,6 +269,14 @@ export type ListReservationsRequest = Message<"nasne.v1.ListReservationsRequest"
    * @generated from field: uint32 page_size = 3;
    */
   pageSize: number;
+
+  /**
+   * Also read recurrence rules, which needs extra device requests. If they
+   * cannot be read, the list succeeds with recurrence left unspecified.
+   *
+   * @generated from field: bool include_recurrence = 4;
+   */
+  includeRecurrence: boolean;
 };
 
 /**
@@ -360,6 +375,60 @@ export type GetProgramGuideResponse = Message<"nasne.v1.GetProgramGuideResponse"
  */
 export const GetProgramGuideResponseSchema: GenMessage<GetProgramGuideResponse> = /*@__PURE__*/
   messageDesc(file_nasne_v1_program, 9);
+
+/**
+ * How often a reservation records, from the device's recurrence rule.
+ *
+ * @generated from enum nasne.v1.ReservationRecurrence
+ */
+export enum ReservationRecurrence {
+  /**
+   * Not requested, or the rule could not be read. Requests treat it as ONCE.
+   *
+   * @generated from enum value: RESERVATION_RECURRENCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RESERVATION_RECURRENCE_ONCE = 1;
+   */
+  ONCE = 1,
+
+  /**
+   * @generated from enum value: RESERVATION_RECURRENCE_DAILY = 2;
+   */
+  DAILY = 2,
+
+  /**
+   * @generated from enum value: RESERVATION_RECURRENCE_MONDAY_TO_FRIDAY = 3;
+   */
+  MONDAY_TO_FRIDAY = 3,
+
+  /**
+   * @generated from enum value: RESERVATION_RECURRENCE_MONDAY_TO_SATURDAY = 4;
+   */
+  MONDAY_TO_SATURDAY = 4,
+
+  /**
+   * One device entry that records every week on the program's weekday.
+   *
+   * @generated from enum value: RESERVATION_RECURRENCE_WEEKLY = 5;
+   */
+  WEEKLY = 5,
+
+  /**
+   * The device reported a rule that this API does not recognize.
+   *
+   * @generated from enum value: RESERVATION_RECURRENCE_OTHER = 6;
+   */
+  OTHER = 6,
+}
+
+/**
+ * Describes the enum nasne.v1.ReservationRecurrence.
+ */
+export const ReservationRecurrenceSchema: GenEnum<ReservationRecurrence> = /*@__PURE__*/
+  enumDesc(file_nasne_v1_program, 0);
 
 /**
  * ProgramService provides read-only browsing of configured devices.

@@ -1676,7 +1676,7 @@ pub const RESERVATION_SERVICE_CANCEL_RESERVATION_SPEC: ::connectrpc::Spec = ::co
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Opt-in, authenticated writes for future one-off reservations only.
+/// Opt-in, authenticated writes for one-off and weekly reservations only.
 ///
 /// # Implementing handlers
 ///

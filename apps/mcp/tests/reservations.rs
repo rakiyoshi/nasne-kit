@@ -115,12 +115,20 @@ async fn offers_reservation_tools_only_with_a_write_credential() {
         let schema = Value::Object((*tool.input_schema).clone());
         assert_eq!(schema["additionalProperties"], json!(false));
         let required = schema["required"].as_array().unwrap();
-        // Everything except the device must be stated explicitly.
+        // Everything else must be stated explicitly. A series may have no event.
+        let mut optional = vec!["device_id", "recurrence"];
+        if name == "cancel_reservation" {
+            optional.push("event_id");
+        }
         assert_eq!(
-            required.len() + 1,
+            required.len() + optional.len(),
             schema["properties"].as_object().unwrap().len()
         );
-        assert!(!required.contains(&json!("device_id")));
+        assert!(
+            optional
+                .iter()
+                .all(|field| !required.contains(&json!(field)))
+        );
     }
     let devices = structured(call(&client, "list_devices", json!({})).await.unwrap());
     assert_eq!(devices["devices"][0]["reservation_writes_enabled"], true);
@@ -153,6 +161,46 @@ async fn cancels_the_selected_reservation_once_and_confirms_it() {
         .collect();
     assert_eq!(deletes.len(), 1);
     assert!(deletes[0].contains(&format!("<RecordScheduleID>{ID}</RecordScheduleID>")));
+}
+
+#[tokio::test]
+async fn cancels_a_weekly_series_only_when_stated() {
+    let (status, body) = snapshot(true);
+    let weekly = String::from_utf8(body)
+        .unwrap()
+        .replace(
+            "&gt;1&lt;/scheduledConditionID",
+            "&gt;w5&lt;/scheduledConditionID",
+        )
+        .replace("0x65,0x123", "0x65,0x10000")
+        .into_bytes();
+    let mock = Mock::serve(vec![
+        (status, weekly.clone()),
+        (status, weekly),
+        soap("X_DeleteRecordSchedule", ""),
+        snapshot(false),
+    ])
+    .await;
+    let api = device_api(&mock, true).await;
+    let client = writer(&api.origin).await;
+    let error = tool_error(call(&client, "cancel_reservation", cancel()).await.unwrap());
+    assert!(error.contains("stated recurrence"), "{error}");
+    assert_eq!(mock.paths().len(), 1);
+
+    let mut series = cancel();
+    series["recurrence"] = json!("weekly");
+    series["event_id"] = json!(65536);
+    let result = structured(call(&client, "cancel_reservation", series).await.unwrap());
+    assert_eq!(result["reservation_id"], ID);
+    assert_eq!(mock.paths().len(), 4);
+
+    let mut daily = cancel();
+    daily["recurrence"] = json!("daily");
+    match call(&client, "cancel_reservation", daily).await {
+        Ok(result) => assert_eq!(result.is_error, Some(true)),
+        Err(error) => assert!(error.to_string().contains("daily"), "{error}"),
+    }
+    assert_eq!(mock.paths().len(), 4);
 }
 
 #[tokio::test]
@@ -211,6 +259,7 @@ async fn the_api_enforces_the_write_credential() {
 }
 
 /// Records creations; the first succeeds and later ones lose their outcome.
+/// Like an API without recurrence support, it never confirms a weekly rule.
 #[derive(Default)]
 struct Recorder(Mutex<Vec<(CreateReservationRequest, String)>>);
 
@@ -262,8 +311,9 @@ async fn sends_the_selected_program_once_per_call_with_a_fresh_operation_id() {
     assert!(error.contains("outcome is unknown"), "{error}");
     assert!(!error.contains("private-synthetic-detail"));
 
-    let requests = recorder.0.lock().unwrap();
+    let requests = std::mem::take(&mut *recorder.0.lock().unwrap());
     assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0].0.recurrence, ReservationRecurrence::Once);
     let (first, token) = &requests[0];
     assert_eq!(token, &format!("Bearer {WRITE}"));
     assert_eq!(first.device_id, "synthetic");
@@ -276,5 +326,14 @@ async fn sends_the_selected_program_once_per_call_with_a_fresh_operation_id() {
     assert_eq!(first.duration_seconds, Some(1800));
     assert_eq!(first.operation_id.len(), 36);
     assert_ne!(first.operation_id, requests[1].0.operation_id);
+
+    let mut weekly = create();
+    weekly["recurrence"] = json!("weekly");
+    let error = tool_error(call(&client, "create_reservation", weekly).await.unwrap());
+    assert!(error.contains("did not confirm it as weekly"), "{error}");
+    assert_eq!(
+        recorder.0.lock().unwrap()[0].0.recurrence,
+        ReservationRecurrence::Weekly
+    );
     task.abort();
 }

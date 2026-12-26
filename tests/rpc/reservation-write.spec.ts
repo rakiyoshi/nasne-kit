@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { devPort, previewPort, bunPort } from "./ports";
+import { apiPort, devPort, previewPort, bunPort } from "./ports";
+
+const writeToken = "synthetic-write-token-0000000000000000";
 
 async function openFutureProgram(page: Page) {
   await page.goto('/#guide');
@@ -81,6 +83,48 @@ for (const port of [devPort, previewPort, bunPort]) {
     });
   });
 }
+
+test("creates, lists, and cancels a weekly series through the API", async ({ request }) => {
+  const device = "http://127.0.0.1:64211/__test";
+  await request.post(`${device}/reset`, { data: {} });
+  const call = async (method: string, data: object) => {
+    const response = await request.post(`http://127.0.0.1:${apiPort}/nasne.v1.${method}`, {
+      data: { deviceId: "synthetic", ...data },
+      headers: { authorization: `Bearer ${writeToken}`, "connect-protocol-version": "1" },
+    });
+    return response.json();
+  };
+  const start = Math.floor(Date.now() / 1000) + 3600;
+  const guide = await call("ProgramService/GetProgramGuide", {
+    broadcastingType: 2, startTime: String(start), endTime: String(start + 86400),
+  });
+  const program = guide.programs.find((item: { startTime: string }) => Number(item.startTime) > start);
+  const { broadcastingType, networkId, transportStreamId, serviceId, eventId, startTime, durationSeconds } = program;
+  const weekly = "RESERVATION_RECURRENCE_WEEKLY";
+  const create = () => call("ReservationService/CreateReservation", {
+    operationId: crypto.randomUUID(), broadcastingType, networkId, transportStreamId, serviceId, eventId,
+    startTime, durationSeconds, recurrence: weekly,
+  });
+  const created = await create();
+  expect(created.recurrence).toBe(weekly);
+  expect((await create()).code).toBe("already_exists");
+  const state = await (await request.get(`${device}/state`)).json();
+  const weekday = new Date((Number(startTime) + 9 * 3600) * 1000).getUTCDay() || 7;
+  expect(state.items[0].conditionId).toBe(`w${weekday}`);
+  const recurrences = async () => (await call("ProgramService/ListReservations", { includeRecurrence: true }))
+    .reservations.map((item: { recurrence: string }) => item.recurrence);
+  expect((await recurrences())[0]).toBe(weekly);
+  const cancel = (expectedRecurrence?: string) => call("ReservationService/CancelReservation", {
+    operationId: crypto.randomUUID(), reservationId: created.reservationId, expectedStartTime: startTime,
+    expectedServiceId: serviceId, expectedEventId: eventId, expectedBroadcastingType: broadcastingType,
+    expectedDurationSeconds: durationSeconds, expectedRecurrence,
+  });
+  expect((await cancel()).code).toBe("failed_precondition");
+  expect((await cancel(weekly)).reservationId).toBe(created.reservationId);
+  expect(await recurrences()).not.toContain(weekly);
+  expect((await (await request.get(`${device}/state`)).json()).writes).toBe(2);
+  await request.post(`${device}/reset`, { data: {} });
+});
 
 test.describe("Japanese reservation controls", () => {
   test.use({ locale: "ja-JP" });

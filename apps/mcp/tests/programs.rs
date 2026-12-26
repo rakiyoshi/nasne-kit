@@ -15,6 +15,8 @@ const CHANNELS: &str = r#"{"errorcode":0,"channel":[
 async fn api(mock: &Mock) -> Api {
     let config = nasne_api::Config::new("synthetic", &mock.origin, TOKEN)
         .unwrap()
+        .with_schedule_origin(&mock.origin)
+        .unwrap()
         .with_media_origin(&mock.origin)
         .unwrap();
     Api::serve(config).await
@@ -86,7 +88,8 @@ async fn pages_recordings_and_preserves_ids_and_times() {
 
 #[tokio::test]
 async fn lists_reservations_with_the_fields_a_cancellation_needs() {
-    let mock = Mock::start(vec![(200, RESERVATIONS), (500, "{}")]).await;
+    // The recurrence read fails, so the list succeeds without rules.
+    let mock = Mock::start(vec![(200, RESERVATIONS), (500, "{}"), (500, "{}")]).await;
     let api = api(&mock).await;
     let client = connect(&api.origin, TOKEN).await;
     let result = structured(call(&client, "list_reservations", json!({})).await.unwrap());
@@ -101,11 +104,48 @@ async fn lists_reservations_with_the_fields_a_cancellation_needs() {
         ("service_id", json!(101)),
         ("event_id", json!(301)),
         ("conflict_id", json!("987")),
+        ("recurrence", Value::Null),
     ] {
         assert_eq!(second[field], value, "{field}");
     }
     let error = tool_error(call(&client, "list_reservations", json!({})).await.unwrap());
     assert!(error.contains("(unavailable)"), "{error}");
+}
+
+#[tokio::test]
+async fn labels_reservation_recurrence_by_id() {
+    let rules = [
+        ("9007199254740997", "zz"),
+        ("9007199254740993", "w6"),
+        ("9007199254740994", "1"),
+        ("9007199254740995", "w15"),
+    ];
+    let items: String = rules
+        .iter()
+        .map(|(id, rule)| format!("<item id=\"{id}\"><scheduledStartDateTime>2100-01-01T09:00:00+09:00</scheduledStartDateTime><scheduledDuration>1800</scheduledDuration><scheduledConditionID>{rule}</scheduledConditionID><scheduledChannelID broadcastingType=\"2\" channelType=\"2\">0x65</scheduledChannelID><recordingFlag>0</recordingFlag><desiredQualityMode>100</desiredQualityMode><recordDestinationID>HDD</recordDestinationID></item>"))
+        .collect();
+    let list = format!("<xsrs xmlns=\"urn:schemas-xsrs-org:metadata-1-0/x_srs/\">{items}</xsrs>")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let count = rules.len();
+    let snapshot = format!(
+        "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><u:X_GetRecordScheduleListResponse xmlns:u=\"urn:schemas-xsrs-org:service:X_ScheduledRecording:2\"><Result>{list}</Result><NumberReturned>{count}</NumberReturned><TotalMatches>{count}</TotalMatches><UpdateID>0</UpdateID></u:X_GetRecordScheduleListResponse></s:Body></s:Envelope>"
+    );
+    let mock = Mock::serve(vec![(200, RESERVATIONS.into()), (200, snapshot.into())]).await;
+    let api = api(&mock).await;
+    let client = connect(&api.origin, TOKEN).await;
+    let result = structured(call(&client, "list_reservations", json!({})).await.unwrap());
+    let found: Vec<_> = result["reservations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["recurrence"].clone())
+        .collect();
+    assert_eq!(
+        json!(found),
+        json!(["weekly", "once", "monday_to_friday", null, "other"])
+    );
+    assert_eq!(mock.paths()[1], "/XSRS");
 }
 
 #[tokio::test]

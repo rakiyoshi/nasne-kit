@@ -1,6 +1,6 @@
 # ADR 0006: Opt-in one-off reservation writes
 
-Status: implemented and synthetic-tested; hardware writes unverified.
+Status: implemented and synthetic-tested; hardware writes unverified. Extended with weekly reservations by [ADR 0011](0011-weekly-reservations.md).
 
 ## Decision
 

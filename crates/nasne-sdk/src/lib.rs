@@ -11,7 +11,7 @@ mod reservations;
 
 pub use catalog::{Channel, Program, ProgramPage};
 pub use models::{DeviceStatus, Hdd, StorageInfo, TuningStatus};
-pub use reservations::{Reservation, ReservationCandidate, valid_reservation_id};
+pub use reservations::{Recurrence, Reservation, ReservationCandidate, valid_reservation_id};
 
 use std::{sync::Arc, time::Duration};
 

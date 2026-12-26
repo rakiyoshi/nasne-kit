@@ -4,13 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { ReservationRecurrence } from "./program_pb";
+import { file_nasne_v1_program } from "./program_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file nasne/v1/reservation.proto.
  */
 export const file_nasne_v1_reservation: GenFile = /*@__PURE__*/
-  fileDesc("ChpuYXNuZS92MS9yZXNlcnZhdGlvbi5wcm90bxIIbmFzbmUudjEi6AIKGENyZWF0ZVJlc2VydmF0aW9uUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSFAoMb3BlcmF0aW9uX2lkGAIgASgJEhkKEWJyb2FkY2FzdGluZ190eXBlGAMgASgNEhcKCm5ldHdvcmtfaWQYBCABKA1IAIgBARIgChN0cmFuc3BvcnRfc3RyZWFtX2lkGAUgASgNSAGIAQESFwoKc2VydmljZV9pZBgGIAEoDUgCiAEBEhUKCGV2ZW50X2lkGAcgASgNSAOIAQESFwoKc3RhcnRfdGltZRgIIAEoA0gEiAEBEh0KEGR1cmF0aW9uX3NlY29uZHMYCSABKA1IBYgBAUINCgtfbmV0d29ya19pZEIWChRfdHJhbnNwb3J0X3N0cmVhbV9pZEINCgtfc2VydmljZV9pZEILCglfZXZlbnRfaWRCDQoLX3N0YXJ0X3RpbWVCEwoRX2R1cmF0aW9uX3NlY29uZHMiMwoZQ3JlYXRlUmVzZXJ2YXRpb25SZXNwb25zZRIWCg5yZXNlcnZhdGlvbl9pZBgBIAEoCSKTAwoYQ2FuY2VsUmVzZXJ2YXRpb25SZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIUCgxvcGVyYXRpb25faWQYAiABKAkSFgoOcmVzZXJ2YXRpb25faWQYAyABKAkSIAoTZXhwZWN0ZWRfc3RhcnRfdGltZRgEIAEoA0gAiAEBEiAKE2V4cGVjdGVkX3NlcnZpY2VfaWQYBSABKA1IAYgBARIeChFleHBlY3RlZF9ldmVudF9pZBgGIAEoDUgCiAEBEicKGmV4cGVjdGVkX2Jyb2FkY2FzdGluZ190eXBlGAcgASgNSAOIAQESJgoZZXhwZWN0ZWRfZHVyYXRpb25fc2Vjb25kcxgIIAEoDUgEiAEBQhYKFF9leHBlY3RlZF9zdGFydF90aW1lQhYKFF9leHBlY3RlZF9zZXJ2aWNlX2lkQhQKEl9leHBlY3RlZF9ldmVudF9pZEIdChtfZXhwZWN0ZWRfYnJvYWRjYXN0aW5nX3R5cGVCHAoaX2V4cGVjdGVkX2R1cmF0aW9uX3NlY29uZHMiMwoZQ2FuY2VsUmVzZXJ2YXRpb25SZXNwb25zZRIWCg5yZXNlcnZhdGlvbl9pZBgBIAEoCTLQAQoSUmVzZXJ2YXRpb25TZXJ2aWNlElwKEUNyZWF0ZVJlc2VydmF0aW9uEiIubmFzbmUudjEuQ3JlYXRlUmVzZXJ2YXRpb25SZXF1ZXN0GiMubmFzbmUudjEuQ3JlYXRlUmVzZXJ2YXRpb25SZXNwb25zZRJcChFDYW5jZWxSZXNlcnZhdGlvbhIiLm5hc25lLnYxLkNhbmNlbFJlc2VydmF0aW9uUmVxdWVzdBojLm5hc25lLnYxLkNhbmNlbFJlc2VydmF0aW9uUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("ChpuYXNuZS92MS9yZXNlcnZhdGlvbi5wcm90bxIIbmFzbmUudjEinQMKGENyZWF0ZVJlc2VydmF0aW9uUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSFAoMb3BlcmF0aW9uX2lkGAIgASgJEhkKEWJyb2FkY2FzdGluZ190eXBlGAMgASgNEhcKCm5ldHdvcmtfaWQYBCABKA1IAIgBARIgChN0cmFuc3BvcnRfc3RyZWFtX2lkGAUgASgNSAGIAQESFwoKc2VydmljZV9pZBgGIAEoDUgCiAEBEhUKCGV2ZW50X2lkGAcgASgNSAOIAQESFwoKc3RhcnRfdGltZRgIIAEoA0gEiAEBEh0KEGR1cmF0aW9uX3NlY29uZHMYCSABKA1IBYgBARIzCgpyZWN1cnJlbmNlGAogASgOMh8ubmFzbmUudjEuUmVzZXJ2YXRpb25SZWN1cnJlbmNlQg0KC19uZXR3b3JrX2lkQhYKFF90cmFuc3BvcnRfc3RyZWFtX2lkQg0KC19zZXJ2aWNlX2lkQgsKCV9ldmVudF9pZEINCgtfc3RhcnRfdGltZUITChFfZHVyYXRpb25fc2Vjb25kcyJoChlDcmVhdGVSZXNlcnZhdGlvblJlc3BvbnNlEhYKDnJlc2VydmF0aW9uX2lkGAEgASgJEjMKCnJlY3VycmVuY2UYAiABKA4yHy5uYXNuZS52MS5SZXNlcnZhdGlvblJlY3VycmVuY2Ui0QMKGENhbmNlbFJlc2VydmF0aW9uUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSFAoMb3BlcmF0aW9uX2lkGAIgASgJEhYKDnJlc2VydmF0aW9uX2lkGAMgASgJEiAKE2V4cGVjdGVkX3N0YXJ0X3RpbWUYBCABKANIAIgBARIgChNleHBlY3RlZF9zZXJ2aWNlX2lkGAUgASgNSAGIAQESHgoRZXhwZWN0ZWRfZXZlbnRfaWQYBiABKA1IAogBARInChpleHBlY3RlZF9icm9hZGNhc3RpbmdfdHlwZRgHIAEoDUgDiAEBEiYKGWV4cGVjdGVkX2R1cmF0aW9uX3NlY29uZHMYCCABKA1IBIgBARI8ChNleHBlY3RlZF9yZWN1cnJlbmNlGAkgASgOMh8ubmFzbmUudjEuUmVzZXJ2YXRpb25SZWN1cnJlbmNlQhYKFF9leHBlY3RlZF9zdGFydF90aW1lQhYKFF9leHBlY3RlZF9zZXJ2aWNlX2lkQhQKEl9leHBlY3RlZF9ldmVudF9pZEIdChtfZXhwZWN0ZWRfYnJvYWRjYXN0aW5nX3R5cGVCHAoaX2V4cGVjdGVkX2R1cmF0aW9uX3NlY29uZHMiMwoZQ2FuY2VsUmVzZXJ2YXRpb25SZXNwb25zZRIWCg5yZXNlcnZhdGlvbl9pZBgBIAEoCTLQAQoSUmVzZXJ2YXRpb25TZXJ2aWNlElwKEUNyZWF0ZVJlc2VydmF0aW9uEiIubmFzbmUudjEuQ3JlYXRlUmVzZXJ2YXRpb25SZXF1ZXN0GiMubmFzbmUudjEuQ3JlYXRlUmVzZXJ2YXRpb25SZXNwb25zZRJcChFDYW5jZWxSZXNlcnZhdGlvbhIiLm5hc25lLnYxLkNhbmNlbFJlc2VydmF0aW9uUmVxdWVzdBojLm5hc25lLnYxLkNhbmNlbFJlc2VydmF0aW9uUmVzcG9uc2ViBnByb3RvMw", [file_nasne_v1_program]);
 
 /**
  * @generated from message nasne.v1.CreateReservationRequest
@@ -62,6 +64,13 @@ export type CreateReservationRequest = Message<"nasne.v1.CreateReservationReques
    * @generated from field: optional uint32 duration_seconds = 9;
    */
   durationSeconds?: number | undefined;
+
+  /**
+   * ONCE (also when unspecified) or WEEKLY, on the weekday of start_time in JST.
+   *
+   * @generated from field: nasne.v1.ReservationRecurrence recurrence = 10;
+   */
+  recurrence: ReservationRecurrence;
 };
 
 /**
@@ -76,11 +85,18 @@ export const CreateReservationRequestSchema: GenMessage<CreateReservationRequest
  */
 export type CreateReservationResponse = Message<"nasne.v1.CreateReservationResponse"> & {
   /**
-   * Returned only after a read-back confirms the new one-off DR/HDD entry.
+   * Returned only after a read-back confirms the new DR/HDD entry.
    *
    * @generated from field: string reservation_id = 1;
    */
   reservationId: string;
+
+  /**
+   * The confirmed recurrence.
+   *
+   * @generated from field: nasne.v1.ReservationRecurrence recurrence = 2;
+   */
+  recurrence: ReservationRecurrence;
 };
 
 /**
@@ -122,6 +138,8 @@ export type CancelReservationRequest = Message<"nasne.v1.CancelReservationReques
   expectedServiceId?: number | undefined;
 
   /**
+   * Optional for WEEKLY entries, which may have no current target program.
+   *
    * @generated from field: optional uint32 expected_event_id = 6;
    */
   expectedEventId?: number | undefined;
@@ -135,6 +153,14 @@ export type CancelReservationRequest = Message<"nasne.v1.CancelReservationReques
    * @generated from field: optional uint32 expected_duration_seconds = 8;
    */
   expectedDurationSeconds?: number | undefined;
+
+  /**
+   * ONCE (also when unspecified) or WEEKLY. Cancelling a WEEKLY entry removes
+   * the whole series, not one broadcast.
+   *
+   * @generated from field: nasne.v1.ReservationRecurrence expected_recurrence = 9;
+   */
+  expectedRecurrence: ReservationRecurrence;
 };
 
 /**
@@ -164,7 +190,7 @@ export const CancelReservationResponseSchema: GenMessage<CancelReservationRespon
   messageDesc(file_nasne_v1_reservation, 3);
 
 /**
- * Opt-in, authenticated writes for future one-off reservations only.
+ * Opt-in, authenticated writes for one-off and weekly reservations only.
  *
  * @generated from service nasne.v1.ReservationService
  */
