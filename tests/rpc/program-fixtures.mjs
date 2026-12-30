@@ -27,7 +27,8 @@ function crc32(bytes) {
 const bcd = value => (Math.floor(value/10)<<4) | value%10;
 function event(day,hour,index) {
   const title = Buffer.from(`\x0eGuide program ${String(hour).padStart(2,'0')} ${index+1}`,'ascii');
-  const description = Buffer.from('\x0eSynthetic guide description.','ascii');
+  // One late program per day on the second channel has Japanese text (JIS X 0208 "ニュース").
+  const description = Buffer.from(hour===21 && index===1 ? '\x1b$B%K%e!<%9' : '\x0eSynthetic guide description.','ascii');
   const data = Buffer.concat([Buffer.from('jpn'),Buffer.from([title.length]),title,Buffer.from([description.length]),description]);
   const descriptors = Buffer.concat([Buffer.from([0x4d,data.length]),data,Buffer.from([0x54,2,0x80,0])]);
   const header = Buffer.alloc(12);

@@ -104,7 +104,7 @@ async fn offers_reservation_tools_only_with_a_write_credential() {
 
     let client = writer(&api.origin).await;
     let tools = client.list_all_tools().await.unwrap();
-    assert_eq!(tools.len(), 9);
+    assert_eq!(tools.len(), 10);
     for (name, destructive) in [("create_reservation", false), ("cancel_reservation", true)] {
         let tool = tools.iter().find(|tool| tool.name == name).unwrap();
         let annotations = tool.annotations.as_ref().unwrap();
@@ -326,6 +326,28 @@ async fn sends_the_selected_program_once_per_call_with_a_fresh_operation_id() {
     assert_eq!(first.duration_seconds, Some(1800));
     assert_eq!(first.operation_id.len(), 36);
     assert_ne!(first.operation_id, requests[1].0.operation_id);
+
+    // A search result carries every field that a reservation needs.
+    let mock = Mock::serve(guide_replies()).await;
+    let api = device_api(&mock, false).await;
+    let reader = connect(&api.origin, TOKEN).await;
+    let search = json!({"query": "guide", "broadcasting_types": [2], "page_size": 1});
+    let found = structured(call(&reader, "search_programs", search).await.unwrap());
+    let mut selected = create();
+    for (field, value) in selected.as_object_mut().unwrap() {
+        if field != "device_id" {
+            *value = found["programs"][0][field].clone();
+        }
+    }
+    let _ = call(&client, "create_reservation", selected).await.unwrap();
+    let (request, _) = recorder.0.lock().unwrap().remove(0);
+    assert_eq!(request.broadcasting_type, 2);
+    assert_eq!(request.network_id, Some(102));
+    assert_eq!(request.transport_stream_id, Some(12));
+    assert_eq!(request.service_id, Some(101));
+    assert!(request.event_id.is_some());
+    assert_eq!(request.start_time, Some(1_797_519_600));
+    assert_eq!(request.duration_seconds, Some(3600));
 
     let mut weekly = create();
     weekly["recurrence"] = json!("weekly");

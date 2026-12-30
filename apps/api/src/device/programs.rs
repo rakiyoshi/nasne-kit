@@ -1,12 +1,19 @@
+use super::search::{Search, overlaps};
 use super::*;
 use nasne_sdk::Recurrence;
 use std::{sync::Arc, time::Duration};
 use tokio::{sync::Mutex, time::Instant};
 
 const GUIDE_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+/// Searches read up to three bands per page, so they revalidate less eagerly
+/// than guide browsing.
+const SEARCH_REVALIDATE_AFTER: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Default)]
 pub(crate) struct GuideCache {
+    /// Held during a fetch. A device answers one request at a time, so a second
+    /// band fetched concurrently could time out while queued behind the first.
+    fetch: Arc<Mutex<()>>,
     entries: [Arc<GuideSlot>; 3],
 }
 
@@ -34,13 +41,24 @@ impl GuideSlot {
 }
 
 impl GuideCache {
-    async fn get(&self, client: &NasneClient, band: u32) -> Result<Arc<CachedGuide>, ConnectError> {
+    /// Returns the snapshot of one band. A cached snapshot that is at least
+    /// `revalidate_after` old is also refreshed in the background.
+    async fn get(
+        &self,
+        client: &NasneClient,
+        band: u32,
+        revalidate_after: Duration,
+    ) -> Result<Arc<CachedGuide>, ConnectError> {
         let slot = self.entries[(band - 2) as usize].clone();
         if let Some(guide) = slot.cached().await {
-            if let Ok(refresh) = slot.refresh.clone().try_lock_owned() {
+            if guide.fetched_at.elapsed() >= revalidate_after
+                && let Ok(refresh) = slot.refresh.clone().try_lock_owned()
+            {
                 let client = client.clone();
+                let fetch = self.fetch.clone();
                 tokio::spawn(async move {
                     let _refresh = refresh;
+                    let _fetch = fetch.lock().await;
                     if let Ok(guide) = fetch_guide(&client, band).await {
                         *slot.entry.lock().await = Some(Arc::new(guide));
                     }
@@ -53,9 +71,34 @@ impl GuideCache {
         if let Some(guide) = slot.cached().await {
             return Ok(guide);
         }
+        let _fetch = self.fetch.lock().await;
         let guide = Arc::new(fetch_guide(client, band).await?);
         *slot.entry.lock().await = Some(guide.clone());
         Ok(guide)
+    }
+
+    /// Reads several bands for a search. Missing bands come first, so they do not
+    /// wait for the background refresh of a cached one.
+    async fn get_all(
+        &self,
+        client: &NasneClient,
+        bands: &[u32],
+    ) -> Vec<(u32, Result<Arc<CachedGuide>, ConnectError>)> {
+        let (mut missing, mut cached) = (Vec::new(), Vec::new());
+        for &band in bands {
+            let slot = &self.entries[(band - 2) as usize];
+            if slot.cached().await.is_some() {
+                cached.push(band);
+            } else {
+                missing.push(band);
+            }
+        }
+        let mut guides = Vec::new();
+        for band in missing.into_iter().chain(cached) {
+            let guide = self.get(client, band, SEARCH_REVALIDATE_AFTER).await;
+            guides.push((band, guide));
+        }
+        guides
     }
 }
 
@@ -233,18 +276,12 @@ impl ProgramService for DeviceApi {
         }
         let guide = device
             .guide_cache
-            .get(&device.client, request.broadcasting_type)
+            .get(&device.client, request.broadcasting_type, Duration::ZERO)
             .await?;
         let mut programs: Vec<_> = guide
             .programs
             .iter()
-            .filter(|p| {
-                p.start_time.is_none_or(|time| {
-                    time < end
-                        && time.saturating_add(i64::from(p.duration_seconds.unwrap_or(0)).max(1))
-                            > start
-                })
-            })
+            .filter(|p| overlaps(p, start, end))
             .take(257)
             .cloned()
             .collect();
@@ -257,6 +294,87 @@ impl ProgramService for DeviceApi {
             ..Default::default()
         })
     }
+
+    async fn search_programs(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, SearchProgramsRequest>,
+    ) -> ServiceResult<SearchProgramsResponse> {
+        let (device, _permit) = self.resolve(request.device_id)?;
+        let size = page_size(request.offset, request.page_size)?;
+        let mut bands: Vec<u32> = request.broadcasting_types.iter().copied().collect();
+        for band in &bands {
+            broadcast(*band)?;
+        }
+        if bands.is_empty() {
+            bands = vec![2, 3, 4];
+        }
+        bands.sort_unstable();
+        bands.dedup();
+        let search = Search::new(
+            request.query,
+            request.service_id,
+            request.start_time,
+            request.end_time,
+        )
+        .map_err(ConnectError::invalid_argument)?;
+
+        let (mut guides, mut unavailable, mut failure) = (Vec::new(), Vec::new(), None);
+        for (band, guide) in device.guide_cache.get_all(&device.client, &bands).await {
+            match guide {
+                Ok(guide) => guides.push(guide),
+                Err(error) => {
+                    unavailable.push(band);
+                    failure.get_or_insert(error);
+                }
+            }
+        }
+        if let Some(error) = failure
+            && guides.is_empty()
+        {
+            return Err(error);
+        }
+        unavailable.sort_unstable();
+
+        // Normalizing a whole guide can take a while; keep it off the RPC threads.
+        let (offset, size) = (request.offset as usize, size as usize);
+        let (programs, total) =
+            tokio::task::spawn_blocking(move || search_page(&guides, &search, offset, size))
+                .await
+                .map_err(|_| ConnectError::internal("program search failed"))?;
+        let end = offset + programs.len();
+        Response::ok(SearchProgramsResponse {
+            next_offset: (!programs.is_empty() && end < total).then_some(end as u32),
+            programs,
+            total_count: total as u32,
+            unavailable_broadcasting_types: unavailable,
+            ..Default::default()
+        })
+    }
+}
+
+/// One page of matches in a stable order, and the number of all matches.
+fn search_page(
+    guides: &[Arc<CachedGuide>],
+    search: &Search,
+    offset: usize,
+    size: usize,
+) -> (Vec<Program>, usize) {
+    let mut found: Vec<_> = guides
+        .iter()
+        .flat_map(|guide| &guide.programs)
+        .filter(|p| search.matches(p))
+        .collect();
+    found.sort_by_key(|p| {
+        (
+            p.start_time.unwrap_or(i64::MAX),
+            p.broadcasting_type,
+            p.service_id,
+            &p.id,
+        )
+    });
+    let page = found.iter().skip(offset).take(size);
+    (page.map(|&p| program(p.clone())).collect(), found.len())
 }
 
 #[cfg(test)]
@@ -301,10 +419,17 @@ mod tests {
             }
         });
         assert!(
-            matches!(cache.get(&client, 2).await, Err(e) if e.code == connectrpc::ErrorCode::Unavailable)
+            matches!(cache.get(&client, 2, Duration::ZERO).await, Err(e) if e.code == connectrpc::ErrorCode::Unavailable)
         );
         assert!(slot.cached().await.is_none());
-        assert!(cache.get(&client, 2).await.unwrap().programs.is_empty());
+        assert!(
+            cache
+                .get(&client, 2, Duration::ZERO)
+                .await
+                .unwrap()
+                .programs
+                .is_empty()
+        );
         assert!(slot.cached().await.is_some());
         task.await.unwrap();
     }

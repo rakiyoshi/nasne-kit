@@ -24,6 +24,8 @@ struct Device {
     origin: String,
     reads: Arc<AtomicUsize>,
     fail_next: Arc<AtomicBool>,
+    /// Band whose channel list fails, or zero.
+    fail_band: Arc<AtomicUsize>,
     revision: Arc<AtomicUsize>,
     responses: Arc<Semaphore>,
     started: Arc<Notify>,
@@ -38,6 +40,8 @@ impl Device {
         let count = reads.clone();
         let fail_next = Arc::new(AtomicBool::new(false));
         let failure = fail_next.clone();
+        let fail_band = Arc::new(AtomicUsize::new(0));
+        let failed_band = fail_band.clone();
         let revision = Arc::new(AtomicUsize::new(0));
         let version = revision.clone();
         let responses = Arc::new(Semaphore::new(1));
@@ -65,7 +69,13 @@ impl Device {
                 stream.read_exact(&mut vec![0; length]).await.unwrap();
                 let path = headers.split_whitespace().nth(1).unwrap();
                 let mut status = 200;
-                let body: Vec<u8> = if path.starts_with("/status/channelListGet?") {
+                let failed = failed_band.load(Ordering::SeqCst);
+                let body: Vec<u8> = if failed != 0
+                    && path == format!("/status/channelListGet?broadcastingType={failed}")
+                {
+                    status = 503;
+                    b"private-device-detail".to_vec()
+                } else if path.starts_with("/status/channelListGet?") {
                     json!({"errorcode":0,"channel":(101..=102).map(|id| json!({
                         "networkId":102,"transportStreamId":12,"serviceId":id,"serviceType":1,
                         "serviceName":format!("Revision {}", version.load(Ordering::SeqCst))
@@ -102,6 +112,7 @@ impl Device {
             origin,
             reads,
             fail_next,
+            fail_band,
             revision,
             responses,
             started,
@@ -154,7 +165,7 @@ impl Api {
             task,
             http: reqwest::Client::builder()
                 .no_proxy()
-                .timeout(Duration::from_secs(2))
+                .timeout(Duration::from_secs(10))
                 .build()
                 .unwrap(),
         }
@@ -166,6 +177,23 @@ impl Api {
             .header("connect-protocol-version", "1")
             .json(&json!({"deviceId":device,"broadcastingType":band,"startTime":start.to_string(),"endTime":(start + 14400).to_string()}))
             .send().await.unwrap();
+        (response.status().as_u16(), response.json().await.unwrap())
+    }
+
+    async fn search(&self, mut body: Value) -> (u16, Value) {
+        body["deviceId"] = json!("one");
+        let response = self
+            .http
+            .post(format!(
+                "{}/nasne.v1.ProgramService/SearchPrograms",
+                self.origin
+            ))
+            .bearer_auth(TOKEN)
+            .header("connect-protocol-version", "1")
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
         (response.status().as_u16(), response.json().await.unwrap())
     }
 }
@@ -256,4 +284,125 @@ async fn devices_and_broadcast_bands_have_separate_cache_entries() {
     assert_eq!(api.guide("two", 2, START).await.0, 200);
     assert_eq!(first.reads(), 3);
     assert_eq!(second.reads(), 1);
+}
+
+#[tokio::test]
+async fn searches_every_band_in_a_stable_order_with_bounded_pages() {
+    let device = Device::start().await;
+    device.responses.add_permits(2);
+    let api = Api::start(&[("one", &device)]).await;
+    // Two channels in three bands broadcast "Guide program 00" on eight days.
+    let mut found = Vec::new();
+    let mut offset = 0;
+    for expected in [20, 20, 8] {
+        let (status, page) = api
+            .search(json!({"query":"ＧＵＩＤＥ　００","offset":offset,"pageSize":20}))
+            .await;
+        assert_eq!(status, 200, "{page}");
+        assert_eq!(page["totalCount"], 48);
+        assert!(page.get("unavailableBroadcastingTypes").is_none());
+        let programs = page["programs"].as_array().unwrap();
+        assert_eq!(programs.len(), expected);
+        found.extend(programs.iter().map(|p| {
+            assert!(p["title"].as_str().unwrap().starts_with("Guide program 00"));
+            (
+                p["startTime"].as_str().unwrap().parse::<i64>().unwrap(),
+                p["broadcastingType"].as_u64().unwrap(),
+                p["serviceId"].as_u64().unwrap(),
+            )
+        }));
+        offset = page["nextOffset"].as_u64().unwrap_or(0);
+    }
+    assert_eq!(offset, 0);
+    let expected: Vec<_> = (0..8)
+        .flat_map(|day| {
+            (2..=4).flat_map(move |band| {
+                (101..=102).map(move |service| (START + day * 86400, band, service))
+            })
+        })
+        .collect();
+    assert_eq!(found, expected);
+    // Pages of one search do not make the device send its guide again.
+    assert_eq!(device.reads(), 3);
+
+    // The default page size matches the other lists, and later offsets are empty.
+    let (_, page) = api.search(json!({"query":"guide"})).await;
+    assert_eq!(page["programs"].as_array().unwrap().len(), 32);
+    let (_, page) = api.search(json!({"query":"guide","offset":5000})).await;
+    assert_eq!(page["totalCount"], 1152);
+    assert!(page.get("programs").is_none() && page.get("nextOffset").is_none());
+}
+
+#[tokio::test]
+async fn search_filters_by_band_channel_and_absolute_time() {
+    let device = Device::start().await;
+    let api = Api::start(&[("one", &device)]).await;
+    let (_, page) = api
+        .search(json!({"query":"description","broadcastingTypes":[3,3],"serviceId":102,
+            // 2026-12-19T00:30:00+09:00 to 02:00:00+09:00
+            "startTime":(START + 86400 + 1800).to_string(),"endTime":(START + 86400 + 7200).to_string()}))
+        .await;
+    // The program that is on air at the start of the interval overlaps it.
+    let programs = page["programs"].as_array().unwrap();
+    assert_eq!(page["totalCount"], 2);
+    for (program, hour) in programs.iter().zip(0..) {
+        assert_eq!(
+            program["startTime"],
+            (START + 86400 + hour * 3600).to_string()
+        );
+        assert_eq!(program["broadcastingType"], 3);
+        assert_eq!(program["serviceId"], 102);
+        assert_eq!(program["networkId"], 102);
+        assert_eq!(program["transportStreamId"], 12);
+        assert_eq!(program["durationSeconds"], 3600);
+        assert!(program["eventId"].is_u64());
+    }
+    // Only the selected band was read.
+    assert_eq!(device.reads(), 1);
+}
+
+#[tokio::test]
+async fn search_names_unread_bands_and_fails_when_none_could_be_read() {
+    let device = Device::start().await;
+    device.responses.add_permits(1);
+    device.fail_band.store(4, Ordering::SeqCst);
+    let api = Api::start(&[("one", &device)]).await;
+    let (status, page) = api.search(json!({"query":"guide 00"})).await;
+    assert_eq!(status, 200);
+    assert_eq!(page["totalCount"], 32);
+    assert_eq!(page["unavailableBroadcastingTypes"], json!([4]));
+    // An empty result still says that a band is missing.
+    let (_, page) = api.search(json!({"query":"no such program"})).await;
+    assert!(page.get("totalCount").is_none());
+    assert_eq!(page["unavailableBroadcastingTypes"], json!([4]));
+
+    let (status, error) = api
+        .search(json!({"query":"guide 00","broadcastingTypes":[4]}))
+        .await;
+    assert_eq!((status, &error["code"]), (503, &json!("unavailable")));
+    assert!(!error.to_string().contains("private-device-detail"));
+
+    device.fail_band.store(0, Ordering::SeqCst);
+    device.responses.add_permits(1);
+    let (_, page) = api.search(json!({"query":"guide 00"})).await;
+    assert_eq!(page["totalCount"], 48);
+    assert!(page.get("unavailableBroadcastingTypes").is_none());
+}
+
+#[tokio::test]
+async fn a_missing_band_waits_for_a_slow_refresh_instead_of_timing_out() {
+    let device = Device::start().await;
+    let api = Api::start(&[("one", &device)]).await;
+    api.guide("one", 2, START).await;
+    // This read starts a background refresh that stalls beyond the five-second
+    // limit of the requests that a second band needs.
+    api.guide("one", 2, START).await;
+    device.wait_for_read(2).await;
+    let release = async {
+        tokio::time::sleep(Duration::from_millis(5500)).await;
+        device.responses.add_permits(3);
+    };
+    let (found, ()) = tokio::join!(api.search(json!({"query":"guide 00"})), release);
+    assert_eq!(found.0, 200);
+    assert_eq!(found.1["totalCount"], 48);
 }

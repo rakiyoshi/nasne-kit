@@ -34,7 +34,8 @@ async fn discovers_only_read_tools_without_a_write_credential() {
             "list_channels",
             "list_devices",
             "list_recordings",
-            "list_reservations"
+            "list_reservations",
+            "search_programs"
         ]
     );
     for tool in &tools {
@@ -50,6 +51,7 @@ async fn discovers_only_read_tools_without_a_write_credential() {
         let required = match tool.name.as_ref() {
             "get_program_guide" => json!(["broadcasting_type", "start_time", "end_time"]),
             "list_channels" => json!(["broadcasting_type"]),
+            "search_programs" => json!(["query"]),
             _ => json!([]),
         };
         assert_eq!(schema.get("required").unwrap_or(&json!([])), &required);

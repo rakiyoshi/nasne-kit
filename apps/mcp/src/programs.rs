@@ -3,7 +3,7 @@
 use chrono::{DateTime, FixedOffset, SecondsFormat};
 use nasne_proto::nasne::v1::{
     self as proto, GetProgramGuideRequest, ListChannelsRequest, ListRecordingsRequest,
-    ListReservationsRequest,
+    ListReservationsRequest, SearchProgramsRequest,
 };
 use rmcp::{Json, handler::server::wrapper::Parameters, tool, tool_router};
 use schemars::JsonSchema;
@@ -59,6 +59,42 @@ pub struct GuideArgs {
     pub service_id: Option<u32>,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchArgs {
+    /// Configured device ID (1-64 ASCII letters, digits, underscores or hyphens).
+    /// Omit it when the API has exactly one configured device.
+    #[serde(default)]
+    pub device_id: Option<String>,
+    /// 1-16 keywords separated by spaces, at most 512 UTF-8 bytes. Every keyword
+    /// must occur in the title or description. Full-width and half-width forms and
+    /// letter case are equivalent, but hiragana, katakana, and kanji spellings are
+    /// not, so retry with another spelling when nothing is found.
+    pub query: String,
+    /// Bands to search: 2 = terrestrial, 3 = BS, 4 = CS. Omit it to search all.
+    #[serde(default)]
+    pub broadcasting_types: Vec<u32>,
+    /// Search only this channel.
+    #[serde(default)]
+    pub service_id: Option<u32>,
+    /// Return only programs that are on air after this time, as RFC 3339 with an
+    /// offset. Pass the current time to skip programs that already ended, and
+    /// keep the value unchanged when reading further pages.
+    #[serde(default)]
+    pub start_time: Option<String>,
+    /// Return only programs that start before this time, as RFC 3339 with an
+    /// offset.
+    #[serde(default)]
+    pub end_time: Option<String>,
+    /// Zero-based position of the first item. Pass `next_offset` from the
+    /// previous page to continue. Defaults to 0.
+    #[serde(default)]
+    pub offset: u32,
+    /// Items per page, at most 64. Zero or omitted selects 32.
+    #[serde(default)]
+    pub page_size: u32,
+}
+
 /// Channels of one broadcast band.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ChannelList {
@@ -107,6 +143,25 @@ pub struct ProgramGuide {
     /// True when the window holds more than 256 programs and some are missing.
     /// Narrow the window to read them.
     pub truncated: bool,
+}
+
+/// One page of matching programs, ordered by start time.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ProgramMatches {
+    pub device_id: String,
+    /// Programs whose start time is unknown come last, whatever the time filter.
+    pub programs: Vec<Program>,
+    /// Matches on all pages, in the bands that could be read. If this or
+    /// `complete` differs between pages, the guide changed: search again from
+    /// offset 0.
+    pub total_count: u32,
+    /// Pass as `offset` to read the next page. Null means this is the last page.
+    pub next_offset: Option<u32>,
+    /// False when a selected band could not be read, so matches may be missing.
+    /// Tell the user which band was not searched.
+    pub complete: bool,
+    /// Selected bands that could not be read: 2 = terrestrial, 3 = BS, 4 = CS.
+    pub unavailable_broadcasting_types: Vec<u32>,
 }
 
 /// A recording, reservation, or broadcast program. Null means unknown.
@@ -390,6 +445,59 @@ impl NasneMcp {
             channels: response.channels.into_iter().map(Into::into).collect(),
             programs: response.programs.into_iter().map(Into::into).collect(),
             truncated: response.truncated,
+        }))
+    }
+
+    /// Search the whole stored program guide, about a week of every broadcast
+    /// band, by keyword. Read-only; it never changes the device. Use it to find a
+    /// program without knowing its channel or time; a result has every field that
+    /// `create_reservation` needs. Check `complete`: when it is false, some bands
+    /// were not searched. The API may answer from a guide cached for up to 24 hours.
+    #[tool(annotations(
+        title = "Search nasne programs",
+        read_only_hint = true,
+        destructive_hint = false,
+        idempotent_hint = true,
+        open_world_hint = false
+    ))]
+    pub async fn search_programs(
+        &self,
+        Parameters(args): Parameters<SearchArgs>,
+    ) -> Result<Json<ProgramMatches>, ToolError> {
+        let time =
+            |name, value: Option<String>| value.map(|value| parse_time(name, &value)).transpose();
+        let start_time = time("start_time", args.start_time)?;
+        let end_time = time("end_time", args.end_time)?;
+        let device_id = self.resolve_device(args.device_id).await?;
+        let response = self
+            .programs
+            .search_programs(SearchProgramsRequest {
+                device_id: device_id.clone(),
+                query: args.query,
+                broadcasting_types: args.broadcasting_types,
+                service_id: args.service_id,
+                start_time,
+                end_time,
+                offset: args.offset,
+                page_size: args.page_size,
+                ..Default::default()
+            })
+            .await
+            .map_err(|e| rpc_error("SearchPrograms", e))?
+            .into_owned();
+        let complete = response.unavailable_broadcasting_types.is_empty();
+        tracing::info!(
+            programs = response.programs.len(),
+            complete,
+            "search_programs succeeded"
+        );
+        Ok(Json(ProgramMatches {
+            device_id,
+            programs: response.programs.into_iter().map(Into::into).collect(),
+            total_count: response.total_count,
+            next_offset: response.next_offset,
+            complete,
+            unavailable_broadcasting_types: response.unavailable_broadcasting_types,
         }))
     }
 }

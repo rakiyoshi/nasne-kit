@@ -160,3 +160,15 @@ test("unions distinct channels and limits recording choices to devices reporting
   await page.getByRole("button", { name: "Program: secondary", exact: true }).first().click();
   await expect(page.getByRole("combobox", { name: "Recording device", exact: true }).locator("option")).toHaveText(["secondary"]);
 });
+
+test("searches every device, merges shared airings, and names a device that failed", async ({ page }) => {
+  await page.goto("/#guide");
+  await page.getByLabel("Search all upcoming programs").fill("guide 23");
+  await page.getByLabel("Broadcasts to search").selectOption("2");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator("#program-notice").getByRole("alert")).toContainText("offline: Read failed");
+  await expect(page.locator("#program-summary")).toHaveText("Search incomplete. Some matches may be missing.");
+  await expect(page.locator("#program-matches article")).toHaveCount(16);
+  await page.locator("#program-matches article").last().getByRole("button").click();
+  await expect(page.getByRole("combobox", { name: "Recording device", exact: true }).locator("option")).toHaveText(["synthetic", "secondary"]);
+});

@@ -8,6 +8,9 @@ service ProgramService {
   rpc ListRecordings(ListRecordingsRequest) returns (ListRecordingsResponse);
   rpc ListReservations(ListReservationsRequest) returns (ListReservationsResponse);
   rpc GetProgramGuide(GetProgramGuideRequest) returns (GetProgramGuideResponse);
+  // Keyword search over the whole stored guide of one device. The API searches
+  // its guide snapshots; the device's own search is not used.
+  rpc SearchPrograms(SearchProgramsRequest) returns (SearchProgramsResponse);
 }
 
 // How often a reservation records, from the device's recurrence rule.
@@ -103,4 +106,32 @@ message GetProgramGuideResponse {
   repeated Program programs = 2;
   // At most 256 programs are returned; narrow the time window if truncated.
   bool truncated = 3;
+}
+
+message SearchProgramsRequest {
+  string device_id = 1;
+  // Required: 1-16 keywords separated by whitespace, at most 512 UTF-8 bytes.
+  // Every keyword must occur in the title or the description. Full-width and
+  // half-width forms and letter case are equivalent.
+  string query = 2;
+  // 2 = terrestrial, 3 = BS, 4 = CS. Empty selects all three.
+  repeated uint32 broadcasting_types = 3;
+  optional uint32 service_id = 4;
+  // Optional bounds in Unix seconds. Programs overlapping the half-open interval
+  // match, as do programs whose start time is unknown.
+  optional int64 start_time = 5;
+  optional int64 end_time = 6;
+  uint32 offset = 7;
+  // Zero selects 32; the maximum is 64.
+  uint32 page_size = 8;
+}
+message SearchProgramsResponse {
+  // Ordered by start time (unknown last), broadcasting type, service and ID.
+  repeated Program programs = 1;
+  // Matches in the bands that could be read.
+  uint32 total_count = 2;
+  optional uint32 next_offset = 3;
+  // Selected bands whose guide could not be read. When this is not empty, the
+  // result is incomplete. The RPC fails if no selected band could be read.
+  repeated uint32 unavailable_broadcasting_types = 4;
 }

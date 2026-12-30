@@ -37,8 +37,8 @@ pub struct CreateArgs {
     /// configured device.
     #[serde(default)]
     pub device_id: Option<String>,
-    /// Copy this and the remaining fields unchanged from one `get_program_guide`
-    /// program. 2 = terrestrial, 3 = BS, 4 = CS.
+    /// Copy this and the remaining fields unchanged from one
+    /// `get_program_guide` or `search_programs` program. 2 = terrestrial, 3 = BS, 4 = CS.
     pub broadcasting_type: u32,
     pub network_id: u32,
     pub transport_stream_id: u32,
@@ -144,9 +144,9 @@ impl NasneMcp {
             .ok_or_else(|| "reservation writes are disabled on this MCP server".into())
     }
 
-    /// Reserve one future program from `get_program_guide` as a one-time or
-    /// weekly recording (DR quality, internal HDD). This changes the device: call it
-    /// only when the user asked to record this program. The API checks the
+    /// Reserve one future program from `get_program_guide` or `search_programs` as
+    /// a one-time or weekly recording (DR quality, internal HDD). This changes the
+    /// device: call it only when the user asked to record this program. The API checks the
     /// guide, duplicates, and conflicts first, and success means the new
     /// reservation was read back. If the outcome is unknown, check
     /// `list_reservations` instead of calling this again.
