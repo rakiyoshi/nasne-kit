@@ -3,6 +3,10 @@ const dateTime = {
   en: new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }),
   ja: new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }),
 };
+const weekdays = {
+  en: new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", weekday: "long" }),
+  ja: new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", weekday: "long" }),
+};
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 // ARIB program marks: legacy PUA from device JSON and Unicode from binary EPG.
@@ -36,6 +40,10 @@ export function time(seconds: bigint | undefined) {
 
 export function shortTime(seconds: bigint | undefined) {
   return seconds === undefined ? t("Unknown") : clock.format(new Date(Number(seconds) * 1000));
+}
+
+export function weekday(seconds: bigint) {
+  return weekdays[locale].format(new Date(Number(seconds) * 1000));
 }
 
 export function today(now = new Date()) {
