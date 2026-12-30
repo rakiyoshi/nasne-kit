@@ -1,6 +1,6 @@
 import { t, locale, setLocale, translatePage, type Message } from "./i18n";
-import { createNasneClient, type Program, type Channel, type StorageInfo } from "@nasne-kit/api-client";
-import { reservationControls } from "./reservations";
+import { createNasneClient, ReservationRecurrence, type Program, type Channel, type StorageInfo } from "@nasne-kit/api-client";
+import { recurrenceText, reservationControls } from "./reservations";
 import { readDevice } from "./device";
 import { channelKey, mergeGuide, sortPrograms, type LocatedProgram } from "./programs";
 import { element, empty, fields, showError } from "./dom";
@@ -53,6 +53,7 @@ function showDetails(program: LocatedProgram, label: Message) {
   byId("detail-fields").replaceChildren(fields([
     [t("Device"), program.sources?.map(source => source.deviceId).join(", ") ?? program.deviceId],
     [t("ID"), program.id], [t("Duration"), duration(program.durationSeconds)],
+    ...(label === "Reservation" ? [[t("Repeat"), recurrenceText(program)] as [string, string]] : []),
     [t("Storage ID"), program.storageId?.toString() ?? t("Unknown")],
     [t("Broadcasting type"), program.broadcastingType?.toString() ?? t("Unknown")],
     [t("Service / event ID"), `${program.serviceId ?? t("Unknown")} / ${program.eventId ?? t("Unknown")}`],
@@ -78,6 +79,7 @@ function programRow(program: LocatedProgram, label: Message) {
   channel.className = "recording-channel";
   const text = element("div");
   text.append(element("h3", title(program)), element("p", `${time(program.startTime)} · ${duration(program.durationSeconds)}`), element("p", program.deviceId));
+  if (label === "Reservation") text.append(element("p", `${t("Repeat")}: ${recurrenceText(program)}`));
   if (label === "Reservation") for (const warning of reservationWarnings(program)) {
     const note = element("p", warning); note.className = "reservation-warning"; text.append(note);
   }
@@ -323,15 +325,17 @@ async function load() {
       const warningList = byId("warning-reservations");
       const pages = await Promise.all(configured.map(async ({ id }) => {
         const offset = Object.hasOwn(offsets, id) ? offsets[id]! : 0;
-        const result = await readSection(active === "overview" ? warningList : container, options.signal, () => client.program.listReservations({ deviceId: id, offset, pageSize: active === "overview" ? 64 : 32 }, options), id);
+        const result = await readSection(active === "overview" ? warningList : container, options.signal, () => client.program.listReservations({ deviceId: id, offset, pageSize: active === "overview" ? 64 : 32, includeRecurrence: true }, options), id);
         let checked = result !== undefined;
         if (active === "overview" && result) {
           const appendWarnings = (programs: Program[]) => warningList.append(...programs.filter(program => reservationWarnings(program).length).map(program => programRow({ ...program, deviceId: id }, "Reservation")));
           appendWarnings(result.reservations);
           let next = result.nextOffset;
+          // Do not repeat a failing recurrence read for every page.
+          const includeRecurrence = result.reservations.some(program => program.recurrence !== ReservationRecurrence.UNSPECIFIED);
           // shortcut: Check at most 16 pages per device per refresh; raise this if devices need larger reservation lists.
           for (let count = 1; next !== undefined && count < 16; count++) {
-            const page = await readSection(warningList, options.signal, () => client.program.listReservations({ deviceId: id, offset: next, pageSize: 64 }, options), id);
+            const page = await readSection(warningList, options.signal, () => client.program.listReservations({ deviceId: id, offset: next, pageSize: 64, includeRecurrence }, options), id);
             if (!page) break;
             appendWarnings(page.reservations);
             next = page.nextOffset;

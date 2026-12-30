@@ -197,7 +197,8 @@ dialog::backdrop { background:#12233d80; backdrop-filter:blur(4px); }
 .button.primary { background:var(--accent); border-color:var(--accent); color:white; }
 .device-group + .device-group { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
 .device-group > h3 { margin-bottom:12px; overflow-wrap:anywhere; }
-#recording-device { max-width:100%; }
+#recording-device, #recurrence { max-width:100%; }
+#recurrence-field { margin-top:12px; }
 #write-feedback { padding:12px; background:#e7efff; border:1px solid #cbdcf8; border-radius:6px; }
 #confirm-error { color:#a12f3a; }
 #confirm-program { overflow-wrap:anywhere; }
